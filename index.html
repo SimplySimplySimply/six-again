@@ -190,6 +190,7 @@ input.tx.nm{width:100%;font-size:14px;padding:3px 5px}
 input[type=color]{width:38px;height:28px;border:2px solid #000;padding:0;background:none}
 .stars{color:var(--amber);letter-spacing:-1px;white-space:nowrap}
 .oop{display:block;font-size:9px;color:var(--alert);letter-spacing:.04em}
+.p2{font-size:.8em;color:var(--muted);letter-spacing:0;margin-left:1px}
 .ppos{display:block;font-size:10px;color:var(--chalk);letter-spacing:.04em}
 .ovr{font-family:var(--display);font-size:12px;font-weight:700;color:var(--chalk);letter-spacing:0;margin-left:6px}
 .potst{color:var(--amber);opacity:.38}
@@ -963,7 +964,7 @@ function setOvr(p,t){ const w=OVR_W[p.pos]; let g=0;
   g=0; while(ovr(p)>t&&g++<300) for(const k in w) p.r[k]=+Math.max(.2,p.r[k]-.004).toFixed(3); }
 function realRec(row){ const [name,club,pos,nat,origin,age,o]=row.split('|'), t=+o;
   const p=mkPlayerRec(pos,clamp(t/100-.07,.35,.88),null,null,[+age,+age]);
-  p.id='r_'+name.toLowerCase().replace(/[^a-z]/g,''); p.name=name; p.nat=nat; p.origin=origin||null; p.real=true;
+  p.id='r_'+name.toLowerCase().replace(/[^a-z]/g,''); p.name=name; p.nat=nat; p.origin=origin||null; p.real=true; p.pos2=REAL2[name]||POS2_ALT[pos][0];
   setOvr(p,t); delete p.tr; giveTraits(p); p.potO=null; setPot(p); p.xp=0;
   p.con={yrs:2+Math.floor(rnd()*3),sal:0}; p.con.sal=askSalary(p); p.st=blankSt(); p.inj=0; p.yrsAt=1+Math.floor(rnd()*4);
   const ci=REAL_CLUB[club]; if(ci==null) p.osClub=club; return {p,ci:ci==null?-1:ci}; }
@@ -1200,6 +1201,22 @@ const ORIGIN_SHARE={AUS:1,TGA:.6,SAM:.6,COK:.6,FIJ:.5,PNG:.3,NZL:.15,ENG:0};
 function originFor(nat,clubState){ if(rnd()>=(ORIGIN_SHARE[nat]||0)) return null; if(nat==='PNG') return 'QLD';
   return clubState==='QLD'?(rnd()<.7?'QLD':'NSW'):clubState==='NSW'||!clubState?(rnd()<.7?'NSW':'QLD'):(rnd()<.5?'QLD':'NSW'); }
 function pickNat(){ let r=rnd(); for(const [n,w] of NATS){ if(r<w) return n; r-=w; } return 'AUS'; }
+// every player has a second position he can cover at full strength; anywhere else he plays a little below himself
+const POS2_ALT={FB:['WG','FE'],WG:['CE','FB'],CE:['WG','LK'],FE:['HB','CE'],HB:['FE','HK'],PR:['LK','HK'],HK:['HB','LK'],LK:['PR','CE']};
+const OOP_F=.94;
+const REAL2={'Ben Hunt':'HB','Kurt Donoghoe':'FE','Matt Burton':'CE','Stephen Crichton':'FE','AJ Brimson':'FB','Casey McLean':'WG','Deine Mariner':'CE',
+  'Jack Cogger':'HB','Connor Watson':'HB','Brandon Wakeham':'HB','Kodi Nikorima':'HB','Max Plath':'HK','Cooper Bai':'LK','Kurt Mann':'HB','Jake Clifford':'HB',
+  'Tom Dearden':'FE','Jarome Luai':'HB','Valentine Holmes':'FB','Scott Drinkwater':'FE','Reuben Garrick':'FB','Jack Wighton':'FE','Hugo Savala':'HB',
+  'Chanel Harris-Tavita':'HB','Kalyn Ponga':'FE','Latrell Mitchell':'FB','Tom Trbojevic':'CE','Payne Haas':'LK','Sam Walker':'FE','Nicho Hynes':'FE',
+  'Mitchell Moses':'FE','Nathan Cleary':'FE','Dylan Brown':'HB','Reece Walsh':'FE','Ezra Mam':'HB','Jonah Pezet':'FE','Isaiya Katoa':'FE','George Williams':'HB',
+  'Cameron Munster':'FB','Jahrome Hughes':'FB','Harry Grant':'LK','Reed Mahoney':'HB','Blayke Brailey':'HB','Braydon Trindall':'HB','Luke Brooks':'HB',
+  'Ethan Strange':'CE','Kaeo Weekes':'FE','Jayden Campbell':'FB','Blaize Talagi':'CE','Lachlan Galvin':'FE','Latu Fainu':'HB','Adam Doueihi':'FE',
+  'Apisai Koroisau':'HB','Dylan Edwards':'WG','James Tedesco':'CE','Ben Trbojevic':'CE','Cameron Murray':'HK','Isaah Yeo':'HK','Patrick Carrigan':'PR',
+  'Victor Radley':'HK','Tallyn Da Silva':'HB','Jeremy Marshall-King':'HB','Toby Sexton':'FE','Tyran Wishart':'HB','Nick Meaney':'FB','Sua Fa\'alogo':'WG',
+  'Hamiso Tabuai-Fidow':'CE','William Kennedy':'WG','Jahream Bula':'WG','Taine Tuaupiki':'WG','Keano Kini':'WG','Isaiah Iongi':'WG','Jye Gray':'WG','Connor Tracey':'CE'};
+function pos2Of(p){ return p.pos2||(p.real&&REAL2[p.name])||(POS2_ALT[p.pos]||['LK'])[0]; }
+function fitsAt(p,pos){ return p.pos===pos||pos2Of(p)===pos; }
+function posLab(p){ return p.pos+'<small class="p2">/'+pos2Of(p)+'</small>'; }
 function mkPlayerRec(pos,base,used,clubState,ageRange){
   let nm; do{ nm=pick(FIRST)+' '+pick(LAST); }while(used&&used.has(nm)); if(used) used.add(nm);
   const b=BIAS[pos]||{}, r={};
@@ -1207,7 +1224,7 @@ function mkPlayerRec(pos,base,used,clubState,ageRange){
   const nat=pickNat(); const origin=originFor(nat,clubState);
   const ar=ageRange||[19,32];
   return giveTraits({id:'p'+(Date.now()%100000)+'_'+(PID++)+'_'+Math.floor(rnd()*1e4),name:nm,pos,age:ar[0]+Math.floor(rnd()*(ar[1]-ar[0]+1)),r,pot:+(rnd()*.25).toFixed(3),
-    nat,origin,skin:pick(SKIN),hair:pick(HAIR),con:{yrs:1+Math.floor(rnd()*4),sal:0}});
+    nat,origin,skin:pick(SKIN),hair:pick(HAIR),con:{yrs:1+Math.floor(rnd()*4),sal:0},pos2:(POS2_ALT[pos]||['LK'])[rnd()<.7?0:1]});
 }
 function setSalary(p){ p.con.sal=Math.round((40+Math.pow(Math.max(0,ovr(p)-40),1.6)*1.4)/5)*5; }
 function genClub(i){
@@ -1264,6 +1281,7 @@ function lineupOf(cl){
   const byId=Object.fromEntries(cl.players.map(p=>[p.id,p])), used=new Set(), out=[];
   ORDER.forEach(([pos],k)=>{ let p=cl.lineup&&byId[cl.lineup[k]]; if(p&&used.has(p.id)) p=null;
     if(!p) p=cl.players.filter(q=>!used.has(q.id)&&q.pos===pos&&!q.inj).sort((a,b)=>ovr(b)-ovr(a))[0];
+    if(!p) p=cl.players.filter(q=>!used.has(q.id)&&pos2Of(q)===pos&&!q.inj).sort((a,b)=>ovr(b)-ovr(a))[0];
     if(!p) p=cl.players.filter(q=>!used.has(q.id)&&!q.inj).sort((a,b)=>ovr(b)-ovr(a))[0];
     if(!p) p=cl.players.filter(q=>!used.has(q.id)).sort((a,b)=>(a.inj||0)-(b.inj||0))[0];
     if(!p){ p=mkPlayerRec(pos,.45,null,null,[20,26]); p.id='fill_'+pos+'_'+k; p.con={yrs:0,sal:0}; }
@@ -1333,7 +1351,7 @@ function mkTeam(side){ return {id:side.id,name:side.name,abbr:side.abbr,c1:side.
 function mkSquad(side,ti){
   const mk=(rec,pos,num)=>({team:ti,pos,num,body:rec.pos||pos,legend:!!rec.legend,name:rec.name,short:rec.name.split(' ').slice(-1)[0],r:{...rec.r},rec:rec.id,x:34,y:50,vx:0,vy:0,stam:1,down:0,anim:rnd()*4,skin:rec.skin,hair:rec.hair,
     lane:34,depth:3,hot:!!(rec.tr&&rec.tr.includes('hot')),mark:null,bite:0,biteX:0,step:0,stepDir:1,stepT:0,burst:0,hold:0,rejoin:0,tx:34,ty:50,decT:0,dhDone:false,passTried:false,gapX:34,gapT:0,gapScore:0,cd:0});
-  const sq=ORDER.map(([pos,num],k)=>mk(side.starters[k],pos,num));
+  const sq=ORDER.map(([pos,num],k)=>{ const rec=side.starters[k], p=mk(rec,pos,num); if(rec.pos&&!fitsAt(rec,pos)) for(const s in p.r) p.r[s]=+(p.r[s]*OOP_F).toFixed(3); return p; });
   if(side.boost) for(const p of sq) for(const k in side.boost) p.r[k]=clamp(p.r[k]+side.boost[k],.2,.99);
   if(side.lvl) for(const p of sq) for(const k in p.r) p.r[k]=clamp(p.r[k]+side.lvl,.2,.99);
   return sq;
@@ -1576,7 +1594,7 @@ function interchange(t,skip){
   const f=isFwd(tired.pos); const opts=G.bench[t].filter(b=>isFwd(b.rec.pos)===f&&b.stam>(tired.hurt?.3:.75)&&!G.hurt.includes(b.rec.id)); if(!opts.length) return;
   const on=opts.sort((a,b)=>ovr(b.rec)-ovr(a.rec))[0]; const offRec=G.sides[t].starters.find(r=>r.id===tired.rec)||{id:tired.rec,name:tired.name,r:tired.r,pos:tired.pos,skin:tired.skin,hair:tired.hair};
   const offSt=tired.stam; const rec=on.rec;
-  tired.name=rec.name; tired.short=rec.name.split(' ').slice(-1)[0]; tired.r={...rec.r}; if(G.sides[t].boost) for(const k in G.sides[t].boost) tired.r[k]=clamp(tired.r[k]+G.sides[t].boost[k],.2,.99); if(G.sides[t].lvl) for(const k in tired.r) tired.r[k]=clamp(tired.r[k]+G.sides[t].lvl,.2,.99);
+  tired.name=rec.name; tired.short=rec.name.split(' ').slice(-1)[0]; tired.r={...rec.r}; if(rec.pos&&!fitsAt(rec,tired.pos)) for(const s in tired.r) tired.r[s]=+(tired.r[s]*OOP_F).toFixed(3); if(G.sides[t].boost) for(const k in G.sides[t].boost) tired.r[k]=clamp(tired.r[k]+G.sides[t].boost[k],.2,.99); if(G.sides[t].lvl) for(const k in tired.r) tired.r[k]=clamp(tired.r[k]+G.sides[t].lvl,.2,.99);
   tired.rec=rec.id; tired.body=rec.pos||tired.pos; tired.skin=rec.skin; tired.hair=rec.hair; tired.stam=1; tired.hurt=false; tired.legend=!!rec.legend;
   on.rec=offRec; on.stam=offSt; G.ic[t]++; floatTxt('INTERCHANGE',tired);
 }
@@ -3003,8 +3021,8 @@ function renderQs(){
     const rest=youRep?eligibleFor(youRep).map(x=>x.p).filter(p=>!used.has(p.id)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,10):qClub(youI).players.filter(p=>!used.has(p.id)).sort((a,b)=>(a.inj?1:0)-(b.inj?1:0)||ovr(b)-ovr(a));
     rows.push(...rest.map(p=>({p,lab:p.inj?'INJ':'RES'}))); }
   rows.forEach(({p,lab,slot},idx)=>{ const tr=document.createElement('tr'); if(qsSwap===p.id) tr.className='me'; if(idx===9||idx===13) tr.style.borderTop='2px solid #000';
-    const oop=slot&&p.pos!==lab;
-    tr.innerHTML=`<td>${lab}</td><td class="nm"></td><td class="${oop?'oopT':''}" style="${oop?'color:var(--alert)':''}">${p.pos}</td><td class="stars">${rateHtml(p)}</td><td></td>`;
+    const oop=slot&&!fitsAt(p,lab);
+    tr.innerHTML=`<td>${lab}</td><td class="nm"></td><td class="${oop?'oopT':''}" style="${oop?'color:var(--alert)':''}">${posLab(p)}</td><td class="stars">${rateHtml(p)}</td><td></td>`;
     tr.querySelector('.nm').textContent=nameTag(p);
     if(mine&&!p.pad){ const sw=document.createElement('button'); sw.type='button'; sw.className='pxbtn sm'+(qsSwap===p.id?'':' ghost'); sw.textContent=qsSwap===p.id?'CANCEL':qsSwap?'WITH':'SWAP'; sw.disabled=!!p.inj&&!slot;
       sw.onclick=()=>{ if(!qsSwap){ qsSwap=p.id; renderQs(); return; } if(qsSwap===p.id){ qsSwap=null; renderQs(); return; } qsDoSwap(qsSwap,p.id); };
@@ -3097,7 +3115,7 @@ function renderCE(){
   const t=$('ceTable'); t.innerHTML='<tr><th>POS</th><th>NAME</th><th>AGE</th>'+keys.map(k=>'<th>'+k[1]+'</th>').join('')+'<th>OVR</th></tr>';
   const st=lineupOf(cl), order=[...st,...cl.players.filter(p=>!st.includes(p))];
   order.forEach((p,idx)=>{ const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${idx<9?p.pos:'INT<small class="ppos" title="'+POSNAME[p.pos]+'">'+p.pos+'</small>'}</td><td><input class="tx nm" maxlength="22" autocomplete="off" aria-label="Player name"></td><td>${p.age}</td>`+keys.map(k=>{ const v=Math.round(p.r[k[0]]*99); return `<td class="${v>=75?'hi':v<50?'lo':''}">${v}</td>`; }).join('')+`<td class="stars" title="${ovr(p)} overall">${rateHtml(p)}${badge(p)?' <span class="tag2 hot">'+badge(p)+'</span>':''}</td>`;
+    tr.innerHTML=`<td>${idx<9?posLab(p):'INT<small class="ppos" title="'+POSNAME[p.pos]+'">'+p.pos+'/'+pos2Of(p)+'</small>'}</td><td><input class="tx nm" maxlength="22" autocomplete="off" aria-label="Player name"></td><td>${p.age}</td>`+keys.map(k=>{ const v=Math.round(p.r[k[0]]*99); return `<td class="${v>=75?'hi':v<50?'lo':''}">${v}</td>`; }).join('')+`<td class="stars" title="${ovr(p)} overall">${rateHtml(p)}${badge(p)?' <span class="tag2 hot">'+badge(p)+'</span>':''}</td>`;
     const inp=tr.querySelector('input'); inp.value=p.name; inp.title=POSNAME[p.pos];
     inp.addEventListener('change',()=>{ const v=inp.value.trim().replace(/\s+/g,' ').slice(0,22); if(v){ p.name=v; saveLeague(); } else inp.value=p.name; });
     t.appendChild(tr); });
@@ -3125,7 +3143,7 @@ const SEASON_LEN=17, SQUAD_MIN=13, SQUAD_MAX=16;
 function C(){ return LEAGUE.career; }
 function esc(v){ return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function payroll(cl){ let s=cl.players.reduce((s,p)=>s+(p.con&&!p.junior?p.con.sal:0),0); const c=LEAGUE&&LEAGUE.career; if(c&&c.dead&&LEAGUE.clubs[c.club]===cl) s+=c.dead.reduce((a,d)=>a+d.sal,0); return s; }
-function teamOvr(cl){ const st=lineupOf(cl); return st.reduce((s,p)=>s+ovr(p),0)/st.length; }
+function teamOvr(cl){ const st=lineupOf(cl); return st.reduce((s,p,k)=>s+ovr(p)*(fitsAt(p,ORDER[k][0])?1:OOP_F),0)/st.length; }
 function teamStars(cl){ return clamp(Math.round((teamOvr(cl)-45)/7),1,5); }
 function money(k){ return k>=1000?'$'+(k/1000).toFixed(2)+'M':'$'+k+'K'; }
 function myClub(){ return clubs()[C().club]; }
@@ -3659,7 +3677,7 @@ function hubSquad(B){
   const rows=[...st.map((p,k)=>({p,lab:ORDER[k][0],slot:true})),...bench.map(p=>({p,lab:'INT'})),...rest.map(p=>({p,lab:p.inj?'INJ':'RES'}))];
   rows.forEach(({p,lab,slot},idx)=>{ const tr=document.createElement('tr'); if(swapSel===p.id) tr.className='me';
     if(idx===9||idx===13) tr.style.borderTop='2px solid #000';
-    const oop=slot?(p.pos!==lab?`<small class="oop" title="Usually plays ${POSNAME[p.pos]}">${p.pos}</small>`:''):`<small class="ppos" title="${POSNAME[p.pos]}">${p.pos}</small>`;
+    const oop=slot?(!fitsAt(p,lab)?`<small class="oop" title="Out of position: plays ${POSNAME[p.pos]} or ${POSNAME[pos2Of(p)]}">${p.pos}/${pos2Of(p)}</small>`:p.pos!==lab?`<small class="ppos" title="His second position (usually ${POSNAME[p.pos]})">2ND · ${p.pos}</small>`:`<small class="ppos" title="Can also play ${POSNAME[pos2Of(p)]}">ALSO ${pos2Of(p)}</small>`):`<small class="ppos" title="${POSNAME[p.pos]} or ${POSNAME[pos2Of(p)]}">${p.pos}/${pos2Of(p)}</small>`;
     tr.innerHTML=`<td title="${slot?POSNAME[lab]:lab==='INT'?'Interchange':lab==='INJ'?'Injured':'Reserve'}">${lab}${oop}</td><td><input class="tx nm" maxlength="22" autocomplete="off" aria-label="Player name"></td><td>${p.age}</td>`+keys.map(k=>{ const v=Math.round(p.r[k[0]]*99); return `<td class="${v>=75?'hi':v<50?'lo':''}">${v}</td>`; }).join('')
       +`<td class="stars" title="${ovr(p)} overall">${rateHtml(p)}${badge(p)?' <span class="tag2 hot">'+badge(p)+'</span>':''}${!p.grow&&ovr(p)<potOf(p)?'<span class="xpbar" title="Form XP: '+Math.floor(p.xp||0)+'/'+XP_LV+' to the next +1"><i style="width:'+Math.round(clamp((p.xp||0)/XP_LV,0,1)*100)+'%"></i></span>':''}${p.inj?' <span class="tag2 inj">'+p.inj+'W</span>':''}</td><td></td><td></td>`;
     const inp=tr.querySelector('input'); inp.value=p.name; inp.title=POSNAME[p.pos];
@@ -3708,7 +3726,7 @@ function hubContracts(B){
   const tb=document.createElement('table'); tb.className='lad'; tb.innerHTML='<tr><th class="l">PLAYER</th><th>POS</th><th>AGE</th><th>OVR</th><th>SALARY</th><th>LEFT</th></tr>';
   for(const p of [...cl.players].sort((a,b)=>b.con.sal-a.con.sal)){ const tr=document.createElement('tr');
     const tag=p.junior?'JUNIOR · CAP-FREE':p.agreed?'JOINS '+clubs()[p.agreed.ci].abbr+' NEXT SEASON':p.approach?clubs()[p.approach.ci].abbr+' WANT HIM · DECIDES AFTER ROUND '+(p.approach.until+1):'';
-    tr.innerHTML=`<td class="l"></td><td>${p.pos}</td><td>${p.age}</td><td class="stars">${rateHtml(p)}</td><td>${money(p.con.sal)}</td><td>${p.con.yrs}</td>`; nameCell(tr.children[0],p,tag);
+    tr.innerHTML=`<td class="l"></td><td>${posLab(p)}</td><td>${p.age}</td><td class="stars">${rateHtml(p)}</td><td>${money(p.con.sal)}</td><td>${p.con.yrs}</td>`; nameCell(tr.children[0],p,tag);
     const act=actRow(tb,tr,6);
     if(p.con.yrs<=1&&c.phase!=='offseason'&&!p.agreed) act.appendChild(offerCtl(p,{label:'EXTEND',plus:true,own:true,interest:(sal,y)=>interestIn(p,c.club,sal,y,{ranks:R,own:true}),go:(sal,y)=>offerOwn(p,sal,y,false)}));
     const cost=cutCost(p), r=document.createElement('button'); r.type='button'; r.className='pxbtn ghost sm';
@@ -3767,7 +3785,7 @@ function marketTable(B){
   const list=[...mkt()].sort((a,b)=>ovr(b)-ovr(a)).slice(0,30);
   if(!list.length) tb.appendChild(el('<tr><td colspan="6">Nobody is on the market right now.</td></tr>'));
   for(const p of list){ const tr=document.createElement('tr');
-    tr.innerHTML=`<td class="l"></td><td>${p.pos}</td><td>${p.age}</td><td class="stars">${rateHtml(p)}</td><td>${money(askSalary(p))}</td>`; nameCell(tr.children[0],p);
+    tr.innerHTML=`<td class="l"></td><td>${posLab(p)}</td><td>${p.age}</td><td class="stars">${rateHtml(p)}</td><td>${money(askSalary(p))}</td>`; nameCell(tr.children[0],p);
     const pd=pendingOf(p.id), cell=actRow(tb,tr,5);
     if(pd){ cell.appendChild(el(`<span class="intr">THINKING OVER ${money(pd.sal)} × ${pd.yrs}</span>`)); const w=document.createElement('button'); w.type='button'; w.className='pxbtn ghost sm'; w.textContent='WITHDRAW'; w.onclick=()=>{ c.pending=c.pending.filter(o=>o!==pd); saveLeague(); renderHub(); }; cell.appendChild(w); }
     else cell.appendChild(offerCtl(p,{label:'OFFER',interest:(sal,y)=>interestIn(p,c.club,sal,y,{ranks:R}),go:(sal,y)=>offerFA(p,sal,y),disabled:!open})); }
@@ -3780,7 +3798,7 @@ function nextYearTable(B){
   const list=[]; clubs().forEach((cl,ci)=>{ if(ci===c.club) return; for(const p of cl.players) if(p.con.yrs===1&&!(p.agreed&&p.agreed.ci!==c.club)) list.push({p,ci}); });
   list.sort((a,b)=>ovr(b.p)-ovr(a.p));
   for(const {p,ci} of list.slice(0,20)){ const tr=document.createElement('tr');
-    tr.innerHTML=`<td class="l"></td><td>${clubs()[ci].abbr}</td><td>${p.pos}</td><td>${p.age}</td><td class="stars">${rateHtml(p)}</td>`; nameCell(tr.children[0],p);
+    tr.innerHTML=`<td class="l"></td><td>${clubs()[ci].abbr}</td><td>${posLab(p)}</td><td>${p.age}</td><td class="stars">${rateHtml(p)}</td>`; nameCell(tr.children[0],p);
     const cell=actRow(tb,tr,5), pd=pendingOf(p.id);
     if(p.agreed) cell.appendChild(el(`<span class="intr" style="color:var(--good)">JOINS YOU NEXT SEASON · ${money(p.agreed.sal)} × ${p.agreed.yrs}</span>`));
     else if(pd){ cell.appendChild(el(`<span class="intr">THINKING OVER ${money(pd.sal)} × ${pd.yrs}</span>`)); const w=document.createElement('button'); w.type='button'; w.className='pxbtn ghost sm'; w.textContent='WITHDRAW'; w.onclick=()=>{ c.pending=c.pending.filter(o=>o!==pd); saveLeague(); renderHub(); }; cell.appendChild(w); }
@@ -3809,7 +3827,7 @@ function hubOff(B){
     B.appendChild(el(`<div class="card2"><p class="big2">EXPIRING CONTRACTS</p><p>${exp.length?'Re-sign the players you want to keep. They can say no, so you may need to offer more. Anyone you don\'t re-sign leaves for free agency.':'Nobody is out of contract this year.'}</p></div>`));
     const tb=document.createElement('table'); tb.className='lad';
     const R=clubRanks();
-    for(const p of exp){ const ask=askSalary(p), tr=document.createElement('tr'); tr.innerHTML=`<td class="l"></td><td>${p.pos}</td><td>${p.age}</td><td class="stars">${rateHtml(p)}</td><td>asks ${money(ask)}</td>`; nameCell(tr.children[0],p);
+    for(const p of exp){ const ask=askSalary(p), tr=document.createElement('tr'); tr.innerHTML=`<td class="l"></td><td>${posLab(p)}</td><td>${p.age}</td><td class="stars">${rateHtml(p)}</td><td>asks ${money(ask)}</td>`; nameCell(tr.children[0],p);
       actRow(tb,tr,5).appendChild(offerCtl(p,{label:'RE-SIGN',own:true,interest:(sal,y)=>interestIn(p,c.club,sal,y,{ranks:R,own:true}),go:(sal,y)=>offerOwn(p,sal,y,true)})); }
     const w=el('<div class="tblwrap"></div>'); w.appendChild(tb); B.appendChild(w);
     B.appendChild(el(`<p class="lbl">PAYROLL ${money(payroll(mine))} OF ${money(c.cap)}</p>`));
@@ -3822,7 +3840,7 @@ function hubOff(B){
     if(made.length){ const pk=el('<p class="lbl"></p>'); pk.textContent='PICKS SO FAR · '+made.slice(-8).map(m=>m.n+'. '+clubs()[m.ci].abbr+' '+m.name.split(' ').slice(-1)[0]).join(' · '); B.appendChild(pk); }
     if(myTurn){ const pb=document.createElement('button'); pb.type='button'; pb.className='pxbtn ghost sm'; pb.textContent='PASS THIS PICK'; pb.onclick=draftPass; B.appendChild(pb); }
     const tb=document.createElement('table'); tb.className='lad'; tb.innerHTML='<tr><th class="l">ROOKIE</th><th>POS</th><th>AGE</th><th>NOW</th><th>POTENTIAL</th><th>SALARY</th><th></th></tr>';
-    for(const p of D.pool.slice(0,24)){ const tr=document.createElement('tr');       const pr=potRange(p); tr.innerHTML=`<td class="l"></td><td>${p.pos}</td><td>${p.age}</td><td class="stars">${starStr(stars(p))}<b class="ovr">${ovr(p)}</b></td><td class="stars">${starStr(starsOf(Math.round((pr[0]+pr[1])/2)))}<b class="ovr">${pr[0]===pr[1]?pr[0]:pr[0]+'–'+pr[1]}</b></td><td>${money(p.con.sal)}</td><td></td>`; nameCell(tr.children[0],p);
+    for(const p of D.pool.slice(0,24)){ const tr=document.createElement('tr');       const pr=potRange(p); tr.innerHTML=`<td class="l"></td><td>${posLab(p)}</td><td>${p.age}</td><td class="stars">${starStr(stars(p))}<b class="ovr">${ovr(p)}</b></td><td class="stars">${starStr(starsOf(Math.round((pr[0]+pr[1])/2)))}<b class="ovr">${pr[0]===pr[1]?pr[0]:pr[0]+'–'+pr[1]}</b></td><td>${money(p.con.sal)}</td><td></td>`; nameCell(tr.children[0],p);
       if(myTurn){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'; b.textContent='DRAFT'; b.onclick=()=>draftPick(p.id); tr.lastElementChild.appendChild(b); }
       tb.appendChild(tr); }
     const w=el('<div class="tblwrap"></div>'); w.appendChild(tb); B.appendChild(w);
@@ -4081,8 +4099,8 @@ function renderRepPicker(B,key){
   tb.innerHTML='<tr><th>SPOT</th><th class="l">PLAYER</th><th>CLUB</th><th>PLAYS</th><th>RATING</th><th>FORM</th><th></th></tr>';
   REP_SLOTS.forEach((lab,k)=>{ const x=sel[k]&&byId[sel[k]], tr=document.createElement('tr'); if(k===9) tr.className='gap';
     const want=k<9?ORDER[k][0]:null;
-    if(x){ const p=x.p, oop=want&&p.pos!==want;
-      tr.innerHTML=`<td class="spot">${lab.toUpperCase()}</td><td class="l nm"></td><td>${esc(abbrAt(x))}</td><td class="${oop?'oopT':''}">${POSNAME[p.pos].toUpperCase()}</td><td class="stars">${rateHtml(p)}</td><td class="form">${formStr(p)}</td><td></td>`;
+    if(x){ const p=x.p, oop=want&&!fitsAt(p,want);
+      tr.innerHTML=`<td class="spot">${lab.toUpperCase()}</td><td class="l nm"></td><td>${esc(abbrAt(x))}</td><td class="${oop?'oopT':''}">${POSNAME[p.pos].toUpperCase()}<small class="p2"> / ${POSNAME[pos2Of(p)].toUpperCase()}</small></td><td class="stars">${rateHtml(p)}</td><td class="form">${formStr(p)}</td><td></td>`;
       tr.querySelector('.nm').textContent=nameTag(p); }
     else tr.innerHTML=`<td class="spot">${lab.toUpperCase()}</td><td class="l nm" style="color:var(--muted)">Overseas player</td><td>–</td><td>–</td><td>–</td><td>–</td><td></td>`;
     const bt=document.createElement('button'); bt.type='button'; bt.className='pxbtn sm'; bt.textContent='CHANGE'; bt.onclick=()=>openRepPick(key,k); tr.lastElementChild.appendChild(bt); tb.appendChild(tr); });
@@ -4092,7 +4110,7 @@ const REP_SLOTS=['Fullback','Winger','Centre','Winger','Five-eighth','Halfback',
 function formStr(p){ const s=p.st&&p.st.gp!=null?p.st:null; if(!s||!s.gp) return '<span style="color:var(--muted)">no games</span>'; return `${s.gp} GP · ${s.t} T · ${s.m} M${s.v?' · '+s.v+' V':''}`; }
 function openRepPick(key,k){
   const c=C(), sel=c.repSel[key], pool=eligibleFor(key), want=k<9?ORDER[k][0]:null, fwdSpot=k>=9&&k<12, backSpot=k===12;
-  const fit=p=>want?p.pos===want:fwdSpot?isFwd(p.pos):backSpot?!isFwd(p.pos):false;
+  const fit=p=>want?fitsAt(p,want):fwdSpot?isFwd(p.pos):backSpot?!isFwd(p.pos):false;
   const list=[...pool].sort((a,b)=>fit(b.p)-fit(a.p)||ovr(b.p)-ovr(a.p));
   const ov=el(`<div class="overlay" id="repPick" style="z-index:60"><div class="panel"><div class="row" style="margin-top:0"><h2 style="margin:0">PICK ${esc(REP_SLOTS[k].toUpperCase())}</h2><span class="grow"></span><button class="pxbtn ghost sm" type="button" id="rpClose">CLOSE</button></div>
     <p class="lbl">${esc(REP_TEAMS[key].name.toUpperCase())} · BEST FITS FOR THIS SPOT FIRST · TAP A PLAYER</p><div class="tblwrap"><table class="repT choose"></table></div></div></div>`);
@@ -4100,7 +4118,7 @@ function openRepPick(key,k){
   const close=()=>ov.remove();
   const choose=id=>{ const other=id?sel.indexOf(id):-1; if(other>=0&&other!==k) sel[other]=sel[k]; sel[k]=id; saveLeague(); close(); renderHub(); };
   for(const {p,ci} of list){ const tr=document.createElement('tr'), at=sel.indexOf(p.id); if(at===k) tr.className='me';
-    tr.innerHTML=`<td class="l nm"></td><td>${esc(abbrAt({p,ci}))}</td><td class="${fit(p)?'':'oopT'}">${POSNAME[p.pos].toUpperCase()}</td><td class="stars">${rateHtml(p)}</td><td class="form">${formStr(p)}</td><td class="tagc">${at===k?'PICKED':at>=0?'IN SQUAD · '+esc(REP_SLOTS[at].toUpperCase()):''}</td>`;
+    tr.innerHTML=`<td class="l nm"></td><td>${esc(abbrAt({p,ci}))}</td><td class="${fit(p)?'':'oopT'}">${POSNAME[p.pos].toUpperCase()}<small class="p2"> / ${POSNAME[pos2Of(p)].toUpperCase()}</small></td><td class="stars">${rateHtml(p)}</td><td class="form">${formStr(p)}</td><td class="tagc">${at===k?'PICKED':at>=0?'IN SQUAD · '+esc(REP_SLOTS[at].toUpperCase()):''}</td>`;
     tr.querySelector('.nm').textContent=nameTag(p); tr.onclick=()=>choose(p.id); tb.appendChild(tr); }
   const tr=document.createElement('tr'); tr.innerHTML='<td class="l nm" style="color:var(--muted)">Overseas player</td><td>–</td><td>–</td><td>–</td><td>–</td><td></td>'; tr.onclick=()=>choose(null); tb.appendChild(tr);
   ov.querySelector('#rpClose').onclick=close; ov.addEventListener('click',e=>{ if(e.target===ov) close(); });
