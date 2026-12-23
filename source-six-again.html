@@ -535,9 +535,9 @@ const clampY=y=>clamp(y,-IG+.5,100+IG-.5);
 const store={get(k,d){try{const v=localStorage.getItem('sixagain.'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem('sixagain.'+k,JSON.stringify(v));}catch(e){}}};
 
 const STYLES={
-  middle:{short:'RUNS UP THE MIDDLE',label:'Runs it hard up the middle and hunts line breaks',counter:'passive'},
-  wide:{short:'SPREADS IT WIDE',label:'Spreads the ball wide through the hands',counter:'aggressive'},
-  kick:{short:'KICKS EARLY',label:'Kicks early and plays for field position',counter:'passive'}
+  middle:{short:'RUNS UP THE MIDDLE',label:'Runs it hard up the middle and hunts line breaks',counter:'aggressive'},
+  wide:{short:'SPREADS IT WIDE',label:'Spreads the ball wide through the hands',counter:'passive'},
+  kick:{short:'KICKS EARLY',label:'Kicks early and plays for field position',counter:'aggressive'}
 };
 const LS={
   passive:{label:'Passive',adv:2.6,ptb:.6,brk:-.13,intc:.5,off:.005,fat:.6,fb:24,err:.006,high:.004,
@@ -1189,12 +1189,13 @@ function adaptLabel(){ const L=clamp(ADAPT,0,2); return L<.5?'AMATEUR':L<.85?'AM
 const maxSp=p=>(4.4+3.6*p.r.spd)*(.7+.3*p.stam)*(p.team===1?D3(.93,1,1.06):1);
 function counterMod(defT){
   const st=G.t[1-defT].style, ls=G.lineSpeed[defT]; const m={brk:0,intc:1,fb:0};
-  if(st==='wide'&&ls==='aggressive'){m.intc=1.5;m.brk=-.04;}
-  if(st==='wide'&&ls==='passive'){m.brk=.03;}
-  if(st==='middle'&&ls==='passive'){m.brk=-.05;}
-  if(st==='middle'&&ls==='aggressive'){m.brk=.04;}
-  if(st==='kick'&&ls==='passive'){m.fb=4;}
-  if(st==='kick'&&ls==='aggressive'){m.fb=-3;}
+  // rush a forward-heavy side to win the ruck; rush a kicking side to pressure the kicker; sit back and slide against a side that spreads it
+  if(st==='middle'&&ls==='aggressive'){m.brk=-.05;}
+  if(st==='middle'&&ls==='passive'){m.brk=.03;}
+  if(st==='wide'&&ls==='passive'){m.brk=-.04;m.intc=1.2;}
+  if(st==='wide'&&ls==='aggressive'){m.brk=.04;}
+  if(st==='kick'&&ls==='aggressive'){m.kp=.16;}
+  if(st==='kick'&&ls==='passive'){m.fb=2;}
   return m;
 }
 const fbDepth=defT=>LS[G.lineSpeed[defT]].fb+counterMod(defT).fb;
@@ -1777,8 +1778,9 @@ function aiKick(p,a,d){
     if(own&&toLine-30<42&&rnd()<(st==='kick'?.35:.12)){ tx=p.x<34?2:FW-2; ty=oppTry(a)-d*30; }
     else { tx=pick([12,FW-12,34]); ty=p.y+d*clamp(32+rnd()*12,10,toLine-12); } }
   const dx=tx-p.x, dy=ty-p.y, Dt=hyp(dx,dy)||1;
-  const cap=(type==='bomb'?35:type==='long'?45:25)*Math.min(1,ks);
-  launch(p,type,dx/Dt,dy/Dt,Math.min(cap,Dt*(.92+.12*rnd())*(type==='grubber'?.85:1)));
+  const kp=counterMod(1-a).kp||0, cap=(type==='bomb'?35:type==='long'?45:25)*Math.min(1,ks)*(1-kp); // a rushing line hurries the kicker
+  let ax=dx/Dt, ay=dy/Dt; if(kp){ const w=(rnd()-.5)*kp*1.6; [ax,ay]=[ax*Math.cos(w)-ay*Math.sin(w),ax*Math.sin(w)+ay*Math.cos(w)]; }
+  launch(p,type,ax,ay,Math.min(cap,Dt*(.92+.12*rnd())*(type==='grubber'?.85:1)));
 }
 function fieldGoal(p){
   const a=p.team, d=dirOf(a), tY=oppTry(a), D=hyp(34-p.x,tY-p.y), near=nearOpp(p,true);
@@ -2562,13 +2564,16 @@ function cycleFF(){ if(G.poss!==1) return; G.ts=G.ts===1?2:G.ts===2?4:1; }
 $('ffBtn').addEventListener('click',e=>{ e.stopPropagation(); cycleFF(); });
 
 // line speed modal
+// rugby league talk for where a set starts: "your 20", "halfway", "their 43" (d = metres from your try line)
+function fieldSpot(d){ d=Math.round(d); return d<=0?'on your try line':d<50?'on your '+d:d===50?'at halfway':d>=100?'on their try line':'on their '+(100-d); }
 function openLS(x,y,go){
   G.phase='modal'; const t=G.t[1], st=STYLES[t.style];
   $('lsTitle').textContent=t.name.toUpperCase()+' BALL';
-  $('lsSub').textContent=`They start at your ${Math.round(y)}m line. Their style: ${st.label.toLowerCase()}. Pick your line speed. You can change it any time from the bar at the bottom.`;
+  const cc=G.opts&&G.opts.career&&C(), scouted=!!(cc&&cc.staff&&cc.staff.def>=2);
+  $('lsSub').textContent=`They start ${fieldSpot(y)}. Their style: ${st.label.toLowerCase()}. Pick your line speed. You can change it any time from the bar at the bottom.`+(scouted||!cc?'':' A level 2 Defence Coach would scout which speed counters them.');
   const cards=$('lsCards'); cards.innerHTML='';
   for(const k of ['passive','medium','aggressive','kill']){ const L=LS[k]; const b=document.createElement('button'); b.type='button'; b.className='card'+(G.lineSpeed[0]===k?' sel':'')+(k==='kill'?' killc':'');
-    b.innerHTML=`<h3>${L.label.toUpperCase()}</h3>${st.counter===k?'<span class="tag">COUNTERS THEIR STYLE</span>':''}<ul>${L.pros.map(s=>`<li class="pro">${s}</li>`).join('')}${L.cons.map(s=>`<li class="con">${s}</li>`).join('')}</ul>`;
+    b.innerHTML=`<h3>${L.label.toUpperCase()}</h3>${st.counter===k&&scouted?'<span class="tag">SCOUTED · COUNTERS THEIR STYLE</span>':''}<ul>${L.pros.map(s=>`<li class="pro">${s}</li>`).join('')}${L.cons.map(s=>`<li class="con">${s}</li>`).join('')}</ul>`;
     b.addEventListener('click',()=>{ audio(); G.lineSpeed[0]=k; G.pendingLS=null; $('lsModal').hidden=true; tutDone('defence'); go(); });
     cards.appendChild(b); }
   $('lsModal').hidden=false;
@@ -3487,7 +3492,7 @@ function doSwap(a,b){
   cl.lineup=ids; saveLeague(); renderHub();
 }
 const FAC={train:['TRAINING CENTRE','Every game earns your players more form XP, so they reach their potential sooner.'],med:['MEDICAL CENTRE','Fewer injuries, and players come back sooner.'],stad:['STADIUM','More coaching credits from home games.']};
-const STAFF={att:['ATTACK COACH','Better handling and passing in your matches.'],def:['DEFENCE COACH','Your defenders tackle harder and miss less.'],kick:['KICKING COACH','Longer, more accurate kicks.'],rec:['HEAD OF RECRUITMENT','Players are keener to join and stay, scouts narrow the draft potential range, and at level 3 you see exact interest.']};
+const STAFF={att:['ATTACK COACH','Better handling and passing in your matches.'],def:['DEFENCE COACH','Your defenders tackle harder and miss less. From level 2 he scouts which line speed counters each opponent.'],kick:['KICKING COACH','Longer, more accurate kicks.'],rec:['HEAD OF RECRUITMENT','Players are keener to join and stay, scouts narrow the draft potential range, and at level 3 you see exact interest.']};
 function hubClubTab(B){
   const c=C(); const g=el('<div class="cards2"></div>');
   const card=(grp,key,lab,desc,max,costF)=>{ const lvl=c[grp][key], cost=costF(lvl);
