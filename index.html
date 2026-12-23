@@ -17,6 +17,7 @@
 </head>
 <body>
 <title>Six Again</title>
+<meta name="claude:search" content="Six Again is a pixel-art rugby league game for phones, played sideways. You run, swipe to pass and kick, and call your line speed on defence, then manage a club through seasons, Origin and internationals. A retro arcade sports game in the spirit of Retro Bowl.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Pixelify+Sans:wght@400;600&display=swap">
@@ -98,6 +99,15 @@ button{font:inherit;color:inherit}
 /* overlays */
 .overlay{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;overflow:auto;background:rgba(4,9,7,.84);padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));touch-action:pan-y}
 .overlay.clear{background:rgba(4,9,7,.55)}
+.dh{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:8px 0}
+.dh b{font-family:var(--display);font-size:11px;color:var(--amber);letter-spacing:.05em}
+.dh p{margin:3px 0 0;font-size:14px;line-height:1.35}
+.dh .k{font-family:var(--display);font-size:11px;color:var(--chalk);background:#22362c;padding:0 4px}
+.dh .k.kl{background:var(--alert);color:#fff}
+.dhBar{display:flex;gap:5px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:8px;padding:6px;background:rgba(6,12,9,.5);border:2px dashed #2f4a3c}
+.dhBar .lbl{font-family:var(--display);font-size:10px;color:var(--muted)}
+.dhBar .on{background:var(--amber);color:var(--night)}
+@media (max-width:640px){ .dh{grid-template-columns:1fr} }
 .panel{background:var(--panel);border:3px solid #000;box-shadow:0 0 0 2px var(--panel-2),6px 6px 0 #000;padding:16px 18px;width:100%;max-width:780px;margin:auto}
 .panel h2{font-family:var(--display);font-size:18px;margin:0 0 4px;color:var(--amber);text-wrap:balance}
 .panel p{margin:4px 0;line-height:1.35}
@@ -379,7 +389,8 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
         <div><b>DIFFICULTY</b><p>AMATEUR, PRO or ELITE change how fast and sharp the other team is. ADAPTIVE (where you start) gets harder as you win and easier as you lose. Change it on the home screen or in the pause menu.</p></div>
         <div><b>GOAL KICKS</b><p>Tap to lock your aim, then tap to set power. Watch the wind.</p></div>
       </div>
-      <p class="lbl" style="margin-top:10px">KEYBOARD: ARROWS RUN · Q/E PASS (SHIFT = FLAT) · Z/C CUT-OUT · X DUMMY · SPACE STEP · K KICK · F FAST-FORWARD</p>
+      <div class="row" style="margin:8px 0 0"><button class="pxbtn sm ghost" id="howDef" type="button">HOW DEFENCE WORKS</button></div>
+      <p class="lbl" style="margin-top:10px">KEYBOARD: ARROWS RUN · Q/E PASS · Z/C CUT-OUT · X DUMMY · SPACE STEP · K KICK · F FAST-FORWARD</p>
       <div class="row"><span class="grow"></span><button class="pxbtn" id="howClose" type="button">GOT IT</button></div>
     </div>
   </div>
@@ -389,6 +400,21 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
       <h2 id="lsTitle">THEIR BALL</h2>
       <p id="lsSub"></p>
       <div class="cards" id="lsCards"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="defHelp" hidden style="z-index:40">
+    <div class="panel">
+      <h2>HOW DEFENCE WORKS</h2>
+      <div class="dh">
+        <div><b>DEFENDERS ARE AUTOMATIC</b><p>You don't steer anyone. Your players tackle on their own; your job is to call the line speed.</p></div>
+        <div><b>WHAT EACH SPEED DOES</b><p><span class="k">PASSIVE</span> sit back: very hard to break, but they gain metres. <span class="k">MEDIUM</span> balanced. <span class="k">AGGRESSIVE</span> rush up: cuts their metres and forces errors, but grubbers and short balls get in behind. <span class="k kl">KILL</span> huge hits, but high tackles give away penalties, injuries and sin bins.</p></div>
+        <div><b>CHANGE IT ANY TIME</b><p>Tap a speed on the bar at the bottom of the screen. It kicks in at the next play-the-ball.</p></div>
+        <div><b>&#9654;&#9654; FAST-FORWARD</b><p>Tap it to watch their set at 2x or 4x. It goes back to normal when you get the ball.</p></div>
+      </div>
+      <div class="dhBar"><span class="lbl">LINE SPEED</span><span class="pxbtn sm">PASSIVE</span><span class="pxbtn sm on">MEDIUM</span><span class="pxbtn sm">AGGRESSIVE</span><span class="pxbtn sm kill">KILL</span><span class="pxbtn sm">&#9654;&#9654; 1X</span></div>
+      <p class="lbl" style="text-align:center;margin-top:4px">&#8593; THIS BAR SITS AT THE BOTTOM OF THE SCREEN WHILE THEY HAVE THE BALL</p>
+      <div class="row"><span class="grow"></span><button class="pxbtn big" id="defHelpGo" type="button">GOT IT</button></div>
     </div>
   </div>
 
@@ -2502,6 +2528,7 @@ function openLS(x,y,go){
     b.addEventListener('click',()=>{ audio(); G.lineSpeed[0]=k; G.pendingLS=null; $('lsModal').hidden=true; tutDone('defence'); go(); });
     cards.appendChild(b); }
   $('lsModal').hidden=false;
+  if(!TUT.on&&!store.get('defHelp',false)) $('defHelp').hidden=false; // first time defending: explain how it works
   if(TUT.on&&!TUT.shown.defence){ TUT.shown.defence=true; const i=TUT_STEPS.findIndex(x=>x.id==='defence'); const st=TUT_STEPS[i]; tutShow(st.title,st.text,'COACH · '+(i+1)+' OF '+TUT_STEPS.length); }
 }
 // breaks
@@ -2557,7 +2584,9 @@ function renderSheet(){
 $('pSheet').onclick=()=>{ shT=0; renderSheet(); $('sheetModal').hidden=false; };
 document.querySelectorAll('#shSeg button').forEach(b=>b.onclick=()=>{ shT=+b.dataset.t; renderSheet(); });
 $('shClose').onclick=()=>{ $('sheetModal').hidden=true; };
-function closeModals(){ ['lsModal','penModal','breakModal','howModal','sheetModal'].forEach(id=>$(id).hidden=true); G.goal=null; endKickMenu(); }
+$('defHelpGo').addEventListener('click',e=>{ e.stopPropagation(); audio(); store.set('defHelp',true); $('defHelp').hidden=true; });
+$('howDef').addEventListener('click',()=>{ $('defHelp').hidden=false; });
+function closeModals(){ ['defHelp','lsModal','penModal','breakModal','howModal','sheetModal'].forEach(id=>$(id).hidden=true); G.goal=null; endKickMenu(); }
 function toMenu(){ if(TUT.on){ TUT.on=false; syncTutBar(); } $('tipModal').hidden=true; closeModals(); G.phase='menu'; G.paused=false; $('hud').hidden=true; showHome(); G.t=[null,null]; G.all=[]; G.P=[[],[]]; G.cam.y=50; hideHint(); }
 
 // ---------------------------------------------------------------- menu
