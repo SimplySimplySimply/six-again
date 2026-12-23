@@ -254,12 +254,7 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
 #tutBar .tp i.on{background:var(--good)}
 #tipModal{align-items:center;z-index:30}
 #tipModal .panel{border-color:var(--amber)}
-#rotate{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--night);text-align:center;font-family:var(--display);color:var(--amber);font-size:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));z-index:50}
-#rotate .ph{width:34px;height:56px;border:3px solid var(--amber);animation:turn 1.6s steps(4) infinite}
-#rotate p{font-family:var(--body);color:var(--muted);font-size:14px;margin:0}
-@keyframes turn{0%{transform:rotate(0)}50%,100%{transform:rotate(-90deg)}}
-@media (orientation:portrait){#rotate{display:flex}}
-@media (prefers-reduced-motion:reduce){#banner.show{transition:none}#rotate .ph{animation:none}}
+@media (prefers-reduced-motion:reduce){#banner.show{transition:none}}
 @media (max-height:420px){.title h1{font-size:28px}.panel{padding:12px 14px}}
 </style>
 
@@ -524,7 +519,6 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
     </div>
   </div>
 
-  <div id="rotate"><div class="ph"></div>TURN YOUR PHONE SIDEWAYS<p>Six Again plays in landscape.</p></div>
 </div>
 
 <script>
