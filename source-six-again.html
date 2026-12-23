@@ -73,6 +73,9 @@ button{font:inherit;color:inherit}
 #banner.small{font-size:20px;top:24%;color:var(--chalk)}
 #banner.try{font-size:64px}
 #banner.show{opacity:1;transform:translate(-50%,-50%) scale(1);transition:transform .18s steps(3),opacity .05s}
+#ctip{position:absolute;left:50%;top:calc(44px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(6,12,9,.72);border:2px solid #000;padding:5px 12px;font-size:13px;max-width:72vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s;color:var(--chalk)}
+#ctip.show{opacity:1}
+#ctip b{font-family:var(--display);font-size:10px;color:var(--amber);letter-spacing:.05em;margin-right:6px}
 #hint{position:absolute;left:50%;bottom:calc(60px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(6,12,9,.88);border:2px solid #000;padding:7px 12px;font-size:14px;max-width:80vw;text-align:center;pointer-events:none}
 #hint.top{bottom:auto;top:calc(54px + env(safe-area-inset-top,0px));font-size:12px;padding:4px 9px;max-width:46vw}
 #joy{position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border:2px solid rgba(238,243,232,.35);border-radius:50%;pointer-events:none}
@@ -284,6 +287,7 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
 
   <div id="banner"></div>
   <div id="hint" hidden></div>
+  <div id="ctip"></div>
   <div id="joy" hidden><div id="knob"></div></div>
 
   <div class="overlay" id="home">
@@ -1218,6 +1222,32 @@ function separate(){
     for(let j=i+1;j<L.length;j++){ const b=L[j]; if(b.down>0||b.off) continue; if(G.contact&&(G.contact.tk.includes(a)||G.contact.tk.includes(b))) continue;
       const dx=b.x-a.x, dy=b.y-a.y, d=hyp(dx,dy), min=a.team===b.team?1.3:.7; if(d<min&&d>.001){ const push=(min-d)/2, ux=dx/d, uy=dy/d;
         if(a!==car){a.x-=ux*push;a.y-=uy*push;} if(b!==car){b.x+=ux*push;b.y+=uy*push;} } } }
+}
+// control tips: a one-line reminder that fades away, the first two times each situation comes up (never in the tutorial)
+const CTIPS=[
+  ['run','RUN','Drag on the left to steer. Swipe on the right to pass.'],
+  ['ruck','RUCK','Swipe early to pass off the ruck, or tap SHAPE for a set play.'],
+  ['step','BEAT HIM','Tap the right side to step. Tap just as you\'re hit to fend or bump.'],
+  ['offload','OFFLOAD','Swipe while you\'re being tackled to offload.'],
+  ['last','LAST TACKLE','Swipe up to kick. Short swipe grubbers it, long swipe punts it.'],
+  ['bomb35','IN THEIR 35','A long swipe up is a bomb. Tap as it drops to send your chaser up.'],
+  ['fg','FIELD GOAL','Close to the posts? Aim a kick straight through them for one point.']];
+let ctipT=0, ctipGap=0; const ctipSeen=store.get('ctips',{});
+function showCtip(k){ const t=CTIPS.find(x=>x[0]===k); if(!t||(ctipSeen[k]||0)>=2||ctipGap>0) return;
+  ctipSeen[k]=(ctipSeen[k]||0)+1; store.set('ctips',ctipSeen); const el=$('ctip'); el.innerHTML='<b>'+t[1]+'</b>'+t[2]; el.classList.add('show'); ctipT=4.2; ctipGap=9; }
+function ctipTick(dt){
+  if(ctipT>0){ ctipT-=dt; if(ctipT<=0) $('ctip').classList.remove('show'); }
+  if(ctipGap>0) ctipGap-=dt;
+  if(TUT.on||G.paused||!G.t||!G.t[0]||G.poss!==0) return;
+  const c=userCar(), d=dirOf(0);
+  if(G.phase==='ptb'&&G.ptb&&G.ptb.dh) return showCtip('ruck');
+  if(G.phase!=='live'||!c) return;
+  if(G.contact&&G.contact.car===c) return showCtip('offload');
+  const toLine=(oppTry(0)-c.y)*d;
+  if(G.tackles>=G.maxT-1){ if(toLine<40&&Math.abs(c.x-34)<16) return showCtip('fg'); return showCtip('last'); }
+  if(toLine<35) showCtip('bomb35');
+  if(nearOpp(c,true)<4.5) return showCtip('step');
+  if(G.playT>.6) showCtip('run');
 }
 function nearOpp(p,aheadOnly){ let best=1e9; const d=dirOf(p.team); for(const q of G.P[1-p.team]){ if(q.down>0||q.off) continue; if(aheadOnly&&(q.y-p.y)*d<-1) continue; best=Math.min(best,hyp(q.x-p.x,q.y-p.y)); } return best; }
 function floatTxt(t,p){ G.floats.push({t,x:p.x,y:p.y,life:.9}); }
@@ -3924,7 +3954,7 @@ function frame(now){
     for(let i=0;i<n;i++) step(h);
   }
   if(G.phase!=='goal'&&G.phase!=='menu') G.cam.y=lerp(G.cam.y,camTarget(),1-Math.exp(-dt*5));
-  render(); hud(); tutTick(); crowdTick(dt);
+  render(); hud(); tutTick(); crowdTick(dt); ctipTick(dt);
   requestAnimationFrame(frame);
 }
 if(document.fonts&&document.fonts.load){ document.fonts.load('8px Silkscreen').catch(()=>{}); }
