@@ -588,14 +588,16 @@ const CLUBS=[
   ['Redfern','RFN','#c8102e','#00573f','#141414','hoops','middle',.64],
   ['Bondi','BON','#0b2240','#e31837','#0b2240','v','middle',.65],
   ['Balmain','BAL','#f47b20','#141414','#141414','hoops','kick',.57],
-  ['Auckland','AKL','#0b1f4f','#5bb947','#0b1f4f','v','wide',.62]
+  ['Auckland','AKL','#0b1f4f','#5bb947','#0b1f4f','v','wide',.62],
+  ['Perth','PER','#c8102e','#141414','#141414','band','middle',.58]
 ];
 const AWAY=[
   ['#f7b12a','#6e0f3a','#6e0f3a','v'],['#ffffff','#d0202e','#d0202e','band'],['#ffffff','#00a3e0','#00264d','v'],['#ffffff','#002b5c','#002b5c','v'],
   ['#ffffff','#5b2c83','#0a1e3f','band'],['#003c71','#8dc63f','#003c71','band'],['#ffffff','#0055a5','#e31b23','v'],['#f2f2f2','#141414','#141414','band'],
   ['#ffd100','#0069b4','#0069b4','hoops'],['#005bac','#ffffff','#005bac','v'],['#ffffff','#00a9e0','#141414','band'],['#e2231a','#ffffff','#141414','v'],
   ['#ffffff','#6f163d','#6f163d','band'],['#ffffff','#c8102e','#00573f','hoops'],['#ffffff','#0b2240','#e31837','v'],['#ffffff','#f47b20','#141414','hoops'],
-  ['#ffffff','#0b1f4f','#5bb947','v']];
+  ['#ffffff','#0b1f4f','#5bb947','v'],
+  ['#ffffff','#c8102e','#141414','band']];
 function setAway(cl,i){ const a=AWAY[i]||['#ffffff',cl.c1,cl.c3,cl.pat]; cl.a1=a[0]; cl.a2=a[1]; cl.a3=a[2]; cl.apat=a[3]; }
 function kitOf(cl,side){ return side==='away'&&cl.a1?{c1:cl.a1,c2:cl.a2,c3:cl.a3,pat:cl.apat}:{c1:cl.c1,c2:cl.c2,c3:cl.c3,pat:cl.pat}; }
 function hexRGB(h){ const n=parseInt((h||'#000').slice(1),16); return [n>>16&255,n>>8&255,n&255]; }
@@ -618,156 +620,295 @@ function ensureOrigins(L){ if(L.orig2) return false; for(const cl of L.clubs) fo
 // real players (2027 squads): the Origin and Test players at their 2027 clubs. Each takes the place of a made-up player at
 // his club. Players outside the game's clubs (Super League, Perth, the state cups) sit in an overseas pool for their nation.
 // row: name|club|position|nation|Origin state|age in 2027|overall
+// 2027 squads: each club's best 16 from its top 30 (Zero Tackle squad tracker, 4 Dec 2026); ratings are a judgement call. Overseas rows feed the national teams.
 const REAL27=`Reece Walsh|BRI|FB|AUS|QLD|25|88
-Patrick Carrigan|BRI|LK|AUS|QLD|29|86
+Deine Mariner|BRI|WG|SAM||24|78
 Kotoni Staggs|BRI|CE|AUS|NSW|28|84
-Deine Mariner|BRI|CE|SAM||24|78
-Shawn Blore|BRI|LK|SAM||26|78
-Xavier Willison|BRI|PR|NZL||25|77
-Mitch Barnett|BRI|PR|AUS|NSW|33|80
 Dane Gagai|BRI|CE|NZL|QLD|36|74
-Ben Talty|BRI|LK|ENG||24|70
-Selwyn Cobbo|RED|WG|AUS|QLD|25|84
+Josiah Karapani|BRI|WG|NZL||23|72
+Ezra Mam|BRI|FE|AUS|QLD|24|80
+Jonah Pezet|BRI|HB|AUS|NSW|25|76
+Mitch Barnett|BRI|PR|NZL||33|80
+Billy Walters|BRI|HK|AUS|QLD|27|76
+Xavier Willison|BRI|PR|NZL||25|77
+Jordan Riki|BRI|LK|NZL||26|76
+Shawn Blore|BRI|LK|SAM||26|78
+Patrick Carrigan|BRI|LK|AUS|QLD|29|86
+Ben Hunt|BRI|HK|AUS|QLD|37|74
+Brendan Piakura|BRI|LK|AUS|QLD|25|74
+Aublix Tawha|BRI|PR|NZL||22|68
 Hamiso Tabuai-Fidow|RED|FB|SAM|QLD|25|88
-Isaiya Katoa|RED|HB|TGA||23|82
-Thomas Flegler|RED|PR|AUS|QLD|28|84
+Tevita Naufahu|RED|WG|TGA||23|70
 Herbie Farnworth|RED|CE|ENG||27|84
-Jack Bostock|RED|WG|AUS|NSW|25|78
-Max Plath|RED|HK|AUS|QLD|25|78
+Jack Bostock|RED|CE|AUS|NSW|25|78
+Selwyn Cobbo|RED|WG|AUS|QLD|25|84
+George Williams|RED|FE|ENG||32|78
+Isaiya Katoa|RED|HB|TGA||23|82
+Tom Flegler|RED|PR|AUS|QLD|28|84
 Jeremy Marshall-King|RED|HK|NZL||32|78
-Morgan Knowles|RED|LK|ENG||31|79
+Tom Gilbert|RED|PR|AUS|QLD|27|80
 Kulikefu Finefeuiaki|RED|LK|TGA||26|76
 Connelly Lemuelu|RED|LK|SAM||29|76
+Max Plath|RED|LK|AUS|QLD|25|78
+Kurt Donoghoe|RED|HK|FIJ||25|70
 Francis Molo|RED|PR|SAM||33|76
-Kurt Donoghoe|RED|FE|FIJ||25|70
-George Williams|RED|HB|ENG||32|78
-Tino Fa'asuamaleaui|GLD|PR|AUS|QLD|27|86
-Jojo Fifita|GLD|WG|TGA|QLD|23|82
-Moeaki Fotuaika|GLD|PR|TGA||28|82
-AJ Brimson|GLD|FB|ENG||29|79
+Morgan Knowles|RED|LK|ENG||31|79
 Keano Kini|GLD|FB|NZL||23|76
-Reuben Cotter|TSV|LK|AUS|QLD|29|85
-Tom Dearden|TSV|HB|AUS|QLD|26|84
-Jeremiah Nanai|TSV|LK|AUS|QLD|25|82
-Jason Taumalolo|TSV|LK|TGA||34|82
+Max Feagai|GLD|WG|SAM||26|72
+AJ Brimson|GLD|CE|ENG||29|79
+Mawene Hiroti|GLD|CE|NZL||27|74
+Jojo Fifita|GLD|WG|TGA|QLD|23|82
+Jayden Campbell|GLD|FE|AUS|QLD|25|76
+Zane Harrison|GLD|HB|AUS|QLD|21|68
+Tino Fa'asuamaleaui|GLD|PR|AUS|QLD|27|86
+Oliver Pascoe|GLD|HK|AUS|QLD|22|66
+Moeaki Fotuaika|GLD|PR|TGA||28|82
+Beau Fermor|GLD|LK|AUS|QLD|26|76
+Arama Hau|GLD|LK|NZL||23|72
+Chris Randall|GLD|LK|AUS|NSW|31|72
+Luke Sommerton|GLD|HK|AUS|QLD|22|64
+Kurtis Morrin|GLD|LK|AUS|QLD|27|68
+Klese Haas|GLD|PR|AUS|QLD|23|72
+Jaxon Purdue|TSV|FB|AUS|QLD|23|76
 Sione Katoa|TSV|WG|TGA||30|78
+Jesse Ramien|TSV|CE|AUS|NSW|30|76
+Tom Chester|TSV|CE|AUS|QLD|23|70
+Braidon Burns|TSV|WG|AUS|NSW|29|70
+Jake Clifford|TSV|FE|AUS|QLD|29|74
+Tom Dearden|TSV|HB|AUS|QLD|26|84
+Thomas Mikaele|TSV|PR|SAM||29|74
+Reed Mahoney|TSV|HK|AUS|NSW|29|78
+Jason Taumalolo|TSV|PR|TGA||34|82
+Heilum Luki|TSV|LK|NZL||24|74
+Jeremiah Nanai|TSV|LK|AUS|QLD|25|82
+Reuben Cotter|TSV|LK|AUS|QLD|29|85
 Soni Luke|TSV|HK|TGA||27|74
-Robert Derby|TSV|WG|PNG||25|70
-Zac Laybutt|TSV|CE|PNG||25|68
-Ronaldo Philitoga|TSV|LK|FIJ||22|63
-Harry Grant|MEL|HK|AUS|QLD|29|89
+Griffin Neame|TSV|PR|NZL||25|74
+Coen Hess|TSV|LK|AUS|QLD|31|72
+Sua Fa'alogo|MEL|FB|SAM||23|77
+Xavier Coates|MEL|WG|AUS|QLD|26|84
+Jack Howarth|MEL|CE|AUS|QLD|25|74
+Bronson Xerri|MEL|CE|AUS|NSW|26|76
+Jamayne Isaako|MEL|WG|NZL||31|80
 Cameron Munster|MEL|FE|AUS|QLD|33|88
 Jahrome Hughes|MEL|HB|NZL||33|87
-Jamayne Isaako|MEL|WG|NZL||31|80
-Sua Fa'alogo|MEL|FB|SAM||23|77
+Josh King|MEL|PR|AUS|NSW|31|76
+Harry Grant|MEL|HK|AUS|QLD|29|89
 Stefano Utoikamanu|MEL|PR|TGA||24|80
+Cooper Clarke|MEL|LK|AUS|NSW|24|72
+Eliesa Katoa|MEL|LK|TGA||28|82
 Trent Loiero|MEL|LK|AUS|QLD|25|78
-Joseph Litidamu|MEL|WG|FIJ||23|65
-Amare Milford|MEL|WG|COK||20|62
-K-Ci Newton-Whare|MEL|LK|COK||21|60
-David Tuariki|MEL|LK|COK||21|60
-Joseph Tapine|CAN|PR|NZL||33|84
-Hudson Young|CAN|LK|AUS|NSW|29|82
+Cooper Bai|MEL|HK|AUS|QLD|23|68
+Kelma Tuilagi|MEL|LK|SAM||28|72
+Oryn Keeley|MEL|LK|AUS|QLD|25|70
+Kaeo Weekes|CAN|FB|AUS|NSW|23|76
+Savelio Tamale|CAN|WG|SAM||23|72
+Matthew Timoko|CAN|CE|NZL||26|78
+Simi Sasagi|CAN|CE|SAM||25|72
+Xavier Savage|CAN|WG|AUS|NSW|24|74
 Ethan Strange|CAN|FE|AUS|NSW|23|80
-Ata Mariota|CAN|HK|SAM||25|70
-Chaev Kolone|CAN|PR|COK||22|62
+Ethan Sanders|CAN|HB|AUS|NSW|22|74
+Joseph Tapine|CAN|PR|NZL||33|84
+Owen Pattie|CAN|HK|AUS|NSW|22|68
+Ata Mariota|CAN|PR|SAM||25|70
+Hudson Young|CAN|LK|AUS|NSW|29|82
+Noah Martin|CAN|LK|AUS|NSW|22|70
+Matty Nicholson|CAN|LK|AUS|NSW|24|72
+Malachi Smith|CAN|HK|AUS|NSW|22|62
+Zac Hosking|CAN|LK|AUS|QLD|28|72
+Joe Roddy|CAN|LK|AUS|NSW|22|66
 Kalyn Ponga|NEW|FB|NZL|QLD|29|88
+Greg Marzhew|NEW|WG|AUS|NSW|28|76
 Bradman Best|NEW|CE|AUS|NSW|26|84
-Dom Young|NEW|WG|ENG||26|80
+Fletcher Sharpe|NEW|CE|AUS|NSW|22|74
+Dominic Young|NEW|WG|ENG||26|80
+Sandon Smith|NEW|FE|AUS|NSW|23|70
+Dylan Brown|NEW|HB|NZL||27|80
 Jacob Saifiti|NEW|PR|FIJ||31|80
+Phoenix Crossland|NEW|HK|AUS|NSW|31|74
+Trey Mooney|NEW|PR|AUS|NSW|23|70
 Dylan Lucas|NEW|LK|AUS|NSW|23|78
-Marata Niukore|NEW|LK|COK||31|76
-Pasami Saulo|NEW|PR|SAM||26|72
-Francis Manuleleua|NEW|LK|SAM||23|66
 Jermaine McEwen|NEW|LK|SAM||22|66
-Nathan Cleary|PEN|HB|AUS|NSW|30|90
+Mat Croker|NEW|LK|AUS|NSW|27|70
+Harrison Graham|NEW|HK|AUS|NSW|23|64
+Cody Hopwood|NEW|PR|AUS|NSW|26|66
+Marata Niukore|NEW|LK|COK||31|76
 Dylan Edwards|PEN|FB|AUS|NSW|31|84
+Thomas Jenkins|PEN|WG|AUS|NSW|25|72
+Casey McLean|PEN|CE|NZL|NSW|22|80
+Paul Alamoti|PEN|CE|TGA||23|78
 Brian To'o|PEN|WG|SAM|NSW|29|86
+Blaize Talagi|PEN|FE|AUS|NSW|23|76
+Nathan Cleary|PEN|HB|AUS|NSW|30|90
+Moses Leota|PEN|PR|NZL||32|82
+Mitch Kenny|PEN|HK|AUS|NSW|30|76
+Lindsay Smith|PEN|PR|AUS|NSW|26|80
+Isaiah Papali'i|PEN|LK|NZL||29|82
 Liam Martin|PEN|LK|AUS|NSW|30|85
 Isaah Yeo|PEN|LK|AUS|NSW|33|85
-Lindsay Smith|PEN|PR|AUS|NSW|26|80
-Moses Leota|PEN|PR|NZL||32|82
-Isaiah Papali'i|PEN|LK|NZL||29|82
-Casey McLean|PEN|WG|NZL|NSW|22|80
-Paul Alamoti|PEN|CE|TGA||23|78
-Izack Tago|PEN|CE|SAM||25|80
-Delahia Wigmore|PEN|WG|COK||21|62
-Mitchell Moses|PAR|HB|AUS|NSW|33|86
+Jack Cogger|PEN|HK|AUS|NSW|30|70
+Luke Garner|PEN|LK|AUS|NSW|31|72
+Luron Patea|PEN|LK|NZL||22|68
+Isaiah Iongi|PAR|FB|TGA||22|74
+Jordan Samrani|PAR|WG|AUS|NSW|22|66
+Will Penisini|PAR|CE|TGA||25|74
+Brian Kelly|PAR|CE|AUS|NSW|29|70
+Bailey Simonsson|PAR|WG|NZL||29|72
 Jarome Luai|PAR|FE|SAM|NSW|30|84
-Spencer Leniu|PAR|PR|SAM|NSW|27|80
+Mitchell Moses|PAR|HB|AUS|NSW|33|86
+J'maine Hopgood|PAR|PR|AUS|QLD|27|78
+Tallyn Da Silva|PAR|HK|AUS|NSW|22|70
 Junior Paulo|PAR|PR|SAM||34|78
-Ronald Volkman|PAR|HB|SAM||25|70
-Luca Moretti|PAR|LK|PNG||24|70
+Jack Williams|PAR|LK|AUS|NSW|26|72
+Jaydn Su'A|PAR|LK|SAM|QLD|30|76
+Saxon Pryke|PAR|LK|AUS|NSW|21|64
 Kitione Kautoga|PAR|LK|FIJ||24|70
-Jordan Miller|PAR|LK|FIJ||23|64
+Sam Tuivaiti|PAR|PR|NZL||22|64
+Luca Moretti|PAR|LK|PNG||24|70
+Connor Tracey|CBY|FB|AUS|NSW|31|74
+Jacob Kiraz|CBY|WG|AUS|NSW|25|76
+Matt Burton|CBY|FE|AUS|NSW|26|80
+Enari Tuala|CBY|CE|SAM||29|76
+Jethro Rinakama|CBY|WG|FIJ||23|70
 Stephen Crichton|CBY|CE|SAM|NSW|27|87
-Jacob Preston|CBY|LK|AUS|NSW|25|80
+Lachlan Galvin|CBY|HB|AUS|NSW|22|82
 Max King|CBY|PR|ENG||29|77
+Bailey Hayward|CBY|HK|AUS|NSW|24|72
 Leo Thompson|CBY|PR|NZL||29|78
-Enari Tuala|CBY|WG|SAM||29|76
+Viliame Kikau|CBY|LK|FIJ||32|80
+Jacob Preston|CBY|LK|AUS|NSW|25|80
+Jaeman Salmon|CBY|LK|AUS|NSW|27|72
+Freddy Lussick|CBY|HK|AUS|NSW|27|66
+Harry Hayes|CBY|PR|AUS|NSW|23|66
+Sitili Tupouniua|CBY|LK|TGA||29|74
+William Kennedy|CRO|FB|AUS|NSW|30|80
+Ronaldo Mulitalo|CRO|WG|NZL|QLD|27|82
+Michael Gabrael|CRO|CE|AUS|NSW|22|66
+KL Iro|CRO|CE|COK||27|81
+Sam Stonestreet|CRO|WG|AUS|NSW|23|72
+Braydon Trindall|CRO|FE|AUS|NSW|26|76
+Nicho Hynes|CRO|HB|AUS|NSW|30|82
 Addin Fonua-Blake|CRO|PR|TGA|NSW|32|88
 Blayke Brailey|CRO|HK|AUS|NSW|29|82
-Ronaldo Mulitalo|CRO|WG|NZL|QLD|27|82
+Owen Trout|CRO|PR|AUS|NSW|27|72
 Briton Nikora|CRO|LK|NZL|QLD|30|81
-KL Iro|CRO|CE|COK||27|81
+Teig Wilton|CRO|LK|AUS|NSW|27|76
+Jesse Colquhoun|CRO|LK|AUS|NSW|25|72
+Hohepa Puru|CRO|PR|NZL||22|64
+Oregon Kaufusi|CRO|PR|TGA||30|72
+Billy Burns|CRO|LK|AUS|NSW|25|66
+Scott Drinkwater|WOL|FB|AUS|QLD|29|78
+Phillip Sami|WOL|WG|AUS|QLD|30|72
+Daniel Atkinson|WOL|CE|AUS|NSW|23|66
+Moses Suli|WOL|CE|TGA||28|74
+Valentine Holmes|WOL|WG|COK|QLD|32|82
+Kodi Nikorima|WOL|FE|NZL||33|75
+Luke Metcalf|WOL|HB|AUS|NSW|27|74
+Toby Couchman|WOL|PR|AUS|NSW|23|72
+Jacob Liddle|WOL|HK|AUS|NSW|30|70
 Keaon Koloamatangi|WOL|LK|AUS|NSW|29|84
-Valentine Holmes|WOL|CE|COK|QLD|32|82
-Kodi Nikorima|WOL|HB|NZL||33|75
-Reuben Porter|WOL|PR|COK||25|66
+Dylan Egan|WOL|LK|AUS|NSW|26|68
+Hamish Stewart|WOL|LK|AUS|NSW|26|66
+Ryan Couchman|WOL|LK|AUS|NSW|25|68
+Connor Watson|WOL|HK|AUS|NSW|31|74
+Jacob Webster|WOL|PR|AUS|NSW|22|62
+Jacob Halangahu|WOL|PR|TGA||22|62
 Tom Trbojevic|MAN|FB|AUS|NSW|31|86
-Haumole Olakau'atu|MAN|LK|TGA|NSW|27|85
-Tolutau Koula|MAN|CE|TGA|NSW|24|80
-Taniela Paseka|MAN|PR|TGA||30|76
 Lehi Hopoate|MAN|WG|TGA||24|72
-Josh Feledy|MAN|CE|PNG||24|72
-Davvy Moale|MAN|PR|COK||25|76
-Brandon Wakeham|MAN|HB|FIJ||29|70
-Caleb Navale|MAN|WG|FIJ||23|70
-Kylan Mafoa|MAN|WG|FIJ||22|64
+Tolutau Koula|MAN|CE|TGA|NSW|24|80
 Clayton Faulalo|MAN|CE|SAM||23|68
+Jason Saab|MAN|WG|AUS|NSW|27|78
+Luke Brooks|MAN|FE|AUS|NSW|32|76
+Joey Walsh|MAN|HB|AUS|NSW|22|70
+Jake Trbojevic|MAN|PR|AUS|NSW|33|80
+Brandon Wakeham|MAN|HK|FIJ||29|70
+Taniela Paseka|MAN|PR|TGA||30|76
+Haumole Olakau'atu|MAN|LK|TGA|NSW|27|85
+Ben Trbojevic|MAN|LK|AUS|NSW|29|72
+Caleb Navale|MAN|LK|FIJ||23|70
+Jake Simpkin|MAN|HK|AUS|NSW|25|68
+Ethan Bullemor|MAN|LK|AUS|QLD|25|68
+Kobe Hetherington|MAN|LK|AUS|QLD|25|70
+Jye Gray|RFN|FB|AUS|NSW|22|70
+Campbell Graham|RFN|WG|AUS|NSW|28|74
 Latrell Mitchell|RFN|CE|AUS|NSW|30|87
-Cameron Murray|RFN|LK|AUS|NSW|29|85
-David Fifita|RFN|LK|AUS|QLD|27|82
+Jack Wighton|RFN|CE|AUS|NSW|34|78
+Alex Johnston|RFN|WG|PNG||32|80
+Cody Walker|RFN|FE|AUS|NSW|37|76
+Ashton Ward|RFN|HB|AUS|NSW|22|66
 Payne Haas|RFN|PR|SAM|NSW|28|90
-Taane Milne|RFN|CE|FIJ||32|72
-Bayleigh Bentley-Hape|RFN|CE|FIJ||23|68
-Elijah Keung|RFN|WG|FIJ||22|64
+Brandon Smith|RFN|HK|NZL||30|80
+Tevita Tatola|RFN|PR|TGA||31|76
+David Fifita|RFN|LK|AUS|QLD|27|82
+Tallis Duncan|RFN|LK|AUS|NSW|23|74
+Cameron Murray|RFN|LK|AUS|NSW|29|85
+Peter Mamouzelos|RFN|HK|AUS|NSW|25|66
+Sean Keppie|RFN|PR|AUS|NSW|31|70
+Lachlan Hubner|RFN|PR|AUS|NSW|27|70
 James Tedesco|BON|FB|AUS|NSW|34|85
-Sam Walker|BON|HB|AUS|QLD|25|84
-Reece Robson|BON|HK|AUS|NSW|29|82
-Victor Radley|BON|LK|ENG||29|82
+Reuben Garrick|BON|WG|AUS|NSW|30|78
+Billy Smith|BON|CE|AUS|NSW|27|76
 Robert Toia|BON|CE|TGA|QLD|22|84
+Cody Ramsey|BON|WG|AUS|NSW|26|70
+Hugo Savala|BON|FE|ENG||22|74
+Sam Walker|BON|HB|AUS|QLD|25|84
+Lindsay Collins|BON|PR|AUS|QLD|30|82
+Reece Robson|BON|HK|AUS|NSW|29|82
 Naufahu Whyte|BON|PR|NZL||25|78
-Hugo Savala|BON|HB|ENG||22|74
+Salesi Foketi|BON|LK|TGA||31|70
 Siua Wong|BON|LK|TGA||25|74
-Salesi Foketi|BON|CE|TGA||31|70
-Makahesi Makatoa|BON|PR|COK||28|74
+Victor Radley|BON|LK|ENG||29|82
 Benaiah Ioelu|BON|LK|SAM||21|66
-Rhys Dakin|BON|HK|COK||22|62
+Egan Butcher|BON|LK|AUS|NSW|27|70
+Nat Butcher|BON|LK|AUS|NSW|28|74
+Jahream Bula|BAL|FB|FIJ||23|74
+Josh Addo-Carr|BAL|WG|AUS|NSW|31|78
+Taylan May|BAL|CE|SAM||25|74
+Jake Averillo|BAL|CE|AUS|NSW|26|72
+Sunia Turuva|BAL|WG|FIJ||24|76
+Latu Fainu|BAL|FE|TGA||23|74
+Adam Doueihi|BAL|HB|AUS|NSW|28|76
+Terrell May|BAL|PR|SAM||28|80
 Apisai Koroisau|BAL|HK|FIJ||34|80
-Sunia Turuva|BAL|FB|FIJ||24|76
+Alex Twal|BAL|PR|AUS|NSW|30|74
+Samuela Fainu|BAL|LK|TGA||23|72
 Kai Pearce-Paul|BAL|LK|ENG||26|76
-Latu Fainu|BAL|HB|TGA||23|74
+Kurt Mann|BAL|LK|AUS|QLD|33|68
+Fonua Pole|BAL|LK|TGA||23|68
+Sione Fainu|BAL|PR|TGA||21|64
 Tyson Frizell|BAL|LK|TGA|NSW|36|74
-Solomone Saukuru|BAL|WG|FIJ||25|70
-Josese Lanyon|BAL|CE|FIJ||22|63
-Glassie Glassie|BAL|WG|COK||22|64
+Taine Tuaupiki|AKL|FB|NZL||23|74
+Alofiana Khan-Pereira|AKL|WG|NZL||25|76
+Leka Halasima|AKL|CE|TGA||22|78
+Ali Leiataua|AKL|CE|SAM||22|70
+Will Warbrick|AKL|WG|NZL||28|74
+Chanel Harris-Tavita|AKL|FE|SAM||28|78
+Tanah Boyd|AKL|HB|AUS|QLD|26|72
 James Fisher-Harris|AKL|PR|NZL||31|86
-Dallin Watene-Zelezniak|AKL|WG|TGA||32|80
-Charnze Nicoll-Klokstad|AKL|FB|NZL||32|80
-Te Maire Martin|AKL|FE|NZL||31|78
-Erin Clark|AKL|LK|NZL||30|79
-Kurt Capewell|AKL|LK|AUS|QLD|34|78
-Chanel Harris-Tavita|AKL|HB|SAM||28|78
+Wayde Egan|AKL|HK|AUS|NSW|31|76
+Jackson Ford|AKL|PR|NZL||28|76
 Jacob Laban|AKL|LK|NZL||23|72
-Tanner Stowers-Smith|AKL|LK|NZL||23|72
+Kurt Capewell|AKL|LK|AUS|QLD|34|78
+Erin Clark|AKL|LK|NZL||30|79
+Samuel Healey|AKL|HK|NZL||21|64
 Demitric Vaimauga|AKL|PR|TGA||24|72
-Eddie Ieremia-Toeava|AKL|CE|SAM||24|70
-Emosi Ravosai|AKL|WG|FIJ||21|63
-Maui Winitana-Patelesio|AKL|CE|COK||21|60
+Sam McIntyre|AKL|LK|AUS|NSW|28|70
+Apa Twidle|PER|FB|NZL||22|66
+Harry Newman|PER|WG|ENG||27|70
+Sean Russell|PER|CE|AUS|NSW|25|70
+Gehamat Shibasaki|PER|CE|AUS|QLD|25|70
+Nick Meaney|PER|WG|AUS|NSW|29|76
+Jack Cole|PER|FE|AUS|NSW|23|66
+Toby Sexton|PER|HB|AUS|NSW|25|70
+Liam Henry|PER|PR|AUS|NSW|25|70
+Tyran Wishart|PER|HK|AUS|NSW|26|72
+Corey Horsburgh|PER|PR|AUS|QLD|29|78
 Scott Sorensen|PER|LK|NZL||34|76
-Corey Horsburgh|PER|LK|AUS|QLD|29|78
+Josh Curran|PER|LK|NZL||28|72
 Morgan Smithies|PER|LK|ENG||26|76
+Siosifa Talakai|PER|LK|TGA||30|72
+Mikolaj Oledzki|PER|PR|ENG||28|74
+James McDonnell|PER|PR|ENG||25|68
 Jack Welsby|STH|FB|ENG||26|80
 Mikey Lewis|HKR|FE|ENG||26|79
 Jez Litten|HKR|HK|ENG||29|76
@@ -816,7 +957,7 @@ Cameron Brown|QC|LK|COK||24|60
 Esom Ioka|QC|WG|COK||24|60
 Rua Ngatikaura|QC|HB|COK||24|58
 Brad Takairangi|QC|CE|COK||37|55`;
-const REAL_CLUB={BRI:0,RED:1,GLD:2,TSV:3,MEL:4,CAN:5,NEW:6,PEN:7,PAR:8,CBY:9,CRO:10,WOL:11,MAN:12,RFN:13,BON:14,BAL:15,AKL:16};
+const REAL_CLUB={BRI:0,RED:1,GLD:2,TSV:3,MEL:4,CAN:5,NEW:6,PEN:7,PAR:8,CBY:9,CRO:10,WOL:11,MAN:12,RFN:13,BON:14,BAL:15,AKL:16,PER:17};
 function setOvr(p,t){ const w=OVR_W[p.pos]; let g=0;
   while(ovr(p)<t&&g++<300) for(const k in w) p.r[k]=+Math.min(.97,p.r[k]+.004).toFixed(3);
   g=0; while(ovr(p)>t&&g++<300) for(const k in w) p.r[k]=+Math.max(.2,p.r[k]-.004).toFixed(3); }
@@ -832,7 +973,7 @@ const REAL_NEED={FB:1,WG:2,CE:1,FE:1,HB:1,PR:1,HK:1,LK:1};
 function realTarget(cl,pos){ const fake=cl.players.filter(q=>!q.real&&!q.legend&&!q.prospect&&!q.goat), lo=(a,b)=>ovr(a)-ovr(b);
   let t=fake.filter(q=>q.pos===pos).sort(lo)[0]; if(t) return t; if(cl.players.length<16) return null;
   const cnt=ps=>cl.players.filter(q=>q.pos===ps).length;
-  return fake.filter(q=>cnt(q.pos)>(REAL_NEED[q.pos]||1)).sort(lo)[0]||fake.sort(lo)[0]||cl.players.filter(q=>!q.real).sort(lo)[0]; }
+  return fake.filter(q=>cnt(q.pos)>(REAL_NEED[q.pos]||1)).sort(lo)[0]||fake.sort(lo)[0]||null; }
 // real players agree to fit under the cap: if a club is over, their wages come down (to no less than 40% of the asking price)
 function fitCap(cl,cap){ const pay=payroll(cl); if(pay<=cap*.98) return; const reals=cl.players.filter(p=>p.real&&!p.junior); const rs=reals.reduce((s,p)=>s+p.con.sal,0); if(!rs) return;
   const f=Math.max(.4,(rs-(pay-cap*.98))/rs); for(const p of reals) p.con.sal=Math.max(40,Math.round(p.con.sal*f/5)*5); }
@@ -842,6 +983,7 @@ function ensureReal(L){ if(L.real27) return false; const c=L.career, mine=c?c.cl
   for(const row of REAL27.trim().split('\n')){ const {p,ci}=realRec(row.trim()); if(have.has(p.id)) continue;
     if(ci<0){ L.overseas.push(p); continue; } if(ci===mine){ toMine.push(p); continue; }
     const cl=L.clubs[ci], t=realTarget(cl,p.pos); if(t){ cl.players[cl.players.indexOf(t)]=p; out.push(t); } else cl.players.push(p); cl.lineup=null; }
+  for(const cl of L.clubs){ while(cl.players.length>16){ const r=cl.players.filter(p=>p.real).sort((a,b)=>ovr(a)-ovr(b))[0]; if(!r) break; cl.players.splice(cl.players.indexOf(r),1); out.push(r); } }
   if(c){ L.clubs.forEach((cl,i)=>{ if(i!==mine) fitCap(cl,c.cap); });
     c.market=c.market||[]; for(const p of out.slice(0,12)){ p.con={yrs:0,sal:askSalary(p)}; c.market.push(p); }
     if(toMine.length) c.realPick={inc:toMine}; c.repSel={}; }
@@ -1017,7 +1159,7 @@ function crowdReact(kind,team){
 
 // ---------------------------------------------------------------- teams
 // ---------------------------------------------------------------- league (saved)
-const CLUB_STATE={Brisbane:'QLD',Redcliffe:'QLD','Gold Coast':'QLD',Townsville:'QLD',Melbourne:'VIC',Canberra:'ACT',Auckland:'NZ'};
+const CLUB_STATE={Brisbane:'QLD',Redcliffe:'QLD','Gold Coast':'QLD',Townsville:'QLD',Melbourne:'VIC',Canberra:'ACT',Auckland:'NZ',Perth:'WA'};
 const NATS=[['AUS',.45],['NZL',.14],['TGA',.09],['SAM',.09],['ENG',.07],['FIJ',.06],['PNG',.05],['COK',.05]];
 const BENCH=['PR','LK','HK','CE'];
 const OVR_W={FB:{spd:.25,han:.2,kick:.1,def:.2,str:.1,sta:.15},WG:{spd:.4,han:.2,str:.1,def:.15,sta:.15},CE:{spd:.25,str:.25,han:.15,def:.2,sta:.15},FE:{han:.3,kick:.25,spd:.15,def:.1,sta:.2},HB:{han:.3,kick:.35,spd:.1,def:.1,sta:.15},PR:{str:.4,def:.25,sta:.25,han:.1},HK:{han:.3,def:.3,sta:.25,spd:.15},LK:{str:.3,def:.35,sta:.25,han:.1}};
@@ -1074,7 +1216,7 @@ function genClub(i){
   const cl={id:i,name:c[0],abbr:c[1],c1:c[2],c2:c[3],c3:c[4],pat:c[5],style:c[6],rating:c[7],state:st,players,lineup:null}; setAway(cl,i);
   giveStars(cl,true); return cl;
 }
-function genLeague(){ const L={v:2,at:Date.now(),clubs:CLUBS.map((c,i)=>genClub(i)),career:null,stars5:true,kits2:true,nats2:true,orig2:true}; ensureLegends(L); ensureReal(L); return L; }
+function genLeague(){ const L={v:3,at:Date.now(),clubs:CLUBS.map((c,i)=>genClub(i)),career:null,stars5:true,kits2:true,nats2:true,orig2:true}; ensureLegends(L); ensureReal(L); return L; }
 // every club gets one or two five-star players (overall 84-89 for their position)
 function makeStar(p){ const w=OVR_W[p.pos], target=84+Math.floor(rnd()*6); let guard=0; while(ovr(p)<target&&guard++<70){ for(const k in w) p.r[k]=+Math.min(.97,p.r[k]+.01).toFixed(3); } }
 function giveStars(cl,resal){
@@ -1133,19 +1275,19 @@ function benchOf(cl,starters){ const ids=new Set(starters.map(p=>p.id)); const r
   const bench=[...F.slice(0,3),...B.slice(0,1)]; for(const p of rest) if(bench.length<4&&!bench.includes(p)) bench.push(p); return bench.slice(0,4); }
 function sideFromClub(cl,kit){ const st=lineupOf(cl), K=kitOf(cl,kit); return {id:cl.id,name:cl.name,abbr:cl.abbr,c1:K.c1,c2:K.c2,c3:K.c3,pat:K.pat,kit:kit||'home',style:cl.style,rating:cl.rating,starters:st,bench:benchOf(cl,st)}; }
 let LEAGUE=null; const SAVE={ref:null,t:0,cloud:false};
-function loadLeague(){ let L=store.get('league',null), fresh=false; if(!L||L.v!==2||!Array.isArray(L.clubs)||L.clubs.length!==CLUBS.length){ L=genLeague(); fresh=true; } LEAGUE=L; const m1=ensureStars(L), m2=ensureLegends(L), m3=ensureKits(L), m4=ensurePotential(L), m5=ensureAway(L), m6=ensureNats(L), m7=ensureOrigins(L), m8=ensureReal(L), m9=ensureQuick(L); if(m1||m2||m3||m4||m5||m6||m7||m8||m9||fresh){ L.at=Date.now(); store.set('league',L); } }
+function loadLeague(){ let L=store.get('league',null), fresh=false; if(!L||L.v!==3||!Array.isArray(L.clubs)||L.clubs.length!==CLUBS.length){ if(L&&L.v===2){ store.set('freshNote',1); clearMatchSave(); } L=genLeague(); fresh=true; } LEAGUE=L; const m1=ensureStars(L), m2=ensureLegends(L), m3=ensureKits(L), m4=ensurePotential(L), m5=ensureAway(L), m6=ensureNats(L), m7=ensureOrigins(L), m8=ensureReal(L), m9=ensureQuick(L); if(m1||m2||m3||m4||m5||m6||m7||m8||m9||fresh){ L.at=Date.now(); store.set('league',L); } }
 function saveLeague(){
   LEAGUE.at=Date.now(); store.set('league',LEAGUE);
   clearTimeout(SAVE.t); SAVE.t=setTimeout(()=>{ if(SAVE.ref) SAVE.ref.set({league:JSON.parse(JSON.stringify(LEAGUE)),at:LEAGUE.at}).then(()=>{ SAVE.cloud=true; syncSaveNote(); }).catch(()=>{}); },700);
 }
-function syncSaveNote(){ const n=$('saveNote'); if(n) n.textContent=SAVE.ref?'EVERYTHING SAVES AUTOMATICALLY TO YOUR ACCOUNT, MATCHES INCLUDED':'EVERYTHING SAVES AUTOMATICALLY IN THIS BROWSER, MATCHES INCLUDED'; }
+function syncSaveNote(){ const n=$('saveNote'); if(!n) return; if(store.get('freshNote',0)){ n.textContent='THE REAL 2027 SQUADS AND THE PERTH BEARS ARE IN. YOUR OLD CAREER WAS CLEARED, SO TAP CAREER TO START A NEW ONE.'; n.style.color='var(--amber)'; return; } n.style.color=''; n.textContent=SAVE.ref?'EVERYTHING SAVES AUTOMATICALLY TO YOUR ACCOUNT, MATCHES INCLUDED':'EVERYTHING SAVES AUTOMATICALLY IN THIS BROWSER, MATCHES INCLUDED'; }
 async function initCloud(){
   try{
     if(!window.claude||typeof window.claude.use!=='function') return;
     const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]); if(!db||!user) return;
     const uid=await user.id(); if(!uid) return;
     const ref=db.doc('data/users/'+uid+'/league'); const snap=await ref.get(); SAVE.ref=ref; syncSaveNote();
-    if(snap.exists){ const d=snap.data(); if(d&&d.league&&d.league.v===2&&d.league.clubs&&(d.at||0)>(LEAGUE.at||0)){ LEAGUE=JSON.parse(JSON.stringify(d.league)); const m1=ensureStars(LEAGUE), m2=ensureLegends(LEAGUE), m3=ensureKits(LEAGUE), m4=ensurePotential(LEAGUE), m5=ensureAway(LEAGUE), m6=ensureNats(LEAGUE), m7=ensureOrigins(LEAGUE), m8=ensureReal(LEAGUE), m9=ensureQuick(LEAGUE); if(m1||m2||m3||m4||m5||m6||m7||m8||m9) saveLeague(); else store.set('league',LEAGUE); onLeagueChanged(); }
+    if(snap.exists){ const d=snap.data(); if(d&&d.league&&d.league.v===3&&d.league.clubs&&d.league.clubs.length===CLUBS.length&&(d.at||0)>(LEAGUE.at||0)){ LEAGUE=JSON.parse(JSON.stringify(d.league)); const m1=ensureStars(LEAGUE), m2=ensureLegends(LEAGUE), m3=ensureKits(LEAGUE), m4=ensurePotential(LEAGUE), m5=ensureAway(LEAGUE), m6=ensureNats(LEAGUE), m7=ensureOrigins(LEAGUE), m8=ensureReal(LEAGUE), m9=ensureQuick(LEAGUE); if(m1||m2||m3||m4||m5||m6||m7||m8||m9) saveLeague(); else store.set('league',LEAGUE); onLeagueChanged(); }
       else if((d.at||0)<(LEAGUE.at||0)) saveLeague(); }
     else saveLeague();
     const mref=db.doc('data/users/'+uid+'/match'); MSAVE.ref=mref; const ms=await mref.get();
@@ -2779,6 +2921,7 @@ async function readCode(code){
   else if(code.startsWith('{')) json=code;
   else throw new Error('That doesn’t look like a Six Again backup code. Copy the whole code, starting with SIXAGAIN.');
   const d=JSON.parse(json); if(!d||!d.league||!Array.isArray(d.league.clubs)) throw new Error('That backup code is incomplete. Copy the whole code and try again.');
+  if(d.league.v!==3||d.league.clubs.length!==CLUBS.length) throw new Error('That backup is from before the 2027 squads and Perth were added, so it can\'t be loaded.');
   return d;
 }
 let bkPending=null;
@@ -2909,7 +3052,8 @@ const PRESETS=[
   ['Red & green','#c8102e','#00573f','#141414','hoops'],
   ['Navy, red & white','#0b2240','#e31837','#0b2240','v'],
   ['Orange & black','#f47b20','#141414','#141414','hoops'],
-  ['Navy & green','#0b1f4f','#5bb947','#0b1f4f','v']
+  ['Navy & green','#0b1f4f','#5bb947','#0b1f4f','v'],
+  ['Red & black','#c8102e','#141414','#141414','band']
 ];
 let ceSide='home'; const KK=k=>ceSide==='away'?{c1:'a1',c2:'a2',c3:'a3',pat:'apat'}[k]:k;
 function applyPreset(cl,pr,side){ if(side==='away'){ cl.a1=pr[1]; cl.a2=pr[2]; cl.a3=pr[3]; cl.apat=pr[4]; } else { cl.c1=pr[1]; cl.c2=pr[2]; cl.c3=pr[3]; cl.pat=pr[4]; } }
@@ -3349,7 +3493,7 @@ function newSeason(){
 let hubTab='next', hubNote=null;
 function hubMsg(t,bad){ hubNote={t,bad}; renderHub(); }
 function kitCanvas(cl,sc){ const k=document.createElement('canvas'); k.width=11*sc; k.height=17*sc; k.style.imageRendering='pixelated'; k.style.width=(11*sc*1.4)+'px'; k.style.height=(17*sc*1.4)+'px'; const c2=k.getContext('2d'); drawKit(c2,cl,5*sc,16*sc,sc); return k; }
-function openCareer(){ POOL_Q=false; $('home').hidden=true; if(!C()) renderNewCareer(); else { hubTab='next'; renderHub(); } $('careerHub').hidden=false; }
+function openCareer(){ store.set('freshNote',0); POOL_Q=false; $('home').hidden=true; if(!C()) renderNewCareer(); else { hubTab='next'; renderHub(); } $('careerHub').hidden=false; }
 function renderNewCareer(){
   $('chNew').hidden=true; $('chClub').textContent='NEW CAREER'; $('chSub').textContent='PICK THE CLUB YOU WANT TO COACH'; $('chCredits').textContent='–'; $('chTabs').innerHTML='';
   const k=$('chKit').getContext('2d'); k.clearRect(0,0,33,51);
