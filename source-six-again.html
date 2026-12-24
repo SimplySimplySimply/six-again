@@ -1639,15 +1639,17 @@ function beginPTB(x,y,tackled,o={}){
   if(G.pendingLS&&a===1){ G.lineSpeed[0]=G.pendingLS; G.pendingLS=null; }
   x=clamp(x,3,FW-3); y=clamp(y,.5,99.5);
   returnFromBin();
+  if(o.tap) tackled=[A.find(p=>p.pos==='HK'),A.find(p=>p.pos==='HB'),...A].find(p=>p&&!p.off);
   if(!tackled||tackled.off) tackled=A.find(p=>p.pos==='PR'&&!p.off)||A.find(p=>!p.off);
   let dh=[A.find(p=>p.pos==='HK'),A.find(p=>p.pos==='HB'),...A].find(p=>p&&!p.off&&p!==tackled);
   const tHK=dh===tackled?1e9:hyp(dh.x-x,dh.y-(y-d*1.1))/maxSp(dh);
   if(tHK>1.6){ const alt=A.filter(p=>p!==tackled&&p!==dh&&!p.off).sort((p,q)=>hyp(p.x-x,p.y-y)-hyp(q.x-x,q.y-y))[0]; if(alt&&hyp(alt.x-x,alt.y-y)/maxSp(alt)<tHK) dh=alt; }
+  if(o.tap) dh=tackled;
   const b=G.ball; b.st='ptb'; b.h=tackled; b.x=x; b.y=y; b.z=.1; b.pass=null; b.kick=null; b.fg=null;
   for(const p of G.all){ p.down=0; p.bite=0; p.offside=false; p.drop=0; p.mHold=0; }
   G.lastRun=false;
   G.ptb={x,y,tackled,dh,t:0,dur:1,kind:o.kind||'regular'};
-  tackled.tx=x; tackled.ty=y; dh.tx=x; dh.ty=clampY(y-d*1.1); dh.lane=x; dh.depth=1.1;
+  tackled.tx=x; tackled.ty=y; if(!o.tap){ dh.tx=x; dh.ty=clampY(y-d*1.1); } dh.lane=x; dh.depth=1.1;
   const mode=(a===0&&G.shapeCall)||(a===1&&G.tackles>=3&&rnd()<.35)?'shape':G.tackles<3?'early':'late';
   attackShape(x,y,d,dh,tackled,mode);
   // defence: marker at the ruck, line 10m back marking their opposite number, fullback deep
@@ -1670,8 +1672,8 @@ function beginPTB(x,y,tackled,o={}){
   let need=hyp(dh.x-dh.tx,dh.y-dh.ty)/(maxSp(dh)*1.05); for(const p of D){ if(p===fbD||p.drop) continue; need=Math.max(need,Math.abs(p.y-p.ty)/(maxSp(p)*1.2)+Math.abs(p.x-p.tx)*.03); }
   const reg=clamp(need+.35,1.0,3.6); let dur=kind==='quick'?.7:kind==='dominant'?Math.min(4,Math.max(reg+.6,1.9)):reg;
   dur+=ls==='passive'?-.1:ls==='aggressive'?.15:ls==='kill'?.3:0;
-  if(o.teleport) dur=1.2;
-  G.ptb={x,y,tackled,dh,t:0,dur,kind,mode:G.ptb.mode};
+  if(o.teleport) dur=o.tap?1.1:1.2;
+  G.ptb={x,y,tackled,dh,t:0,dur,kind,mode:G.ptb.mode,tap:!!o.tap};
   if(o.teleport){ for(const p of G.all){ p.x=p.tx; p.y=p.ty; p.vx=p.vy=0; } G.cam.y=camTarget(); }
   G.phase='ptb'; G.contact=null; G.lbShown=false; G.lbPass=0; G.assist=null;
   saveMatch();
@@ -1804,7 +1806,7 @@ function scrumLive(){
 }
 function goLive(){
   const a=G.poss, d=dirOf(a), dh=G.ptb.dh, b=G.ball;
-  b.st='held'; b.h=dh; onReceive(dh); G.phase='live'; G.playT=0; G.ptb.tackled.rejoin=.6; G.offPen=false;
+  b.st='held'; b.h=dh; onReceive(dh); G.phase='live'; G.playT=0; if(!G.ptb.tap) G.ptb.tackled.rejoin=.6; G.offPen=false;
   G.shapeActive=G.ptb.mode==='shape'; if(a===0) G.shapeCall=false;
   if(a===0) G.ts=1;
   // anyone more than half a metre in front of the 10m line when the ball is played is offside until he's back or the ball has gone past him
@@ -2526,7 +2528,7 @@ function stepPTB(dt){
   separate(); for(const p of G.all) integrate(p,dt,false);
   { const d2=dirOf(G.poss); for(const p of G.P[1-G.poss]) p.y=capDef(p.y,d2); }
   const u=clamp((P.t-(P.dur-.3))/.3,0,1);
-  G.ball.x=P.x; G.ball.y=lerp(P.y,P.y-d*1.0,u); G.ball.z=.1;
+  G.ball.x=P.x; G.ball.y=P.tap?P.y:lerp(P.y,P.y-d*1.0,u); G.ball.z=P.tap&&P.t>P.dur*.42&&P.t<P.dur*.62?.5:.1;
   if(P.t>=P.dur) goLive();
 }
 function stepDead(dt){
@@ -2607,7 +2609,7 @@ function drawPlayer(p,X,Y,s=1,ghost=false){
   const B=BUILD[p.body||p.pos]||BUILD.FE, mv=s===1&&p.move&&p.move.t>0?p.move:null;
   const L=-Math.floor(B.tw/2), Rt=L+B.tw-1, SL=-Math.floor(B.sw/2);
   if(!ghost) R(SL-1,-1,B.sw+2,2,'rgba(0,0,0,.3)');
-  const lying=p.down>0||(G.phase==='ptb'&&p===G.ptb.tackled&&G.ptb.t<G.ptb.dur*.45)||(G.phase==='dead'&&G.ball.st==='ptb'&&G.ball.h===p);
+  const lying=p.down>0||(G.phase==='ptb'&&p===G.ptb.tackled&&!G.ptb.tap&&G.ptb.t<G.ptb.dur*.45)||(G.phase==='dead'&&G.ball.st==='ptb'&&G.ball.h===p);
   const po=!ghost&&p.pose&&p.pose.t>0&&(s===1||p.pose.k==='kick')?p.pose:null, flatPose=po&&(po.k==='dive'||po.k==='fall'||po.k==='tdive');
   if((lying||flatPose)&&s===1){ const th=B.tw>=8?4:3, f=flatPose?po.face:(p.lieF||1), u=po?1-po.t/po.T:1;
     const lift=!po?0:po.k==='dive'?Math.round(Math.sin(Math.PI*Math.min(1,u*1.6))*3):po.k==='tdive'?Math.round(Math.max(0,Math.sin(Math.PI*Math.min(1,u*2.4)))*4):po.k==='fall'&&u<.2?2:0;
@@ -2629,6 +2631,7 @@ function drawPlayer(p,X,Y,s=1,ghost=false){
   if(po&&po.k==='wrap'){ ux=po.face; uy=1; armMode='wrap'; }
   else if(po&&po.k==='stumble'){ const g=Math.floor(performance.now()/70)%2; la=g?2:0; lb=g?0:2; uy=1; ux=-po.face; }
   else if(po&&po.k==='kick'){ const u=1-po.t/po.T; if(po.face>0) lb=u<.3?1:u<.65?4:2; else la=u<.3?1:u<.65?4:2; uy=u>.3&&u<.7?1:0; ux=u>.3&&u<.7?-po.face:0; armMode='out'; }
+  else if(s===1&&!ghost&&G.phase==='ptb'&&P&&P.tap&&p===P.tackled){ const u=P.t/P.dur; if(u>.4&&u<.62){ lb=3; uy=1; } else if(u>=.62){ uy=2; armMode='down'; hd=1; } }
   else if(s===1&&!ghost&&G.phase==='ptb'&&P&&p===P.tackled&&P.t>=P.dur*.45){ uy=1; if(P.t>=P.dur*.62){ la=2; lb=0; } }
   else if(s===1&&!ghost&&G.phase==='ptb'&&P&&p===P.dh&&P.t>P.dur-.38){ uy=2; armMode='down'; hd=1; }
   else if(s===1&&!ghost&&!run&&p!==userCar()&&((G.phase==='dead'&&G.celebrate&&G.celebrate.team!==p.team)||((G.phase==='live'||G.phase==='ptb')&&p.stam<.28&&!(G.ball.h===p)))){ uy=2; armMode='knees'; hd=1; }
@@ -3865,7 +3868,7 @@ function hubSquad(B){
   // same layout as Clubs & Kits: the nine starters by position, then the interchange (INT), then reserves
   const c=C(), cl=myClub(), st=lineupOf(cl), bench=benchOf(cl,st);
   B.appendChild(roleBar(cl,st,bench,renderHub));
-  B.appendChild(el('<p class="lbl">TAP SWAP ON TWO PLAYERS TO CHANGE WHO STARTS · SPOT IS WHERE HE PLAYS · INT IS THE BENCH (3 FORWARDS, 1 BACK), PICKED FROM THE REST · TAP A NAME TO RENAME · FADED STARS AND /NUMBER ARE POTENTIAL · GOOD GAMES FILL THE XP BAR (+1 OVERALL) · TRAINING IS +1, ONCE EVERY 2 WEEKS PER PLAYER</p>'));
+  B.appendChild(el('<p class="lbl">SWAP TWO PLAYERS TO CHANGE WHO STARTS · TAP A NAME TO RENAME</p>'));
   const keys=[['spd','SPD'],['str','STR'],['han','HAN'],['kick','KCK'],['def','DEF'],['sta','STA']];
   const tb=document.createElement('table'); tb.className='sheet'; tb.innerHTML='<tr><th>SPOT</th><th style="text-align:left">PLAYER</th><th>AGE</th>'+keys.map(k=>'<th>'+k[1]+'</th>').join('')+'<th></th><th></th></tr>';
   const rest=cl.players.filter(p=>!st.includes(p)&&!bench.includes(p)).sort((a,b)=>(a.inj?1:0)-(b.inj?1:0)||ovr(b)-ovr(a));
@@ -4025,7 +4028,7 @@ function waitWeekBtn(B){ const c=C(); if(!(c.pending||[]).length) return; const 
 function hubMarket(B){
   const c=C(), mine=myClub(), pay=payroll(mine), open=marketOpen(), fc=faCommit();
   const when=c.phase==='season'?(open?'Open until round 10. '+(10-c.round)+' round'+(10-c.round>1?'s':'')+' left to sign players.':'Closed after round 10. It opens again in the off-season.'):c.phase==='offseason'?(open?'Open for free agency.':'Opens at the free agency step of the off-season.'):'Closed during the finals. It opens again in the off-season.';
-  B.appendChild(el(`<div class="card2"><p class="big2">OPEN MARKET</p><p>Players with no contract. Each one weighs the money, your ladder spot and reputation, your facilities, where he's from, whether he'd start, and his own personality. Keen players sign on the spot. The rest think it over${c.phase==='season'?' until after the next round':''}, and other clubs can bid.</p>
+  B.appendChild(el(`<div class="card2"><p class="big2">OPEN MARKET</p>
     <p><b>${when}</b></p><p class="lbl">SQUAD ${mine.players.length} OF ${SQUAD_MAX} MAX (MIN ${SQUAD_MIN}) · PAYROLL ${money(pay)} OF ${money(c.cap)}${fc.n?' · '+money(fc.pay)+' IN OFFERS':''}</p><div class="capbar${pay>c.cap?' over':''}"><i style="width:${Math.min(100,pay/c.cap*100)}%"></i></div>
     ${mine.players.length>=SQUAD_MAX?'<p style="color:var(--alert)">Your squad is full. Release someone in CONTRACTS to make room.</p>':''}</div>`));
   if(c.phase==='offseason'){ waitWeekBtn(B); juniorBtn(B); }
@@ -4292,7 +4295,7 @@ function hubRep(B){
   const c=C(); ensureCareer();
   const marks=[['ORIGIN',ORIGIN_REP],['COOK IS',TIER_REP[1]],['FIJ/PNG',TIER_REP[2]],['SAM/TGA/ENG',TIER_REP[3]],['NZ/AUS',TIER_REP[4]]];
   B.appendChild(el(`<div class="card2"><p class="lbl">COACHING REPUTATION · ${Math.round(c.rep)}/100</p><div class="repbar"><i style="width:${c.rep}%"></i>${marks.map(([t,v])=>`<span style="left:${v}%">${t}</span>`).join('')}</div>
-    <p>Win games and make the finals to build your reputation; rep teams offer you jobs at the end of each season. National jobs go up a ladder one step at a time: Cook Islands, then Fiji or PNG, then Samoa, Tonga or England, then New Zealand or Australia. Coach a rep team and you can play as them in Quick Match.</p>
+    
     <p><b>Origin:</b> ${c.roles.origin?esc(REP_TEAMS[c.roles.origin].name):'not coaching'} · <b>International:</b> ${c.roles.nation?esc(REP_TEAMS[c.roles.nation].name):'not coaching'}</p><p><b>World Cup:</b> ${isWCYear(c.year)&&c.phase!=='offseason'?'this year, after the finals':'next in '+nextWC(c.year+(c.phase==='offseason'?1:0))}${(c.wcHist||[]).length?' · Past winners: '+c.wcHist.map(w=>REP_TEAMS[w.champ].abbr+' '+w.y).join(', '):''}</p></div>`));
   if(c.phase==='offseason') renderOffers(B);
   const g=c.origin.games; const og=el('<div class="card2" style="margin-top:10px"><p class="lbl">ORIGIN SERIES '+c.year+' · AFTER ROUNDS '+ORIGIN_ROUNDS.map(r=>r).join(', ')+'</p><ul class="news" id="orList"></ul></div>'); B.appendChild(og);
