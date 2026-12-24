@@ -1179,7 +1179,7 @@ function crowdSetup(sA,sB,opts){
     let pos=()=>.5; try{ const L=ladder(), n=L.length-1; pos=i=>{ const k=L.findIndex(r=>r.i===i); return k<0?.5:1-k/n; }; }catch(e){}
     const hs=home?sB:sA, as=home?sA:sB, hp=.55*pull(hs)+.45*pos(ctx.h), ap=.55*pull(as)+.45*pos(ctx.a);
     size=clamp(.1+.55*hp+.25*ap,.06,.88); away=clamp(.05+.3*ap,.04,.38);
-    if(ctx.isFinal){ const gf=c.finals&&c.finals.week>=2; size=gf?1:clamp(size+.25,0,.95); away=Math.max(away,gf?.45:.3); } }
+    if(ctx.isFinal){ const gf=c.finals&&c.finals.week>=3; size=gf?1:clamp(size+.25,0,.95); away=Math.max(away,gf?.45:.3); } }
   else if(ctx){ size=ctx.type==='origin'?.95:ctx.type==='abs'?.8:.75; away=ctx.type==='origin'?.45:.3; }
   else { size=clamp(.12+.45*pull(sA)+.35*pull(sB),.08,.95); away=clamp(.08+.25*pull(sB),.05,.35); }
   Object.assign(CROWD,{size,away,home,lvl:0,chantT:4,att:Math.round((3000+size*79000)*(.95+rnd()*.1)/10)*10});
@@ -3329,6 +3329,7 @@ const ACH=[
  ['CAREER','medal','SIX AGAIN MEDAL',[1,3,5],[3,4,6],n=>pl(n,'Your player wins the medal','Your players win it # times')],
  ['CAREER','origin','ORIGIN',[1,3,5],[4,6,8],n=>pl(n,'Win an Origin series as coach','Win # Origin series')],
  ['CAREER','wc','WORLD CHAMPIONS',[1],[8],()=>'Win the World Cup as coach',2,1],
+ ['CAREER','turn','TURNCOAT',[1],[4],()=>'Switch to coaching the other Origin side',2,1],
  ['ODD','cmb','COMEBACK',[8,12,18],[2,4,6],n=>'Win from '+n+' down'],
  ['ODD','gasp','LAST GASP',[1,3,10],[2,3,5],n=>pl(n,'Winning points in the final minute','Do it # times')],
  ['ODD','gold','GOLDEN POINT',[1,3,10],[2,3,5],n=>pl(n,'Win in golden point','# golden point wins')],
@@ -3628,17 +3629,18 @@ function completeRound(userRes){
   aiApproaches(c.round<12);
   if(c.round<10) aiMarket();
   c.round++;
+  if(c.round===5&&!c.roles.nation&&!(c.natBest>0)&&c.cookOff!==c.season){ c.cookOff=c.season; c.offers=(c.offers||[]).filter(o=>o.k!=='nation'); c.offers.push({k:'nation',v:'COK'}); newsAdd('The Cook Islands want you as their coach for this year\'s internationals, alongside your club. The offer is on the Next Match tab.'); }
   if(c.round>=c.fixtures.length) startFinals();
   saveLeague();
 }
 function startFinals(){
   const c=C(), lad=ladder(); c.phase='finals';
   const seeds=lad.slice(0,8).map(r=>r.i);
-  c.finals={week:0,seeds,alive:[...seeds],games:[],champ:null};
+  c.finals={week:0,seeds,alive:[...seeds],games:[],champ:null,nrl:true};
   const pos=lad.findIndex(r=>r.i===c.club)+1;
   newsAdd('Regular season over. '+myClub().name+' finished '+ordinal(pos)+'.'+(pos<=8?' Into the finals!':' Missed the finals.'));
   awardMedal();
-  c.finals.ties=finalsTies();
+  c.finals.ties=[[seeds[0],seeds[3]],[seeds[1],seeds[2]],[seeds[4],seeds[7]],[seeds[5],seeds[6]]];
 }
 function awardMedal(){
   const c=C(); let best=null, bc=null;
@@ -3651,7 +3653,9 @@ function awardMedal(){
 }
 function ordinal(n){ const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
 function finalsTies(){ const F=C().finals, al=[...F.alive].sort((a,b)=>F.seeds.indexOf(a)-F.seeds.indexOf(b)); const t=[]; for(let i=0;i<al.length/2;i++) t.push([al[i],al[al.length-1-i]]); return t; }
-const FIN_NAMES=['QUALIFYING FINALS','SEMI-FINALS','GRAND FINAL','GRAND FINAL'];
+const FIN_NAMES=['FINALS WEEK 1','SEMI-FINALS','PRELIMINARY FINALS','GRAND FINAL'];
+function finName(w,ci){ const F=C().finals; if(w===0&&F&&F.nrl&&ci!=null) return F.seeds.indexOf(ci)<4?'QUALIFYING FINAL':'ELIMINATION FINAL'; return ['FINALS WEEK 1','SEMI-FINAL','PRELIMINARY FINAL','GRAND FINAL'][Math.min(3,w)]; }
+function seedPair(a,b){ const F=C().finals; return F.seeds.indexOf(a)<=F.seeds.indexOf(b)?[a,b]:[b,a]; }
 function userTie(){ const c=C(); if(c.phase!=='finals'||!c.finals.ties) return null; return c.finals.ties.find(t=>t.includes(c.club))||null; }
 // reputation moves after every game you coach: win +2, draw +0.5, loss -1, a bit more for beating a better side or a big margin
 function repGame(us,them,opp,final){ const c=C(); let d=us>them?2:us===them?.5:-1;
@@ -3660,19 +3664,25 @@ function repGame(us,them,opp,final){ const c=C(); let d=us>them?2:us===them?.5:-
 function repTag(d){ return ' Reputation '+(d>=0?'+':'')+(Math.round(d*10)/10)+'.'; }
 function completeFinalsWeek(userRes){
   const c=C(), F=c.finals; tickInjuries();
-  const winners=[];
+  const winners=[], losers=[];
   for(const [h,a] of F.ties){ const res=(userRes&&userRes.h===h&&userRes.a===a)?userRes:simMatch(h,a,true); applyMatch(res,false);
-    F.games.push({w:F.week,h,a,sh:res.sh,sa:res.sa}); const win=res.sh>res.sa?h:a; winners.push(win);
+    F.games.push({w:F.week,h,a,sh:res.sh,sa:res.sa}); const win=res.sh>res.sa?h:a; winners.push(win); losers.push(win===h?a:h);
     if(h===c.club||a===c.club){ const home=h===c.club, us=home?res.sh:res.sa, them=home?res.sa:res.sh, opp=clubs()[home?a:h]; const k=creditsFor(us,them,false)+1; c.credits+=k; achResult(us,them);
-      c.last={t:(us>them?'Beat ':'Lost to ')+opp.name+' '+us+'-'+them+' in the '+FIN_NAMES[Math.min(3,F.week)].toLowerCase().replace(/s$/,''),k}; const rd=repGame(us,them,clubs().indexOf(opp),true); newsAdd(c.last.t+'. +'+k+' credits.'+repTag(rd)); } }
-  F.alive=winners; F.week++;
+      c.last={t:(us>them?'Beat ':'Lost to ')+opp.name+' '+us+'-'+them+' in the '+finName(F.week,c.club).toLowerCase(),k}; const rd=repGame(us,them,clubs().indexOf(opp),true); newsAdd(c.last.t+'. +'+k+' credits.'+repTag(rd)); } }
+  if(F.nrl){ const w=F.week;
+    if(w===0){ F.qfW=[winners[0],winners[1]]; F.ties=[seedPair(losers[0],winners[2]),seedPair(losers[1],winners[3])]; F.alive=[...F.qfW,losers[0],losers[1],winners[2],winners[3]]; }
+    else if(w===1){ F.ties=[seedPair(F.qfW[0],winners[1]),seedPair(F.qfW[1],winners[0])]; F.alive=[...F.qfW,...winners]; }
+    else if(w===2){ F.ties=[seedPair(winners[0],winners[1])]; F.alive=[...winners]; }
+    else { F.alive=winners; }
+    F.week++; }
+  else { F.alive=winners; F.week++; }
   if(F.alive.length===1){ F.champ=F.alive[0]; F.ties=null; const champ=clubs()[F.champ]; newsAdd(champ.name+' are the premiers!'); if(F.champ===c.club){ c.credits+=10; c.honours.push({s:c.season,y:c.year,t:'Premiers'}); } startTests(); }
-  else F.ties=finalsTies();
+  else if(!F.nrl) F.ties=finalsTies();
   saveLeague();
 }
 function startOffseason(){
   const c=C(), lad=ladder(), pos=lad.findIndex(r=>r.i===c.club)+1, row=lad.find(r=>r.i===c.club);
-  let fin='Missed finals'; const F=c.finals; if(F){ if(F.champ===c.club) fin='Premiers'; else if(F.seeds.includes(c.club)){ const w=Math.max(0,...F.games.filter(g=>g.h===c.club||g.a===c.club).map(g=>g.w)); fin='Out in the '+FIN_NAMES[Math.min(3,w)].toLowerCase(); } }
+  let fin='Missed finals'; const F=c.finals; if(F){ if(F.champ===c.club) fin='Premiers'; else if(F.seeds.includes(c.club)){ const w=Math.max(0,...F.games.filter(g=>g.h===c.club||g.a===c.club).map(g=>g.w)); const lg=F.games.filter(g=>g.h===c.club||g.a===c.club).pop(); fin='Out in the '+finName(w,c.club).toLowerCase()+(lg&&lg.w===0&&!F.nrl?'s':''); } }
   c.history.push({s:c.season,y:c.year,pos,w:row.w,d:row.d,l:row.l,fin,c:myClub().name});
   // season bonuses on top of the game-by-game changes
   const bonus=(pos<=8?4:0)+(pos<=4?2:0)+(pos===1?3:0)+(F&&F.champ===c.club?10:0)-(pos>=14?3:0);
@@ -3825,18 +3835,19 @@ function hubNext(B){
   const c=C();
   if(c.phase==='offseason') return hubOff(B);
   if(c.phase==='tests') return hubTests(B);
+  if(c.phase==='season'&&c.offers&&c.offers.some(o=>o.k!=='club')) renderOffers(B);
   if(originPending()) return hubOrigin(B);
   let pair=null, isFinal=false;
   if(c.phase==='season') pair=userFixture(); else { pair=userTie(); isFinal=true; }
   if(c.medal&&c.medal.s===c.season&&c.phase==='finals'&&c.finals&&c.finals.week===0) B.appendChild(el(`<div class="msg"><b>SIX AGAIN MEDAL:</b> ${esc(c.medal.name)} (${esc(c.medal.club)}) with ${c.medal.votes} votes.${c.medal.mine?' One of yours! +3 credits.':''}</div>`));
   if(c.last){ B.appendChild(el(`<div class="msg">${esc(c.last.t)}${c.last.k?' · +'+c.last.k+' credits':''}${c.last.motm?'<br><span class="lbl">MAN OF THE MATCH · '+esc(c.last.motm)+'</span>':''}</div>`)); }
   if(!pair){
-    const txt=c.phase==='season'?'Bye this round. The other clubs play and your squad gets a rest.':(c.finals.alive.includes(c.club)?'':'Your season is over. The finals go on without you.');
+    const txt=c.phase==='season'?'Bye this round. The other clubs play and your squad gets a rest.':(c.finals.alive.includes(c.club)?'You won your qualifying final, so you get the week off and go straight into the preliminary final.':'Your season is over. The finals go on without you.');
     const card=el(`<div class="card2"><p class="big2">${c.phase==='season'?'BYE WEEK':FIN_NAMES[Math.min(3,c.finals.week)]}</p><p>${esc(txt)}</p><div class="row"><span class="grow"></span><button class="pxbtn" type="button" id="nxSim">${c.phase==='season'?'CONTINUE':'SIM THIS WEEK'}</button></div></div>`);
     B.appendChild(card); $('nxSim').onclick=()=>{ if(c.phase==='season') completeRound(null); else completeFinalsWeek(null); renderHub(); };
   } else {
     const [h,a]=pair, home=h===c.club, opp=clubs()[home?a:h], me=myClub();
-    const card=el(`<div class="card2"><p class="lbl" style="text-align:center">${c.phase==='season'?'ROUND '+(c.round+1):FIN_NAMES[Math.min(3,c.finals.week)]} · ${home?'HOME':'AWAY'}</p>
+    const card=el(`<div class="card2"><p class="lbl" style="text-align:center">${c.phase==='season'?'ROUND '+(c.round+1):finName(c.finals.week,c.club)} · ${home?'HOME':'AWAY'}</p>
       <div class="vs"><div class="side" id="vsA"></div><span class="v">V</span><div class="side" id="vsB"></div></div>
       <p style="text-align:center;color:var(--muted)">${esc(opp.name)} ${esc(STYLES[opp.style].label.toLowerCase())}.${isFinal?' Knockout: a draw goes to golden point.':''}</p>
       <div class="row" style="justify-content:center"><span class="lbl">LENGTH</span><div class="seg" id="nxLen"><button type="button" data-len="short">SHORT</button><button type="button" data-len="std">STANDARD</button><button type="button" data-len="long">LONG</button></div></div><div class="row" style="justify-content:center"><button class="pxbtn big" type="button" id="nxPlay">PLAY MATCH</button><button class="pxbtn ghost" type="button" id="nxSim">SIM MATCH</button></div></div>`);
@@ -3897,7 +3908,7 @@ function hubLadder(B){
   lad.forEach((r,i)=>{ const cl=clubs()[r.i]; const tr=document.createElement('tr'); tr.className=(r.i===c.club?'me':'')+(i===7?' cut':''); tr.innerHTML=`<td>${i+1}</td><td class="l"><span class="sw2" style="background:${cl.c1}"></span></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.b}</td><td>${r.pf}</td><td>${r.pa}</td><td>${r.pd>0?'+':''}${r.pd}</td><td><b>${r.pts}</b></td>`; tr.children[1].appendChild(document.createTextNode(cl.name)); tb.appendChild(tr); });
   const w=el('<div class="tblwrap"></div>'); w.appendChild(tb); B.appendChild(w);
   if(c.phase==='finals'&&c.finals){ const F=c.finals; const box=el('<div class="card2" style="margin-top:10px"><p class="lbl">FINALS</p><ul class="news" id="finList"></ul></div>'); B.appendChild(box);
-    for(const g of F.games){ const li=document.createElement('li'); li.textContent=FIN_NAMES[Math.min(3,g.w)].replace(/S$/,'')+': '+clubs()[g.h].name+' '+g.sh+' – '+g.sa+' '+clubs()[g.a].name; $('finList').appendChild(li); }
+    for(const g of F.games){ const li=document.createElement('li'); li.textContent=finName(g.w,g.h)+': '+clubs()[g.h].name+' '+g.sh+' – '+g.sa+' '+clubs()[g.a].name; $('finList').appendChild(li); }
     if(F.ties) for(const [h,a] of F.ties){ const li=document.createElement('li'); li.textContent='Next: '+clubs()[h].name+' v '+clubs()[a].name; $('finList').appendChild(li); } }
 }
 function signCtl(label,def,cb,disabled,plus){
@@ -4335,7 +4346,8 @@ function repReview(){
   const c=C(); ensureCareer(); c.offers=[];
   if(c.roles.origin&&c.rep<ORIGIN_REP-8){ newsAdd(REP_TEAMS[c.roles.origin].name+' replaced you as coach.'); c.roles.origin=null; }
   if(c.roles.nation&&c.rep<NATION_REP[c.roles.nation]-10){ newsAdd(REP_TEAMS[c.roles.nation].name+' replaced you as coach.'); c.roles.nation=null; }
-  if(!c.roles.origin&&c.rep>=ORIGIN_REP) c.offers.push({k:'origin',v:stateFor(myClub())});
+  if(!c.roles.origin&&c.rep>=ORIGIN_REP){ const home=stateFor(myClub()); c.offers.push({k:'origin',v:home},{k:'origin',v:home==='QLD'?'NSW':'QLD'}); }
+  else if(c.roles.origin&&c.rep>=ORIGIN_REP) c.offers.push({k:'origin',v:c.roles.origin==='QLD'?'NSW':'QLD',sw:true});
   // national jobs go one rung at a time: the next rung up from the nation you coach. Without one you start at the Cook Islands,
   // or one rung below the best you've coached if a nation let you go
   const curT=c.roles.nation?NATION_TIER[c.roles.nation]:0, nextT=c.roles.nation?curT+1:Math.max(1,(c.natBest||1)-1);
@@ -4358,9 +4370,9 @@ function renderOffers(B){
       actRow(tb,tr,5).appendChild(b); }
     const w=el('<div class="tblwrap"></div>'); w.appendChild(tb); box.appendChild(w); }
   if(!repO.length) return;
-  const box=el('<div class="card2" style="margin-top:10px"><p class="big2">REP JOBS</p><p>Coach a state or national side alongside your club job. National jobs go up a ladder: Cook Islands, then Fiji or PNG, then Samoa, Tonga or England, then New Zealand or Australia.</p><div class="row" id="ofBtns"></div></div>'); B.appendChild(box);
-  for(const o of repO){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn'; b.textContent='COACH '+REP_TEAMS[o.v].name.toUpperCase()+(o.k==='nation'&&c.roles.nation?' (LEAVE '+REP_TEAMS[c.roles.nation].abbr+')':'');
-    b.onclick=()=>{ if(o.k==='origin') c.roles.origin=o.v; else { c.roles.nation=o.v; c.natBest=Math.max(c.natBest||0,NATION_TIER[o.v]); } unlockRep(o.v); c.offers=c.offers.filter(x=>x.k!==o.k); c.honours.push({s:c.season,y:c.year,t:'Appointed '+REP_TEAMS[o.v].name+' coach'}); newsAdd('Appointed '+REP_TEAMS[o.v].name+' coach.'); saveLeague(); renderHub(); };
+  const box=el('<div class="card2" style="margin-top:10px"><p class="big2">REP JOBS</p><p>Coach a state or national side alongside your club job. For Origin, pick the side you want; switching sides later makes you a turncoat. National jobs go up a ladder: Cook Islands, then Fiji or PNG, then Samoa, Tonga or England, then New Zealand or Australia.</p><div class="row" id="ofBtns"></div></div>'); B.appendChild(box);
+  for(const o of repO){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn'; b.textContent=(o.sw?'SWITCH TO ':'COACH ')+REP_TEAMS[o.v].name.toUpperCase()+(o.k==='nation'&&c.roles.nation?' (LEAVE '+REP_TEAMS[c.roles.nation].abbr+')':'')+(o.k==='origin'&&o.sw?' (LEAVE '+REP_TEAMS[c.roles.origin].abbr+')':'');
+    b.onclick=()=>{ if(o.k==='origin'){ c.originPast=c.originPast||[]; if(c.roles.origin&&!c.originPast.includes(c.roles.origin)) c.originPast.push(c.roles.origin); const turn=c.originPast.some(x=>x!==o.v); c.roles.origin=o.v; if(!c.originPast.includes(o.v)) c.originPast.push(o.v); if(turn){ newsAdd('Turncoat! You\'ve crossed the border to coach '+REP_TEAMS[o.v].name+'.'); achAward('turn',1); } } else { c.roles.nation=o.v; c.natBest=Math.max(c.natBest||0,NATION_TIER[o.v]); } unlockRep(o.v); c.offers=c.offers.filter(x=>x.k!==o.k); c.honours.push({s:c.season,y:c.year,t:'Appointed '+REP_TEAMS[o.v].name+' coach'}); newsAdd('Appointed '+REP_TEAMS[o.v].name+' coach.'); saveLeague(); renderHub(); };
     $('ofBtns').appendChild(b); }
   const d=document.createElement('button'); d.type='button'; d.className='pxbtn ghost'; d.textContent='NO REP JOB THIS YEAR'; d.onclick=()=>{ c.offers=c.offers.filter(x=>x.k==='club'); saveLeague(); renderHub(); }; $('ofBtns').appendChild(d);
 }
