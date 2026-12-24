@@ -101,6 +101,13 @@ table td.pcell,table th.pcell{min-width:160px;text-align:left!important} td.pcel
 #pMenu .panel{max-width:460px}
 #pMenu .opts{max-height:58vh;overflow:auto}
 #pMenu .opt.on{box-shadow:0 0 0 2px var(--amber)}
+.lookEd{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.lookCv{width:120px;height:120px;image-rendering:pixelated;border:2px solid #000;flex:none}
+.lookSide{flex:1;min-width:200px}
+.lookSide .lbl{margin:8px 0 4px}
+.swRow{display:flex;flex-wrap:wrap;gap:5px}
+.sw{width:26px;height:26px;border:2px solid #000;padding:0;cursor:pointer}
+.sw.on{box-shadow:0 0 0 2px var(--amber)}
   .stickyRow{position:sticky;bottom:-1px;z-index:2;background:linear-gradient(rgba(16,28,22,0),#14211a 35%);padding-top:14px;margin-top:6px}
 #ctip{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(6,12,9,.72);border:2px solid #000;padding:5px 12px;font-size:13px;max-width:72%;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s;color:var(--chalk)}
 #ctip.show{opacity:1}
@@ -324,7 +331,7 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
       <h2 id="pmName"></h2>
       <p id="pmSub"></p>
       <div class="opts" id="pmOpts"></div>
-      <div style="text-align:center;margin-top:10px"><button class="pxbtn ghost" id="pmClose" type="button">CLOSE</button></div>
+      <div class="stickyRow" style="text-align:center;margin-top:10px"><button class="pxbtn ghost" id="pmClose" type="button">CLOSE</button></div>
     </div>
   </div>
   <div id="joy" hidden><div id="knob"></div></div>
@@ -1205,10 +1212,14 @@ function roomFor(age,pot){ const b=age<=20?[10,14]:age<=22?[7,11]:age<=24?[4,8]:
 function setPot(p,extra){ const o=ovr(p);
   p.potO=(p.goat||p.prospect==='goat')?99:p.peak?p.peak:Math.min(POT_CAP,o+roomFor(p.age,p.pot)+(extra||0));
   if(p.potO<o) p.potO=o; p.xp=p.xp||0; return p.potO; }
-function potOf(p){ if(p.potO==null) setPot(p); return Math.max(p.potO,ovr(p)); }
-function capToPot(p){ const w=OVR_W[p.pos], P=potOf(p); let g=0; trimToPeak(p); while(ovr(p)>P&&g++<150){ for(const k in w) p.r[k]=+Math.max(.2,p.r[k]-.004).toFixed(3); } }
-function levelUp(p,n){ // +n overall toward potential; returns how many levels landed
-  const w=OVR_W[p.pos], cap=p.cap||.97, P=potOf(p); let got=0;
+function devLv(p){ let c=null; try{ c=LEAGUE&&LEAGUE.career; }catch(e){ return 0; } if(!c||!c.staff||(c.staff.dev||1)<2||c.realPick) return 0; const cl=clubs()[c.club]; return cl&&cl.players.includes(p)?c.staff.dev:0; }
+function devBonus(p){ const L=devLv(p); return L>=4?4:L>=3?2:L>=2&&p.age<=23?2:0; }   // extra potential
+function devOver(p){ const L=devLv(p); return L>=4?3:L>=3?1:0; }                        // how far good form can take him past it
+function potOf(p){ if(p.potO==null) setPot(p); return Math.max(Math.min(99,p.potO+devBonus(p)),ovr(p)); }
+function potMax(p){ if(p.potO==null) setPot(p); return Math.min(99,p.potO+devBonus(p)+devOver(p)); }   // the hard ceiling for growth from form
+function capToPot(p){ const w=OVR_W[p.pos], P=Math.max(potMax(p),potOf(p)); let g=0; trimToPeak(p); while(ovr(p)>P&&g++<150){ for(const k in w) p.r[k]=+Math.max(.2,p.r[k]-.004).toFixed(3); } }
+function levelUp(p,n,form){ // +n overall toward potential (good form can push past it with a development coach); returns how many levels landed
+  const w=OVR_W[p.pos], cap=p.cap||.97, P=form?potMax(p):potOf(p); let got=0;
   for(let i=0;i<(n||1)&&ovr(p)<P;i++){ const o0=ovr(p); let g=0;
     while(ovr(p)<o0+1&&ovr(p)<P&&g++<12){ const ks=Object.keys(w).filter(k=>p.r[k]<cap); if(!ks.length) break;
       let t=rnd()*ks.reduce((a,k)=>a+w[k],0), k=ks[0]; for(const q of ks){ t-=w[q]; if(t<=0){ k=q; break; } }
@@ -1217,9 +1228,9 @@ function levelUp(p,n){ // +n overall toward potential; returns how many levels l
   return got; }
 function xpAgeF(a){ return a<=21?1.4:a<=24?1.1:a<=28?.8:a<=30?.5:.3; }
 function formXP(p,line,won,facF){ // one game's XP from how well he played
-  if(p.grow||p.potO!=null&&ovr(p)>=potOf(p)) return 0; potOf(p);
+  if(p.grow||p.potO!=null&&ovr(p)>=potMax(p)) return 0; potOf(p);
   const g=(.5+clamp(rateLine(line,won)/(FORM_K*lenF()),0,2.5))*xpAgeF(p.age)*facF; p.xp=(p.xp||0)+g;
-  let up=0; while(p.xp>=XP_LV){ p.xp-=XP_LV; const n=levelUp(p,1); up+=n; if(!n){ p.xp=0; break; } }
+  let up=0; while(p.xp>=XP_LV){ p.xp-=XP_LV; const n=levelUp(p,1,true); up+=n; if(!n){ p.xp=0; break; } }
   return up; }
 function potStr(p){ const o=ovr(p), P=potOf(p); return P>o?' (POT '+P+')':' (MAX)'; }
 function rateStr(p){ return starStr(stars(p))+' '+ovr(p)+potStr(p); }
@@ -1384,7 +1395,7 @@ function mkTeam(side){ const ids=[...(side.starters||[]),...(side.bench||[])].ma
   return {id:side.id,name:side.name,abbr:side.abbr,c1:side.c1,c2:side.c2,c3:side.c3,pat:side.pat,style:side.style,rating:side.rating,
     kickRec:has(side.kicker)?side.kicker:null, captRec:has(side.capt)?side.capt:autoCapt(side.starters)}; }
 function mkSquad(side,ti){
-  const mk=(rec,pos,num)=>({team:ti,pos,num,body:rec.pos||pos,legend:!!rec.legend,name:rec.name,short:rec.name.split(' ').slice(-1)[0],r:{...rec.r},rec:rec.id,x:34,y:50,vx:0,vy:0,stam:1,down:0,anim:rnd()*4,skin:rec.skin,hair:rec.hair,
+  const mk=(rec,pos,num)=>({team:ti,pos,num,body:rec.build||rec.pos||pos,legend:!!rec.legend,name:rec.name,short:rec.name.split(' ').slice(-1)[0],r:{...rec.r},rec:rec.id,x:34,y:50,vx:0,vy:0,stam:1,down:0,anim:rnd()*4,skin:rec.skin,hair:rec.hair,
     lane:34,depth:3,hot:!!(rec.tr&&rec.tr.includes('hot')),mark:null,bite:0,biteX:0,step:0,stepDir:1,stepT:0,burst:0,hold:0,rejoin:0,tx:34,ty:50,decT:0,dhDone:false,passTried:false,gapX:34,gapT:0,gapScore:0,cd:0});
   const sq=ORDER.map(([pos,num],k)=>{ const rec=side.starters[k], p=mk(rec,pos,num); if(rec.pos&&!fitsAt(rec,pos)) for(const s in p.r) p.r[s]=+(p.r[s]*OOP_F).toFixed(3); return p; });
   if(side.boost) for(const p of sq) for(const k in side.boost) p.r[k]=clamp(p.r[k]+side.boost[k],.2,.99);
@@ -1633,7 +1644,7 @@ function interchange(t,skip){
   const on=opts.sort((a,b)=>ovr(b.rec)-ovr(a.rec))[0]; const offRec=G.sides[t].starters.find(r=>r.id===tired.rec)||{id:tired.rec,name:tired.name,r:tired.r,pos:tired.pos,skin:tired.skin,hair:tired.hair};
   const offSt=tired.stam; const rec=on.rec;
   tired.name=rec.name; tired.short=rec.name.split(' ').slice(-1)[0]; tired.r={...rec.r}; if(rec.pos&&!fitsAt(rec,tired.pos)) for(const s in tired.r) tired.r[s]=+(tired.r[s]*OOP_F).toFixed(3); if(G.sides[t].boost) for(const k in G.sides[t].boost) tired.r[k]=clamp(tired.r[k]+G.sides[t].boost[k],.2,.99); if(G.sides[t].lvl) for(const k in tired.r) tired.r[k]=clamp(tired.r[k]+G.sides[t].lvl,.2,.99);
-  tired.rec=rec.id; tired.body=rec.pos||tired.pos; tired.skin=rec.skin; tired.hair=rec.hair; tired.stam=1; tired.hurt=false; tired.legend=!!rec.legend;
+  tired.rec=rec.id; tired.body=rec.build||rec.pos||tired.pos; tired.skin=rec.skin; tired.hair=rec.hair; tired.stam=1; tired.hurt=false; tired.legend=!!rec.legend;
   on.rec=offRec; on.stam=offSt; G.ic[t]++; floatTxt('INTERCHANGE',tired);
 }
 function beginPTB(x,y,tackled,o={}){
@@ -3134,8 +3145,9 @@ function renderQs(){
     rows.push(...rest.map(p=>({p,lab:p.inj?'INJ':'RES'}))); }
   rows.forEach(({p,lab,slot},idx)=>{ const tr=document.createElement('tr'); if(qsSwap===p.id) tr.className='me'; if(idx===9||idx===13) tr.style.borderTop='2px solid #000';
     const oop=slot&&!fitsAt(p,lab);
-    tr.innerHTML=`<td>${lab}</td><td class="pcell"><span class="pname ro"></span>${roleChips(mine&&!youRep?qClub(youI):null,p)}<div class="psub"><span class="${oop?'oop':'ppos'}">${posLab(p)}${oop?' · OUT OF POSITION':''}</span><span class="stars">${rateHtml(p)}</span></div></td><td></td>`;
-    tr.querySelector('.pname').textContent=nameTag(p);
+    const qown=mine&&!youRep&&!p.pad;
+    tr.innerHTML=`<td>${lab}</td><td class="pcell">${qown?'<button type="button" class="pname" title="Edit his name and look"></button>':'<span class="pname ro"></span>'}${roleChips(mine&&!youRep?qClub(youI):null,p)}<div class="psub"><span class="${oop?'oop':'ppos'}">${posLab(p)}${oop?' · OUT OF POSITION':''}</span><span class="stars">${rateHtml(p)}</span></div></td><td></td>`;
+    tr.querySelector('.pname').textContent=nameTag(p); if(qown) tr.querySelector('.pname').onclick=()=>openLook(p,qClub(youI),renderQs);
     if(mine&&!p.pad){ const sw=document.createElement('button'); sw.type='button'; sw.className='pxbtn sm'+(qsSwap===p.id?'':' ghost'); sw.textContent=qsSwap===p.id?'CANCEL':qsSwap?'WITH':'SWAP'; sw.disabled=!!p.inj&&!slot;
       sw.onclick=()=>{ if(!qsSwap){ qsSwap=p.id; renderQs(); return; } if(qsSwap===p.id){ qsSwap=null; renderQs(); return; } qsDoSwap(qsSwap,p.id); };
       tr.lastElementChild.appendChild(sw); }
@@ -3354,7 +3366,7 @@ function achSweep(){ const c=achOn(); if(!c||!c.fixtures) return; const cl=myClu
   const pr=hon('Premiers').map(h=>h.s).sort((a,b)=>a-b); achAward('prem',pr.length); let run=0,best=0; pr.forEach((sn,i)=>{ run=i&&sn===pr[i-1]+1?run+1:1; best=Math.max(best,run); }); achAward('dyn',best);
   let star=0,hg=0,tr=0,mt=0; for(const p of cl.players){ const o=ovr(p); if(p.achB==null) p.achB=o; const up=o>p.achB; if(up) star=Math.max(star,o); if(p.hg&&up) hg=Math.max(hg,o); if(p.car){ tr=Math.max(tr,p.car.t||0); mt=Math.max(mt,p.car.m||0); } }
   achAward('star',star); achAward('hg',hg); achAward('ctry',tr); achAward('cm',mt);
-  let mx=0; for(const k in c.fac) if(c.fac[k]>=5) mx++; for(const k in c.staff) if(c.staff[k]>=3) mx++; achAward('built',mx);
+  let mx=0; for(const k in c.fac) if(c.fac[k]>=5) mx++; for(const k in c.staff) if(c.staff[k]>=4) mx++; achAward('built',mx);
   achAward('medal',hon('Six Again Medal').length); achAward('origin',hon('Origin series win').length); achAward('wc',hon('World Cup winners').length); achAward('abl',hon('Beat the All Blacks Legends').length);
   if(c.round>=c.fixtures.length){ const lad=ladder(), pos=lad.findIndex(r=>r.i===c.club)+1, row=lad.find(r=>r.i===c.club);
     achAward('lad',pos===1?3:pos<=4?2:pos<=8?1:0); achAward('pd',row.pd); achAward('inv',row.l===0&&row.p>0?1:0);
@@ -3384,7 +3396,7 @@ function nameCell(td,p,extra){ td.textContent=nameTag(p); const t=traitLine(p); 
 // young players want paying for the extra years they sign away
 function askFor(p,y){ const a=askSalary(p); return y>2&&p.age<=24?Math.round(a*(1+.07*(y-2))/5)*5:a; }
 function actRow(tb,tr,cols){ tr.classList.add('hasact'); tb.appendChild(tr); const a=document.createElement('tr'); a.className='act'; a.innerHTML=`<td colspan="${cols}" class="r"></td>`; tb.appendChild(a); const td=a.firstElementChild; td.style.cssText='white-space:normal'; return td; }
-function potRange(p){ const P=potOf(p); if(p.prospect) return [P,P]; const w=[6,4,2][Math.min(2,(C().staff.rec||1)-1)], off=(noiseOf(p,'scout')%(2*w+1))-w, mid=P+off; return [Math.max(ovr(p),mid-w),Math.min(POT_CAP+3,mid+w)]; }
+function potRange(p){ const P=potOf(p); if(p.prospect) return [P,P]; const w=[6,4,2,1][Math.min(3,(C().staff.rec||1)-1)], off=(noiseOf(p,'scout')%(2*w+1))-w, mid=P+off; return [Math.max(ovr(p),mid-w),Math.min(POT_CAP+3,mid+w)]; }
 function clubRanks(){ const c=C(); let order;
   if((c.phase==='season'&&c.round>=3)||c.phase==='finals'||c.phase==='tests'||c.phase==='offseason') order=ladder().map(r=>r.i);
   else order=c.lastLadder||clubs().map((cl,i)=>i).sort((a,b)=>teamOvr(clubs()[b])-teamOvr(clubs()[a]));
@@ -3505,7 +3517,7 @@ function newCareer(ci){
   if(!LEAGUE.quick) quickSnap(LEAGUE);
   const pays=clubs().map(payroll); const mx=Math.max(...pays);
   LEAGUE.career={club:ci,season:1,year:new Date().getFullYear()+1,round:0,phase:'season',fixtures:roundRobin(clubs().length),results:[],credits:6,
-    fac:{train:1,med:1,stad:1},staff:{att:1,def:1,kick:1,rec:1},rep:10,history:[],news:[],roles:{origin:null,nation:null},origin:{games:[]},tests:null,offers:[],repSel:{},cap:Math.round(mx*1.05/50)*50,pending:[],dead:[],persV:1,finals:null,off:null,honours:[],last:null};
+    fac:{train:1,med:1,stad:1},staff:{att:1,def:1,dev:1,rec:1},rep:10,history:[],news:[],roles:{origin:null,nation:null},origin:{games:[]},tests:null,offers:[],repSel:{},cap:Math.round(mx*1.05/50)*50,pending:[],dead:[],persV:1,finals:null,off:null,honours:[],last:null};
   for(const cl of clubs()){ for(const p of cl.players){ p.st=blankSt(); p.inj=0; giveTraits(p); p.yrsAt=1+Math.floor(rnd()*4); } cl.ts=blankTS(); }
   LEAGUE.career.market=[...Array(12)].map(genFA);
   newsAdd('Took charge of '+clubs()[ci].name+'. Salary cap set at '+money(LEAGUE.career.cap)+'.');
@@ -3520,8 +3532,8 @@ function ladder(){
   return rows.sort((a,b)=>b.pts-a.pts||b.pd-a.pd||b.pf-a.pf);
 }
 function poisson(l){ const L=Math.exp(-l); let k=0,p=1; do{ k++; p*=rnd(); }while(p>L); return k-1; }
-function boostOf(ci){ const c=C(); if(!c||ci!==c.club) return null; return {han:.025*(c.staff.att-1),def:.025*(c.staff.def-1),kick:.03*(c.staff.kick-1)}; }
-function simStrength(ci){ const c=C(); let s=teamOvr(clubs()[ci]); if(c&&ci===c.club) s+=1.2*(c.staff.att+c.staff.def+c.staff.kick-3); return s; }
+function boostOf(ci){ const c=C(); if(!c||ci!==c.club) return null; return {han:.025*(c.staff.att-1),def:.025*(c.staff.def-1),kick:.025*(c.staff.att-1)}; }
+function simStrength(ci){ const c=C(); let s=teamOvr(clubs()[ci]); if(c&&ci===c.club) s+=1.2*(c.staff.att+c.staff.def-2); return s; }
 function scorerPick(cl){ const st=lineupOf(cl); const W={WG:3,CE:2.4,FB:2.4,FE:1.4,HB:1.2,LK:1,HK:.8,PR:.6}; const tot=st.reduce((s,p)=>s+(W[p.pos]||1)*p.r.spd,0); let r=rnd()*tot; for(const p of st){ r-=(W[p.pos]||1)*p.r.spd; if(r<=0) return p; } return st[0]; }
 // simulated games are scaled to the match length you play: SHORT half, STANDARD 1x, LONG 1.67x
 const LEN_F={short:.5,std:1,long:1.67};
@@ -3886,7 +3898,7 @@ function hubSquad(B){
   // same layout as Clubs & Kits: the nine starters by position, then the interchange (INT), then reserves
   const c=C(), cl=myClub(), st=lineupOf(cl), bench=benchOf(cl,st);
   B.appendChild(roleBar(cl,st,bench,renderHub));
-  B.appendChild(el('<p class="lbl">SWAP TWO PLAYERS TO CHANGE WHO STARTS · TAP A NAME TO RENAME</p>'));
+  B.appendChild(el('<p class="lbl">SWAP TWO PLAYERS TO CHANGE WHO STARTS · TAP A NAME TO CHANGE HIS NAME OR LOOK</p>'));
   const keys=[['spd','SPD'],['str','STR'],['han','HAN'],['kick','KCK'],['def','DEF'],['sta','STA']];
   const tb=document.createElement('table'); tb.className='sheet'; tb.innerHTML='<tr><th>SPOT</th><th style="text-align:left">PLAYER</th><th>AGE</th>'+keys.map(k=>'<th>'+k[1]+'</th>').join('')+'<th></th><th></th></tr>';
   const rest=cl.players.filter(p=>!st.includes(p)&&!bench.includes(p)).sort((a,b)=>(a.inj?1:0)-(b.inj?1:0)||ovr(b)-ovr(a));
@@ -3895,10 +3907,7 @@ function hubSquad(B){
     if(idx===9||idx===13) tr.style.borderTop='2px solid #000';
     const posH=slot&&!fitsAt(p,lab)?`<span class="oop" title="Out of position: plays ${POSNAME[p.pos]} or ${POSNAME[pos2Of(p)]}">${p.pos}/${pos2Of(p)} · OUT OF POSITION</span>`:`<span class="ppos" title="${POSNAME[p.pos]} or ${POSNAME[pos2Of(p)]}">${p.pos}/${pos2Of(p)}</span>`;
     tr.innerHTML=`<td title="${slot?POSNAME[lab]:lab==='INT'?'Interchange':lab==='INJ'?'Injured':'Reserve'}">${lab}</td><td class="pcell"><button type="button" class="pname" title="Tap to rename"></button>${roleChips(cl,p)}<div class="psub">${posH}<span class="stars" title="${ovr(p)} overall">${rateHtml(p)}</span>${badge(p)?'<span class="tag2 hot">'+badge(p)+'</span>':''}${!p.grow&&ovr(p)<potOf(p)?'<span class="xpbar" title="Form XP: '+Math.floor(p.xp||0)+'/'+XP_LV+' to the next +1"><i style="width:'+Math.round(clamp((p.xp||0)/XP_LV,0,1)*100)+'%"></i></span>':''}${p.inj?'<span class="tag2 inj">'+p.inj+'W</span>':''}</div></td><td>${p.age}</td>`+keys.map(k=>{ const v=Math.round(p.r[k[0]]*99); return `<td class="${v>=75?'hi':v<50?'lo':''}">${v}</td>`; }).join('')+`<td></td><td></td>`;
-    const nb=tr.querySelector('.pname'); nb.textContent=p.name;
-    nb.onclick=()=>{ const inp=document.createElement('input'); inp.className='tx nm'; inp.maxLength=22; inp.autocomplete='off'; inp.setAttribute('aria-label','Player name'); inp.value=p.name; nb.replaceWith(inp); inp.focus(); inp.select();
-      const fin=()=>{ const v=inp.value.trim().replace(/\s+/g,' ').slice(0,22); if(v&&v!==p.name){ p.name=v; saveLeague(); } renderHub(); };
-      inp.addEventListener('blur',fin,{once:true}); inp.addEventListener('keydown',e=>{ if(e.key==='Enter') inp.blur(); if(e.key==='Escape'){ inp.value=p.name; inp.blur(); } }); };
+    const nb=tr.querySelector('.pname'); nb.textContent=p.name; nb.title='Edit his name and look'; nb.onclick=()=>openLook(p,cl,renderHub);
     const sw=document.createElement('button'); sw.type='button'; sw.className='pxbtn sm'+(swapSel===p.id?'':' ghost'); sw.textContent=swapSel===p.id?'CANCEL':swapSel?'WITH':'SWAP'; sw.disabled=!!p.inj&&!slot;
     sw.onclick=()=>{ if(!swapSel){ swapSel=p.id; renderHub(); return; } if(swapSel===p.id){ swapSel=null; renderHub(); return; } doSwap(swapSel,p.id); };
     tr.children[tr.children.length-2].appendChild(sw);
@@ -3908,6 +3917,37 @@ function hubSquad(B){
     tr.lastElementChild.appendChild(bt); tb.appendChild(tr); });
   const w=el('<div class="tblwrap"></div>'); w.appendChild(tb); B.appendChild(w);
 }
+// ---------------------------------------------------------------- player look editor: name, skin, hair, build
+const LOOK_SKIN=['#f1c7a1','#e8b98e','#d9a066','#b97b4c','#a86b43','#8d5a36','#7a4a2b','#5a3520'];
+const LOOK_HAIR=['#111111','#1b1410','#2b1d12','#3a2614','#6b4a22','#9c4a1e','#d8b25a','#e8e0d0','#9a9a9a'];
+const LOOK_BUILD=[['HB','SMALL'],['WG','LEAN'],['FE','SLIM'],['FB','ATHLETIC'],['CE','BROAD'],['HK','STOCKY'],['LK','TALL'],['PR','BIG']];
+function drawLook(c2d,lk,kit,ox,oy,sc){ const B=BUILD[lk.build]||BUILD.FE, R=(x,y,w,h,col)=>{ c2d.fillStyle=col; c2d.fillRect(ox+x*sc,oy+y*sc,w*sc,h*sc); };
+  const L=-Math.floor(B.tw/2), Rt=L+B.tw-1, SL=-Math.floor(B.sw/2), legT=-B.lh-1, shY=legT-2, tY=shY-B.th, aw=B.tw>=9?2:1;
+  R(SL,legT,B.lw,B.lh+1,kit.c2); R(SL+B.sw-B.lw,legT,B.lw,B.lh+1,kit.c2); R(SL,legT,B.lw,1,lk.skin); R(SL+B.sw-B.lw,legT,B.lw,1,lk.skin);
+  R(SL,shY,B.sw,2,kit.c3); R(L,tY,B.tw,B.th,kit.c1); if(kit.pat==='band') R(L,tY+2,B.tw,1,kit.c2); else if(kit.pat==='hoops'){ R(L,tY+1,B.tw,1,kit.c2); R(L,tY+3,B.tw,1,kit.c2); }
+  R(L-aw,tY+1,aw,B.th,lk.skin); R(Rt+1,tY+1,aw,B.th,lk.skin);
+  const hx=-Math.floor(B.hw/2); R(hx,tY-3,B.hw,3,lk.skin); R(hx,tY-3,B.hw,1,lk.hair); }
+function pmReset(){ document.querySelectorAll('#pMenu .pmExtra').forEach(x=>x.remove()); $('pmOpts').style.maxHeight=''; }
+function openLook(p,cl,redraw){ const m=$('pMenu'), box=$('pmOpts'), close=()=>{ m.hidden=true; pmReset(); }; pmReset(); box.style.maxHeight='none';
+  const lk={name:p.name,skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],build:p.build||p.pos}, kit=kitOf(cl,'home');
+  $('pmName').textContent=p.name; $('pmSub').textContent=POSNAME[p.pos]+' · '+ovr(p)+' overall · age '+p.age;
+  box.innerHTML=''; const wrap=document.createElement('div'); wrap.className='lookEd'; box.appendChild(wrap);
+  const cv=document.createElement('canvas'); cv.width=120; cv.height=120; cv.className='lookCv'; wrap.appendChild(cv);
+  const side=document.createElement('div'); side.className='lookSide'; wrap.appendChild(side);
+  const draw=()=>{ const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false; c2.clearRect(0,0,120,120); c2.fillStyle='#2f7a3c'; c2.fillRect(0,0,120,120); drawLook(c2,lk,kit,60,108,6); };
+  const inp=document.createElement('input'); inp.className='tx nm'; inp.maxLength=22; inp.autocomplete='off'; inp.value=lk.name; inp.setAttribute('aria-label','Player name'); inp.oninput=()=>{ lk.name=inp.value; };
+  const lab=t=>{ const e=document.createElement('p'); e.className='lbl'; e.textContent=t; return e; };
+  const sw=(list,key)=>{ const r=document.createElement('div'); r.className='swRow'; for(const col of list){ const b=document.createElement('button'); b.type='button'; b.className='sw'+(lk[key]===col?' on':''); b.style.background=col; b.setAttribute('aria-label',key+' colour');
+      b.onclick=()=>{ lk[key]=col; r.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b)); draw(); }; r.appendChild(b); } return r; };
+  side.append(lab('NAME'),inp,lab('SKIN'),sw(LOOK_SKIN,'skin'),lab('HAIR'),sw(LOOK_HAIR,'hair'),lab('BUILD · LOOKS ONLY, NO EFFECT ON RATINGS'));
+  const br=document.createElement('div'); br.className='swRow';
+  for(const [k,t] of LOOK_BUILD){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+(lk.build===k?'':' ghost'); b.textContent=t;
+    b.onclick=()=>{ lk.build=k; br.querySelectorAll('button').forEach(x=>x.className='pxbtn sm'+(x===b?'':' ghost')); draw(); }; br.appendChild(b); }
+  side.appendChild(br);
+  const ok=document.createElement('button'); ok.type='button'; ok.className='pxbtn pmExtra'; ok.textContent='SAVE'; ok.style.marginLeft='8px';
+  ok.onclick=()=>{ const v=lk.name.trim().replace(/\s+/g,' ').slice(0,22); if(v) p.name=v; p.skin=lk.skin; p.hair=lk.hair; if(lk.build===p.pos) delete p.build; else p.build=lk.build; SFX.blip(); saveLeague(); close(); redraw(); };
+  $('pmClose').after(ok);
+  draw(); $('pmClose').onclick=close; m.onclick=e=>{ if(e.target===m) close(); }; m.hidden=false; }
 function roleChips(cl,p){ return (cl&&cl.kicker===p.id?'<span class="rchip" title="Goal kicker">K</span>':'')+(cl&&cl.capt===p.id?'<span class="rchip" title="Captain">C</span>':''); }
 // two buttons at the top of the squad: GOAL KICKER and CAPTAIN; tap one, then pick the player
 function roleBar(cl,st,bench,redraw){ const all=[...st,...bench], bar=document.createElement('div'); bar.className='roleBar';
@@ -3917,7 +3957,7 @@ function roleBar(cl,st,bench,redraw){ const all=[...st,...bench], bar=document.c
     b.innerHTML='<b></b><span></span>'; b.firstChild.textContent=title+' ▾'; b.lastChild.textContent=cur?cur.name:(auto?auto.name+' (auto, '+why+')':'Auto');
     b.onclick=()=>rolePick(cl,key,title,all,auto,why,redraw); bar.appendChild(b); }
   return bar; }
-function rolePick(cl,key,title,all,auto,why,redraw){ const m=$('pMenu'), box=$('pmOpts'), close=()=>{ m.hidden=true; };
+function rolePick(cl,key,title,all,auto,why,redraw){ const m=$('pMenu'), box=$('pmOpts'), close=()=>{ m.hidden=true; }; pmReset();
   $('pmName').textContent='PICK YOUR '+title; $('pmSub').textContent=key==='kicker'?'He takes your goal kicks and conversions while he\'s on the field. If he goes off, your next best boot takes over.':'He wears the armband. It\'s just a badge.';
   box.innerHTML='';
   const add=(name,sub,on,fn)=>{ const b=document.createElement('button'); b.type='button'; b.className='opt'+(on?' on':''); b.innerHTML='<b></b><span></span>'; b.firstChild.textContent=name; b.lastChild.textContent=sub; b.onclick=()=>{ fn(); SFX.blip(); saveLeague(); close(); redraw(); }; box.appendChild(b); };
@@ -3939,7 +3979,9 @@ function doSwap(a,b){
   cl.lineup=ids; saveLeague(); renderHub();
 }
 const FAC={train:['TRAINING CENTRE','Every game earns your players more form XP, so they reach their potential sooner.'],med:['MEDICAL CENTRE','Fewer injuries, and players come back sooner.'],stad:['STADIUM','More coaching credits from home games.']};
-const STAFF={att:['ATTACK COACH','Better handling and passing in your matches.'],def:['DEFENCE COACH','Your defenders tackle harder and miss less. From level 2 he scouts which line speed counters each opponent.'],kick:['KICKING COACH','Longer, more accurate kicks.'],rec:['HEAD OF RECRUITMENT','Players are keener to join and stay, scouts narrow the draft potential range, and at level 3 you see exact interest.']};
+const STAFF={att:['ATTACK COACH','Better handling, passing and kicking in your matches.'],def:['DEFENCE COACH','Your defenders tackle harder and miss less. From level 2 he scouts which line speed counters each opponent.'],
+  dev:['PLAYER DEVELOPMENT COACH','Level 2: players 23 and under get +2 potential. Level 3: everyone +2, and players in good form can grow 1 past it. Level 4: everyone +4, and up to 3 past it.'],
+  rec:['HEAD OF RECRUITMENT','Players are keener to join and stay, scouts narrow the draft potential range (exact at level 4), and from level 3 you see exact interest.']};
 function hubClubTab(B){
   const c=C(); const g=el('<div class="cards2"></div>');
   const card=(grp,key,lab,desc,max,costF)=>{ const lvl=c[grp][key], cost=costF(lvl);
@@ -3947,7 +3989,7 @@ function hubClubTab(B){
     const bt=document.createElement('button'); bt.type='button'; bt.className='pxbtn sm'; bt.textContent=lvl>=max?'MAXED':'UPGRADE · '+cost+' CREDITS'; bt.disabled=lvl>=max||c.credits<cost;
     bt.onclick=()=>{ if(c.credits<cost) return; c.credits-=cost; c[grp][key]++; newsAdd('Upgraded '+lab.toLowerCase()+' to level '+c[grp][key]+'.'); saveLeague(); renderHub(); }; d.appendChild(bt); g.appendChild(d); };
   for(const k in FAC) card('fac',k,FAC[k][0],FAC[k][1],5,l=>5*l);
-  for(const k in STAFF){ if(c.staff[k]==null) c.staff[k]=1; card('staff',k,STAFF[k][0],STAFF[k][1],3,l=>6*l); }
+  for(const k in STAFF){ if(c.staff[k]==null) c.staff[k]=1; card('staff',k,STAFF[k][0],STAFF[k][1],4,l=>6*l); }
   B.appendChild(el('<p class="lbl">FACILITIES AND STAFF</p>')); B.appendChild(g);
   const h=el('<div class="card2" style="margin-top:10px"><p class="lbl">COACHING RECORD · REPUTATION '+Math.round(c.rep)+'/100</p><ul class="news" id="histL"></ul></div>'); B.appendChild(h);
   if(!c.history.length) $('histL').appendChild(el('<li>First season in charge.</li>'));
@@ -4124,7 +4166,8 @@ const ORIGIN_ROUNDS=[5,9,13], TEST_TIES=[['AUS','NZL'],['TGA','SAM'],['ENG','FIJ
 // Nations on the same rung play at a similar strength
 const NATION_TIER={COK:1,FIJ:2,PNG:2,SAM:3,TGA:3,ENG:3,NZL:4,AUS:4}, TIER_REP=[0,35,50,65,80], TIER_STR=[0,64,72,78,86];
 const NATION_REP=Object.fromEntries(Object.entries(NATION_TIER).map(([k,t])=>[k,TIER_REP[t]])), ORIGIN_REP=20;
-function ensureCareer(){ const c=C(); c.market=c.market||[]; if(c.off&&c.off.fa){ c.market.push(...c.off.fa); delete c.off.fa; } if(!c.market.length&&c.phase==='season') for(let i=0;i<10;i++) c.market.push(genFA()); if(!c.statsV){ for(const cl of clubs()){ for(const p of cl.players){ if(!p.st||p.st.gp==null) p.st=blankSt(); } cl.ts=cl.ts||blankTS(); } c.medals=c.medals||[]; c.statsV=1; } c.roles=c.roles||{origin:null,nation:null}; if(c.roles.nation&&!c.natBest) c.natBest=NATION_TIER[c.roles.nation]; c.origin=c.origin||{games:[]}; c.offers=c.offers||[]; c.repSel=c.repSel||{}; if(c.tests===undefined) c.tests=null;
+function ensureCareer(){ const c=C();
+  if(c.staff&&c.staff.kick!=null){ let r=0; for(let l=1;l<c.staff.kick;l++) r+=6*l; delete c.staff.kick; c.staff.dev=c.staff.dev||1; c.credits+=r; newsAdd('The kicking coach has been folded into the attack coach'+(r?' ('+r+' credits refunded)':'')+'. New: a Player Development Coach in the Club tab raises your players\' potential. Every coach now goes to level 4.'); } c.market=c.market||[]; if(c.off&&c.off.fa){ c.market.push(...c.off.fa); delete c.off.fa; } if(!c.market.length&&c.phase==='season') for(let i=0;i<10;i++) c.market.push(genFA()); if(!c.statsV){ for(const cl of clubs()){ for(const p of cl.players){ if(!p.st||p.st.gp==null) p.st=blankSt(); } cl.ts=cl.ts||blankTS(); } c.medals=c.medals||[]; c.statsV=1; } c.roles=c.roles||{origin:null,nation:null}; if(c.roles.nation&&!c.natBest) c.natBest=NATION_TIER[c.roles.nation]; c.origin=c.origin||{games:[]}; c.offers=c.offers||[]; c.repSel=c.repSel||{}; if(c.tests===undefined) c.tests=null;
   if(!c.persV){ for(const cl of clubs()) for(const p of cl.players){ giveTraits(p); if(p.yrsAt==null) p.yrsAt=1+Math.floor(rnd()*4); } for(const p of c.market) giveTraits(p); if(c.off&&c.off.draft) for(const p of c.off.draft.pool) giveTraits(p);
     c.staff.rec=c.staff.rec||1; c.pending=[]; c.dead=[]; c.persV=1; newsAdd('New: players now have personalities. They can turn you down, rival clubs bid against you, and players in the last year of a deal can be approached for next season.'); saveLeague(); } }
 function allPlayers(){ const out=[]; clubs().forEach((cl,ci)=>{ for(const p of cl.players) out.push({p,ci}); }); return out; }
@@ -4175,7 +4218,7 @@ function repSide(key,useSel,force){
 function sideOvr(sd){ return sd.starters.reduce((s,p)=>s+ovr(p),0)/9+(sd.lvl||0)*100; }
 function simRep(kA,kB,userKey){
   const A=repSide(kA,kA===userKey), B=repSide(kB,kB===userKey); let d=sideOvr(A)-sideOvr(B);
-  const c=C(); if(userKey===kA) d+=1.2*(c.staff.att+c.staff.def+c.staff.kick-3); if(userKey===kB) d-=1.2*(c.staff.att+c.staff.def+c.staff.kick-3);
+  const c=C(); if(userKey===kA) d+=1.2*(c.staff.att+c.staff.def-2); if(userKey===kB) d-=1.2*(c.staff.att+c.staff.def-2);
   const tA=poisson(clamp(2.6+d*.09,.5,6.5)), tB=poisson(clamp(2.6-d*.09,.5,6.5)); const pts=t=>{ let s=t*4; for(let i=0;i<t;i++) if(rnd()<.68) s+=2; if(rnd()<.25) s+=2; return s; };
   let a=pts(tA), b=pts(tB); if(a===b){ if(rnd()<.5+d*.02) a++; else b++; } return [a,b];
 }
@@ -4217,7 +4260,7 @@ function hubExhib(B){ const c=C(), o=c.off; if(!o||o.step!=='review') return;
   const mk=(t,cls,f)=>{ const b=document.createElement('button'); b.type='button'; b.className='pxbtn'+cls; b.textContent=t; b.onclick=f; bx.appendChild(b); return b; };
   const pl=mk('PLAY THEM',' big',()=>{ const me=sideFromClub(myClub(),'home'); me.boost=boostOf(c.club); const ab=repSide('ABS',false); $('careerHub').hidden=true; startMatch(me,ab,len,repOpts({type:'abs'})); });
   resumeButton(pl,x=>x.type==='abs');
-  mk('SIM IT',' ghost',()=>{ const me=sideFromClub(myClub(),'home'), d=sideOvr(me)-sideOvr(repSide('ABS',false))+1.2*(c.staff.att+c.staff.def+c.staff.kick-3);
+  mk('SIM IT',' ghost',()=>{ const me=sideFromClub(myClub(),'home'), d=sideOvr(me)-sideOvr(repSide('ABS',false))+1.2*(c.staff.att+c.staff.def-2);
     const pts=t=>{ let s=t*4; for(let i=0;i<t;i++) if(rnd()<.68) s+=2; if(rnd()<.25) s+=2; return s; };
     let a=pts(poisson(clamp(2.6+d*.09,.5,6.5))), b=pts(poisson(clamp(2.6-d*.09,.5,6.5))); if(a===b){ if(rnd()<.5+d*.02) a++; else b++; } exhibResult(a,b); renderHub(); });
 }
