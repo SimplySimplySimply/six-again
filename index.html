@@ -107,7 +107,18 @@ button{font:inherit;color:inherit}
 .achT span i{font-style:normal;display:block;margin-top:2px;font-size:10px}
 .achT span.on{color:#0b0b0b;background:var(--tc)}
 .achT span.on b,.achT span.on i{color:#0b0b0b}
-td .roles{display:inline-flex;gap:3px} td .roles .pxbtn.sm{padding:2px 6px;min-width:0}
+table td.pcell,table th.pcell{min-width:160px;text-align:left!important} td.pcell .pname{margin:0!important;text-align:left!important}
+.pname{display:inline;background:none;border:0;padding:0;margin:0;color:var(--chalk);font:inherit;font-size:14px;font-weight:700;line-height:1.25;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.pname.ro{cursor:default}
+.rchip{display:inline-block;margin-left:5px;padding:0 4px;font-size:10px;line-height:15px;background:var(--amber);color:#111;font-weight:700;vertical-align:2px}
+.psub{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;margin-top:3px}
+.psub .ppos,.psub .oop{display:inline;font-size:11px}
+.psub .stars{font-size:12px}
+.roleBar{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+.roleBar .opt{flex:1;min-width:180px;text-align:left}
+#pMenu .panel{max-width:460px}
+#pMenu .opts{max-height:58vh;overflow:auto}
+#pMenu .opt.on{box-shadow:0 0 0 2px var(--amber)}
 #ctip{position:absolute;left:50%;top:calc(44px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(6,12,9,.72);border:2px solid #000;padding:5px 12px;font-size:13px;max-width:72%;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s;color:var(--chalk)}
 #ctip.show{opacity:1}
 #ctip b{font-family:var(--display);font-size:10px;color:var(--amber);letter-spacing:.05em;margin-right:6px}
@@ -325,6 +336,14 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
   <div id="hint" hidden></div>
   <div id="ctip"></div>
   <div id="achPop"></div>
+  <div class="overlay" id="pMenu" hidden style="z-index:80">
+    <div class="panel">
+      <h2 id="pmName"></h2>
+      <p id="pmSub"></p>
+      <div class="opts" id="pmOpts"></div>
+      <div style="text-align:center;margin-top:10px"><button class="pxbtn ghost" id="pmClose" type="button">CLOSE</button></div>
+    </div>
+  </div>
   <div id="joy" hidden><div id="knob"></div></div>
 
   <div class="overlay" id="home">
@@ -380,6 +399,7 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
         <span class="lbl" id="kitNote"></span>
       </div>
       <div class="row" style="justify-content:center"><div class="seg" id="qsView"><button type="button" data-v="me" class="on">YOUR TEAM</button><button type="button" data-v="opp">THEIR TEAM</button></div></div>
+      <div id="qsRoles"></div>
       <p class="lbl" id="qsHint"></p>
       <div class="msg bad" id="qsMsg" hidden></div>
       <div class="tblwrap"><table class="sheet qsT" id="qsTeam"></table></div>
@@ -3102,17 +3122,17 @@ function renderQs(){
   document.querySelectorAll('#qsView button').forEach(b=>b.classList.toggle('on',b.dataset.v===qsView));
   document.querySelectorAll('#lenSeg button').forEach(b=>b.classList.toggle('on',b.dataset.len===len));
   syncKits(); drawQsVs();
-  const mine=qsView==='me', tb=$('qsTeam'); tb.innerHTML='<tr><th>SPOT</th><th>PLAYER</th><th>PLAYS</th><th>RATING</th>'+(mine&&!youRep?'<th>ROLE</th>':'')+'<th></th></tr>';
-  const [me0]=qSides(); $('qsHint').textContent=mine&&!youRep?'TAP SWAP ON TWO PLAYERS TO CHANGE WHO STARTS · K = GOAL KICKER, C = CAPTAIN · '+roleNote(qClub(youI),me0.starters,me0.bench):mine?(youRep?'TAP SWAP ON TWO PLAYERS TO CHANGE YOUR SIDE · INT IS THE BENCH':'TAP SWAP ON TWO PLAYERS TO CHANGE WHO STARTS · INT IS THE BENCH (3 FORWARDS, 1 BACK), PICKED FROM THE REST'):'THEIR SIDE FOR THIS MATCH';
+  const mine=qsView==='me', tb=$('qsTeam'); tb.innerHTML='<tr><th>SPOT</th><th style="text-align:left">PLAYER</th><th></th></tr>';
+  const [me0]=qSides(); { const rb=$('qsRoles'); rb.innerHTML=''; if(mine&&!youRep) rb.appendChild(roleBar(qClub(youI),me0.starters,me0.bench,renderQs)); }
+  $('qsHint').textContent=mine&&!youRep?'TAP SWAP ON TWO PLAYERS TO CHANGE WHO STARTS · INT IS THE BENCH (3 FORWARDS, 1 BACK), PICKED FROM THE REST':mine?(youRep?'TAP SWAP ON TWO PLAYERS TO CHANGE YOUR SIDE · INT IS THE BENCH':'TAP SWAP ON TWO PLAYERS TO CHANGE WHO STARTS · INT IS THE BENCH (3 FORWARDS, 1 BACK), PICKED FROM THE REST'):'THEIR SIDE FOR THIS MATCH';
   const [me,them]=qSides(), sd=mine?me:them; let rows=[...sd.starters.map((p,k)=>({p,lab:ORDER[k][0],slot:true})),...sd.bench.map(p=>({p,lab:'INT'}))];
   if(mine){ const used=new Set(rows.map(r=>r.p.id));
     const rest=youRep?eligibleFor(youRep).map(x=>x.p).filter(p=>!used.has(p.id)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,10):qClub(youI).players.filter(p=>!used.has(p.id)).sort((a,b)=>(a.inj?1:0)-(b.inj?1:0)||ovr(b)-ovr(a));
     rows.push(...rest.map(p=>({p,lab:p.inj?'INJ':'RES'}))); }
   rows.forEach(({p,lab,slot},idx)=>{ const tr=document.createElement('tr'); if(qsSwap===p.id) tr.className='me'; if(idx===9||idx===13) tr.style.borderTop='2px solid #000';
     const oop=slot&&!fitsAt(p,lab);
-    tr.innerHTML=`<td>${lab}</td><td class="nm"></td><td class="${oop?'oopT':''}" style="${oop?'color:var(--alert)':''}">${posLab(p)}</td><td class="stars">${rateHtml(p)}</td>${mine&&!youRep?'<td></td>':''}<td></td>`;
-    if(mine&&!youRep&&(slot||lab==='INT')&&!p.pad) tr.children[4].appendChild(roleBtns(qClub(youI),p,renderQs));
-    tr.querySelector('.nm').textContent=nameTag(p);
+    tr.innerHTML=`<td>${lab}</td><td class="pcell"><span class="pname ro"></span>${roleChips(mine&&!youRep?qClub(youI):null,p)}<div class="psub"><span class="${oop?'oop':'ppos'}">${posLab(p)}${oop?' · OUT OF POSITION':''}</span><span class="stars">${rateHtml(p)}</span></div></td><td></td>`;
+    tr.querySelector('.pname').textContent=nameTag(p);
     if(mine&&!p.pad){ const sw=document.createElement('button'); sw.type='button'; sw.className='pxbtn sm'+(qsSwap===p.id?'':' ghost'); sw.textContent=qsSwap===p.id?'CANCEL':qsSwap?'WITH':'SWAP'; sw.disabled=!!p.inj&&!slot;
       sw.onclick=()=>{ if(!qsSwap){ qsSwap=p.id; renderQs(); return; } if(qsSwap===p.id){ qsSwap=null; renderQs(); return; } qsDoSwap(qsSwap,p.id); };
       tr.lastElementChild.appendChild(sw); }
@@ -3862,20 +3882,20 @@ let swapSel=null;
 function hubSquad(B){
   // same layout as Clubs & Kits: the nine starters by position, then the interchange (INT), then reserves
   const c=C(), cl=myClub(), st=lineupOf(cl), bench=benchOf(cl,st);
-  B.appendChild(el('<p class="lbl">TAP SWAP ON TWO PLAYERS TO CHANGE WHO STARTS · INT IS THE BENCH (3 FORWARDS, 1 BACK), PICKED FROM THE REST · TAP A NAME TO RENAME · FADED STARS AND /NUMBER ARE POTENTIAL · GOOD GAMES FILL THE XP BAR (+1 OVERALL) · TRAINING IS +1, ONCE EVERY 2 WEEKS PER PLAYER</p>'));
+  B.appendChild(roleBar(cl,st,bench,renderHub));
+  B.appendChild(el('<p class="lbl">TAP SWAP ON TWO PLAYERS TO CHANGE WHO STARTS · SPOT IS WHERE HE PLAYS · INT IS THE BENCH (3 FORWARDS, 1 BACK), PICKED FROM THE REST · TAP A NAME TO RENAME · FADED STARS AND /NUMBER ARE POTENTIAL · GOOD GAMES FILL THE XP BAR (+1 OVERALL) · TRAINING IS +1, ONCE EVERY 2 WEEKS PER PLAYER</p>'));
   const keys=[['spd','SPD'],['str','STR'],['han','HAN'],['kick','KCK'],['def','DEF'],['sta','STA']];
-  const tb=document.createElement('table'); tb.className='sheet'; tb.innerHTML='<tr><th>POS</th><th>NAME</th><th>AGE</th>'+keys.map(k=>'<th>'+k[1]+'</th>').join('')+'<th>OVR</th><th>ROLE</th><th></th><th></th></tr>';
-  B.appendChild(el('<p class="lbl" style="color:var(--amber)">'+roleNote(cl,st,bench)+' · TAP K OR C TO CHANGE</p>'));
+  const tb=document.createElement('table'); tb.className='sheet'; tb.innerHTML='<tr><th>SPOT</th><th style="text-align:left">PLAYER</th><th>AGE</th>'+keys.map(k=>'<th>'+k[1]+'</th>').join('')+'<th></th><th></th></tr>';
   const rest=cl.players.filter(p=>!st.includes(p)&&!bench.includes(p)).sort((a,b)=>(a.inj?1:0)-(b.inj?1:0)||ovr(b)-ovr(a));
   const rows=[...st.map((p,k)=>({p,lab:ORDER[k][0],slot:true})),...bench.map(p=>({p,lab:'INT'})),...rest.map(p=>({p,lab:p.inj?'INJ':'RES'}))];
   rows.forEach(({p,lab,slot},idx)=>{ const tr=document.createElement('tr'); if(swapSel===p.id) tr.className='me';
     if(idx===9||idx===13) tr.style.borderTop='2px solid #000';
-    const oop=slot?(!fitsAt(p,lab)?`<small class="oop" title="Out of position: plays ${POSNAME[p.pos]} or ${POSNAME[pos2Of(p)]}">${p.pos}/${pos2Of(p)}</small>`:`<small class="ppos" title="${POSNAME[p.pos]} or ${POSNAME[pos2Of(p)]}">${p.pos}/${pos2Of(p)}</small>`):`<small class="ppos" title="${POSNAME[p.pos]} or ${POSNAME[pos2Of(p)]}">${p.pos}/${pos2Of(p)}</small>`;
-    tr.innerHTML=`<td title="${slot?POSNAME[lab]:lab==='INT'?'Interchange':lab==='INJ'?'Injured':'Reserve'}">${lab}${oop}</td><td><input class="tx nm" maxlength="22" autocomplete="off" aria-label="Player name"></td><td>${p.age}</td>`+keys.map(k=>{ const v=Math.round(p.r[k[0]]*99); return `<td class="${v>=75?'hi':v<50?'lo':''}">${v}</td>`; }).join('')
-      +`<td class="stars" title="${ovr(p)} overall">${rateHtml(p)}${badge(p)?' <span class="tag2 hot">'+badge(p)+'</span>':''}${!p.grow&&ovr(p)<potOf(p)?'<span class="xpbar" title="Form XP: '+Math.floor(p.xp||0)+'/'+XP_LV+' to the next +1"><i style="width:'+Math.round(clamp((p.xp||0)/XP_LV,0,1)*100)+'%"></i></span>':''}${p.inj?' <span class="tag2 inj">'+p.inj+'W</span>':''}</td><td></td><td></td><td></td>`;
-    if(slot||lab==='INT') tr.children[tr.children.length-3].appendChild(roleBtns(cl,p,renderHub));
-    const inp=tr.querySelector('input'); inp.value=p.name; inp.title=POSNAME[p.pos];
-    inp.addEventListener('change',()=>{ const v=inp.value.trim().replace(/\s+/g,' ').slice(0,22); if(v){ p.name=v; saveLeague(); } else inp.value=p.name; });
+    const posH=slot&&!fitsAt(p,lab)?`<span class="oop" title="Out of position: plays ${POSNAME[p.pos]} or ${POSNAME[pos2Of(p)]}">${p.pos}/${pos2Of(p)} · OUT OF POSITION</span>`:`<span class="ppos" title="${POSNAME[p.pos]} or ${POSNAME[pos2Of(p)]}">${p.pos}/${pos2Of(p)}</span>`;
+    tr.innerHTML=`<td title="${slot?POSNAME[lab]:lab==='INT'?'Interchange':lab==='INJ'?'Injured':'Reserve'}">${lab}</td><td class="pcell"><button type="button" class="pname" title="Tap to rename"></button>${roleChips(cl,p)}<div class="psub">${posH}<span class="stars" title="${ovr(p)} overall">${rateHtml(p)}</span>${badge(p)?'<span class="tag2 hot">'+badge(p)+'</span>':''}${!p.grow&&ovr(p)<potOf(p)?'<span class="xpbar" title="Form XP: '+Math.floor(p.xp||0)+'/'+XP_LV+' to the next +1"><i style="width:'+Math.round(clamp((p.xp||0)/XP_LV,0,1)*100)+'%"></i></span>':''}${p.inj?'<span class="tag2 inj">'+p.inj+'W</span>':''}</div></td><td>${p.age}</td>`+keys.map(k=>{ const v=Math.round(p.r[k[0]]*99); return `<td class="${v>=75?'hi':v<50?'lo':''}">${v}</td>`; }).join('')+`<td></td><td></td>`;
+    const nb=tr.querySelector('.pname'); nb.textContent=p.name;
+    nb.onclick=()=>{ const inp=document.createElement('input'); inp.className='tx nm'; inp.maxLength=22; inp.autocomplete='off'; inp.setAttribute('aria-label','Player name'); inp.value=p.name; nb.replaceWith(inp); inp.focus(); inp.select();
+      const fin=()=>{ const v=inp.value.trim().replace(/\s+/g,' ').slice(0,22); if(v&&v!==p.name){ p.name=v; saveLeague(); } renderHub(); };
+      inp.addEventListener('blur',fin,{once:true}); inp.addEventListener('keydown',e=>{ if(e.key==='Enter') inp.blur(); if(e.key==='Escape'){ inp.value=p.name; inp.blur(); } }); };
     const sw=document.createElement('button'); sw.type='button'; sw.className='pxbtn sm'+(swapSel===p.id?'':' ghost'); sw.textContent=swapSel===p.id?'CANCEL':swapSel?'WITH':'SWAP'; sw.disabled=!!p.inj&&!slot;
     sw.onclick=()=>{ if(!swapSel){ swapSel=p.id; renderHub(); return; } if(swapSel===p.id){ swapSel=null; renderHub(); return; } doSwap(swapSel,p.id); };
     tr.children[tr.children.length-2].appendChild(sw);
@@ -3885,10 +3905,23 @@ function hubSquad(B){
     tr.lastElementChild.appendChild(bt); tb.appendChild(tr); });
   const w=el('<div class="tblwrap"></div>'); w.appendChild(tb); B.appendChild(w);
 }
-function roleBtns(cl,p,redraw){ const w=document.createElement('span'); w.className='roles';
-  for(const [key,lab,tip] of [['kicker','K','Goal kicker'],['capt','C','Captain']]){ const on=cl[key]===p.id, b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+(on?'':' ghost'); b.textContent=lab;
-    b.title=on?tip+' (tap to clear)':'Make '+p.name+' '+tip.toLowerCase(); b.onclick=()=>{ cl[key]=on?null:p.id; SFX.blip(); saveLeague(); redraw(); }; w.appendChild(b); }
-  return w; }
+function roleChips(cl,p){ return (cl&&cl.kicker===p.id?'<span class="rchip" title="Goal kicker">K</span>':'')+(cl&&cl.capt===p.id?'<span class="rchip" title="Captain">C</span>':''); }
+// two buttons at the top of the squad: GOAL KICKER and CAPTAIN; tap one, then pick the player
+function roleBar(cl,st,bench,redraw){ const all=[...st,...bench], bar=document.createElement('div'); bar.className='roleBar';
+  const ak=[...all].sort((a,b)=>b.r.kick-a.r.kick)[0], ac=all.find(p=>p.id===autoCapt(st));
+  for(const [key,title,auto,why] of [['kicker','GOAL KICKER',ak,'best boot'],['capt','CAPTAIN',ac,'top senior player']]){
+    const cur=all.find(p=>p.id===cl[key]), b=document.createElement('button'); b.type='button'; b.className='opt';
+    b.innerHTML='<b></b><span></span>'; b.firstChild.textContent=title+' ▾'; b.lastChild.textContent=cur?cur.name:(auto?auto.name+' (auto, '+why+')':'Auto');
+    b.onclick=()=>rolePick(cl,key,title,all,auto,why,redraw); bar.appendChild(b); }
+  return bar; }
+function rolePick(cl,key,title,all,auto,why,redraw){ const m=$('pMenu'), box=$('pmOpts'), close=()=>{ m.hidden=true; };
+  $('pmName').textContent='PICK YOUR '+title; $('pmSub').textContent=key==='kicker'?'He takes your goal kicks and conversions while he\'s on the field. If he goes off, your next best boot takes over.':'He wears the armband. It\'s just a badge.';
+  box.innerHTML='';
+  const add=(name,sub,on,fn)=>{ const b=document.createElement('button'); b.type='button'; b.className='opt'+(on?' on':''); b.innerHTML='<b></b><span></span>'; b.firstChild.textContent=name; b.lastChild.textContent=sub; b.onclick=()=>{ fn(); SFX.blip(); saveLeague(); close(); redraw(); }; box.appendChild(b); };
+  add('AUTO'+(auto?' · '+auto.name.toUpperCase():''),'Let the game pick ('+why+').',!all.some(p=>p.id===cl[key]),()=>{ cl[key]=null; });
+  const list=key==='kicker'?[...all].sort((a,b)=>b.r.kick-a.r.kick):[...all].sort((a,b)=>ovr(b)-ovr(a));
+  for(const p of list) add(p.name.toUpperCase(),POSNAME[p.pos]+' · '+(key==='kicker'?'kicking '+Math.round(p.r.kick*99):ovr(p)+' overall')+' · age '+p.age,cl[key]===p.id,()=>{ cl[key]=p.id; });
+  $('pmClose').onclick=close; m.onclick=e=>{ if(e.target===m) close(); }; m.hidden=false; }
 function roleNote(cl,st,bench){ const all=[...st,...bench], k=all.find(p=>p.id===cl.kicker), c=all.find(p=>p.id===cl.capt), ak=[...all].sort((a,b)=>b.r.kick-a.r.kick)[0], ac=all.find(p=>p.id===autoCapt(st));
   return 'GOAL KICKER: '+(k?k.name.toUpperCase():(ak?ak.name.toUpperCase():'–')+' (AUTO, BEST BOOT)')+' · CAPTAIN: '+(c?c.name.toUpperCase():(ac?ac.name.toUpperCase():'–')+' (AUTO)'); }
 function doSwap(a,b){
