@@ -1912,7 +1912,7 @@ function completeTackle(){
   banner(G.tackles===G.maxT-1?'LAST TACKLE':'TACKLE '+G.tackles,'small');
   const kind=(multi||k.square||(G.lineSpeed[1-a]==='kill'&&rnd()<.5))?'dominant':(G.lbShown||k.side)?'quick':'regular';
   if(kind!=='regular') floatTxt(kind==='dominant'?(multi?'GANG TACKLE':'DOMINANT TACKLE'):'QUICK PLAY-THE-BALL',c);
-  if(kind==='dominant'){ SFX.bighit(); crowdReact('hit',1-a); bigHit(x,y); } else dust(x,y,5,2);
+  if(kind==='dominant'){ SFX.bighit(); crowdReact('hit',1-a); dust(x,y,8,2.6); hitStop(.05); } else dust(x,y,5,2);
   G.ball.st='ptb'; G.ball.h=c;
   const tackler=k.tk[0]; after(.15,()=>stoppage(()=>beginPTB(x,y,c,{kind,tackler})));
 }
@@ -2319,7 +2319,7 @@ function userRun(p,dt){
 }
 function isBumper(c){ return ['PR','LK','HK'].includes(c.pos)||(c.pos==='CE'&&c.r.str>c.r.spd); }
 function knock(q,c,v){ const dx=q.x-c.x, dy=q.y-c.y, L=hyp(dx,dy)||1; q.vx=dx/L*v; q.vy=dy/L*v; q.down=.95; }
-function impact(x,y){ G.fx.push({x,y,t:.32}); dust(x,y,5,2.2); shake(.1,1); }
+function impact(x,y){ G.fx.push({x,y,t:.32}); dust(x,y,5,2.2); }
 // looks only: a short pose a player holds (dive, wrap, stumble, fall, try dive, kick), dust puffs, screen shake and a tiny freeze on big hits
 function pose(p,k,T,face){ if(p) p.pose={k,t:T,T,face:face<0?-1:1}; }
 function faceTo(a,b){ return (b.x-a.x)>=0?1:-1; }
@@ -2616,7 +2616,7 @@ function drawPlayer(p,X,Y,s=1,ghost=false){
   if(mv&&mv.k==='step'&&!ghost){ const a=ctx.globalAlpha; ctx.globalAlpha=a*.3; drawPlayer(p,X-mv.dir*4,Y,1,true); ctx.globalAlpha=a*.15; drawPlayer(p,X-mv.dir*7,Y,1,true); ctx.globalAlpha=a; }
   const spd=hyp(p.vx,p.vy), run=spd>.6, f4=run?Math.floor(p.anim*2)%4:-1;
   let ux=0, uy=0, la=f4===0?1:0, lb=f4===2?1:0, lx=SL, rx=SL+B.sw-B.lw, armA=0, armB=0, armMode=null, hd=0;
-  if(run){ if(f4===0||f4===2) uy=1; armA=f4===2?-1:0; armB=f4===0?-1:0; if(spd>maxSp(p)*.82&&Math.abs(p.vx)>Math.abs(p.vy)*.6) ux=p.vx>0?1:-1; }
+  if(run){ armA=f4===2?-1:0; armB=f4===0?-1:0; if(spd>maxSp(p)*.82&&Math.abs(p.vx)>Math.abs(p.vy)*.6) ux=p.vx>0?1:-1; }
   // poses held for a moment
   const P=G.ptb;
   if(po&&po.k==='wrap'){ ux=po.face; uy=1; armMode='wrap'; }
