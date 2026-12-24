@@ -119,7 +119,8 @@ table td.pcell,table th.pcell{min-width:160px;text-align:left!important} td.pcel
 #pMenu .panel{max-width:460px}
 #pMenu .opts{max-height:58vh;overflow:auto}
 #pMenu .opt.on{box-shadow:0 0 0 2px var(--amber)}
-#ctip{position:absolute;left:50%;top:calc(44px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(6,12,9,.72);border:2px solid #000;padding:5px 12px;font-size:13px;max-width:72%;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s;color:var(--chalk)}
+  .stickyRow{position:sticky;bottom:-1px;z-index:2;background:linear-gradient(rgba(16,28,22,0),#14211a 35%);padding-top:14px;margin-top:6px}
+#ctip{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(6,12,9,.72);border:2px solid #000;padding:5px 12px;font-size:13px;max-width:72%;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s;color:var(--chalk)}
 #ctip.show{opacity:1}
 #ctip b{font-family:var(--display);font-size:10px;color:var(--amber);letter-spacing:.05em;margin-right:6px}
 #hint{position:absolute;left:50%;bottom:calc(60px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(6,12,9,.88);border:2px solid #000;padding:7px 12px;font-size:14px;max-width:80%;text-align:center;pointer-events:none}
@@ -403,7 +404,7 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
       <p class="lbl" id="qsHint"></p>
       <div class="msg bad" id="qsMsg" hidden></div>
       <div class="tblwrap"><table class="sheet qsT" id="qsTeam"></table></div>
-      <div class="row">
+      <div class="row stickyRow">
         <button class="pxbtn ghost sm" id="qsBack" type="button">BACK</button>
         <span class="grow"></span>
         <button class="pxbtn big" id="startBtn" type="button">KICK OFF</button>
@@ -414,14 +415,14 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
   <div class="overlay" id="howModal" hidden>
     <div class="panel">
       <h2>HOW TO PLAY</h2>
-      <p>Hold your phone sideways. You attack up the field, and the whole width of the pitch fits on screen.</p>
+      <p>The game always plays sideways, so turn your phone. You attack up the field, and the whole width of the pitch fits on screen.</p>
       <div class="how">
         <div><b>LEFT THUMB · RUN</b><p>Your ball carrier runs forward on his own. Touch anywhere on the left and drag to steer him into a gap. Push up to sprint, which burns stamina.</p></div>
         <div><b>RIGHT THUMB · PASS</b><p>Swipe left or right. Short swipe hits the nearest runner. Long swipe throws a cut-out over one or two players.</p></div>
         <div><b>PASSING SKILL</b><p>Good passers (high HAN) throw flat, fast balls that beat a rushing line and are hard to intercept. Poor passers loop it, giving defenders time to read it.</p></div>
         <div><b>SHAPE</b><p>Tap SHAPE at the ruck. Your halfback is first receiver. Swipe sideways to hit the front-door forward, or sideways and down to go out the back. With room on the open side you get a second shape further out, and your back-door player can do it again.</p></div>
         <div><b>TRICKS</b><p>Swipe against the way you're running for an inside ball. Swipe one way then back for a dummy. Swipe while being tackled to offload.</p></div>
-        <div><b>TAP · BEAT YOUR MAN</b><p>Tap the right side to side step, or to goose step when a defender comes across at you. Hold a direction on the left thumb to choose your step. Tap just as you're hit to break the tackle. Backs fend, forwards bump off.</p></div>
+        <div><b>TAP · BEAT YOUR MAN</b><p>Tap the right side to side step, or to goose step when a defender comes across at you. Hold a direction on the left thumb to choose your step. Tap just as you're hit to break the tackle. Strong players bump defenders off (the stronger he is than the tackler, the better it works); others fend.</p></div>
         <div><b>KICK · SWIPE UP</b><p>Swipe forward to kick. Direction aims, length sets distance. A short swipe grubbers it along the ground. A longer swipe punts it, or bombs it inside their 35. Aim a punt through the posts for a field goal. The yellow marker shows the kick and where it lands. On a bomb, tap when TAP NOW! shows to send your chaser up for the ball. Good kickers land it close to the marker; poor kickers can shank it.</p></div>
         <div><b>DEFENCE</b><p>Pick a line speed the first time they get the ball each half and watch it play out. Change it any time from the bar at the bottom; it kicks in at the next play-the-ball. Use &#9654;&#9654; to speed up. KILL hits hardest, but high tackles give away penalties and can get your players sin-binned or sent off.</p></div>
         <div><b>DIFFICULTY</b><p>AMATEUR, PRO or ELITE change how fast and sharp the other team is. ADAPTIVE (where you start) gets harder as you win and easier as you lose, and keeps climbing past Elite to LEGEND if you keep winning big. Change it on the home screen or in the pause menu.</p></div>
@@ -475,7 +476,7 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
       <p id="brNote" style="text-align:center;color:var(--muted)"></p>
       <table class="stats" id="brStats"></table>
       <div id="brPlayers"></div>
-      <div class="row"><span class="grow"></span><button class="pxbtn ghost" id="brMenu" type="button">MENU</button><button class="pxbtn" id="brGo" type="button">SECOND HALF</button></div>
+      <div class="row stickyRow"><span class="grow"></span><button class="pxbtn ghost" id="brMenu" type="button">MENU</button><button class="pxbtn" id="brGo" type="button">SECOND HALF</button></div>
     </div>
   </div>
 
@@ -1171,7 +1172,7 @@ function crowdSetup(sA,sB,opts){
     let pos=()=>.5; try{ const L=ladder(), n=L.length-1; pos=i=>{ const k=L.findIndex(r=>r.i===i); return k<0?.5:1-k/n; }; }catch(e){}
     const hs=home?sB:sA, as=home?sA:sB, hp=.55*pull(hs)+.45*pos(ctx.h), ap=.55*pull(as)+.45*pos(ctx.a);
     size=clamp(.1+.55*hp+.25*ap,.06,.88); away=clamp(.05+.3*ap,.04,.38);
-    if(ctx.isFinal){ const gf=c.finals&&c.finals.week>=3; size=gf?1:clamp(size+.25,0,.95); away=Math.max(away,gf?.45:.3); } }
+    if(ctx.isFinal){ const gf=c.finals&&c.finals.week>=2; size=gf?1:clamp(size+.25,0,.95); away=Math.max(away,gf?.45:.3); } }
   else if(ctx){ size=ctx.type==='origin'?.95:ctx.type==='abs'?.8:.75; away=ctx.type==='origin'?.45:.3; }
   else { size=clamp(.12+.45*pull(sA)+.35*pull(sB),.08,.95); away=clamp(.08+.25*pull(sB),.05,.35); }
   Object.assign(CROWD,{size,away,home,lvl:0,chantT:4,att:Math.round((3000+size*79000)*(.95+rnd()*.1)/10)*10});
@@ -1464,10 +1465,10 @@ const CTIPS=[
   ['bomb35','IN THEIR 35','A long swipe up is a bomb. Tap as it drops to send your chaser up.'],
   ['fg','FIELD GOAL','Close to the posts? Aim a kick straight through them for one point.']];
 let ctipT=0, ctipGap=0; const ctipSeen=store.get('ctips',{});
-function showCtip(k){ const t=CTIPS.find(x=>x[0]===k); if(!t||(ctipSeen[k]||0)>=2||ctipGap>0) return;
+function showCtip(k){ const t=CTIPS.find(x=>x[0]===k); if(!t||(ctipSeen[k]||0)>=2||ctipGap>0||G.phase==='modal') return;
   ctipSeen[k]=(ctipSeen[k]||0)+1; store.set('ctips',ctipSeen); const el=$('ctip'); el.innerHTML='<b>'+t[1]+'</b>'+t[2]; el.classList.add('show'); ctipT=4.2; ctipGap=9; }
 function ctipTick(dt){
-  if(ctipT>0){ ctipT-=dt; if(ctipT<=0) $('ctip').classList.remove('show'); }
+  if(ctipT>0){ ctipT-=dt; if(ctipT<=0||G.phase==='modal'){ ctipT=0; $('ctip').classList.remove('show'); } }
   if(ctipGap>0) ctipGap-=dt;
   if(TUT.on||G.paused||!G.t||!G.t[0]||G.poss!==0) return;
   const c=userCar(), d=dirOf(0);
@@ -3638,7 +3639,7 @@ function awardMedal(){
 }
 function ordinal(n){ const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
 function finalsTies(){ const F=C().finals, al=[...F.alive].sort((a,b)=>F.seeds.indexOf(a)-F.seeds.indexOf(b)); const t=[]; for(let i=0;i<al.length/2;i++) t.push([al[i],al[al.length-1-i]]); return t; }
-const FIN_NAMES=['QUALIFYING FINALS','SEMI-FINALS','PRELIMINARY FINALS','GRAND FINAL'];
+const FIN_NAMES=['QUALIFYING FINALS','SEMI-FINALS','GRAND FINAL','GRAND FINAL'];
 function userTie(){ const c=C(); if(c.phase!=='finals'||!c.finals.ties) return null; return c.finals.ties.find(t=>t.includes(c.club))||null; }
 // reputation moves after every game you coach: win +2, draw +0.5, loss -1, a bit more for beating a better side or a big margin
 function repGame(us,them,opp,final){ const c=C(); let d=us>them?2:us===them?.5:-1;
@@ -3746,7 +3747,7 @@ function openCareer(){ store.set('freshNote',0); POOL_Q=false; $('home').hidden=
 function renderNewCareer(){
   $('chNew').hidden=true; $('chClub').textContent='NEW CAREER'; $('chSub').textContent='PICK THE CLUB YOU WANT TO COACH'; $('chCredits').textContent='–'; $('chTabs').innerHTML='';
   const k=$('chKit').getContext('2d'); k.clearRect(0,0,33,51);
-  const b=$('chBody'); b.innerHTML='<p>You start with 6 coaching credits. Win games and unlock achievements (bronze, silver and gold, in the ACHIEVEMENTS tab) to earn more, then spend them on training players (each one once every 2 weeks), facilities and coaching staff. Players grow from good form, but only up to their potential. Every club plays 16 games plus a bye, then the top 8 play finals.</p><div class="grid" id="ncGrid"></div><div class="row"><span class="grow"></span><button class="pxbtn big" id="ncGo" type="button">START CAREER</button></div>';
+  const b=$('chBody'); b.innerHTML='<p>You start with 6 coaching credits. Win games and unlock achievements (bronze, silver and gold, in the ACHIEVEMENTS tab) to earn more, then spend them on training players (each one once every 2 weeks), facilities and coaching staff. Players grow from good form, but only up to their potential. Every club plays 17 games, then the top 8 play finals.</p><div class="grid" id="ncGrid"></div><div class="row"><span class="grow"></span><button class="pxbtn big" id="ncGo" type="button">START CAREER</button></div>';
   let sel=youI;
   const draw=()=>{ const g=$('ncGrid'); g.innerHTML=''; clubs().forEach((c,i)=>{ const bt=document.createElement('button'); bt.type='button'; bt.className='club'+(i===sel?' you':''); bt.style.setProperty('--c1',c.c1); bt.style.setProperty('--c2',c.c2);
       bt.innerHTML='<span class="kit"></span><div><span class="nm"></span><small></small></div>'; bt.querySelector('.nm').textContent=c.name; bt.querySelector('small').textContent=starStr(teamStars(c))+' '+Math.round(teamOvr(c));
