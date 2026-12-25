@@ -1026,6 +1026,216 @@ function realTarget(cl,pos){ const fake=cl.players.filter(q=>!q.real&&!q.legend&
 // real players agree to fit under the cap: if a club is over, their wages come down (to no less than 40% of the asking price)
 function fitCap(cl,cap){ const pay=payroll(cl); if(pay<=cap*.98) return; const reals=cl.players.filter(p=>p.real&&!p.junior); const rs=reals.reduce((s,p)=>s+p.con.sal,0); if(!rs) return;
   const f=Math.max(.4,(rs-(pay-cap*.98))/rs); for(const p of reals) p.con.sal=Math.max(40,Math.round(p.con.sal*f/5)*5); }
+// the rest of each club's 2027 top 30 (Zero Tackle, 4 Dec 2026) who didn't make the game's 16-man squads: free agents in a career
+const REALFA27=`
+Ben Talty|BRI|LK|AUS||28|67
+Hayze Perham|BRI|CE|AUS||21|67
+Cory Paix|BRI|HK|AUS||26|72
+Phillip Coates|BRI|WG|AUS||25|68
+Blake Mozer|BRI|HK|AUS||21|67
+Va'a Semu|BRI|WG|AUS||21|65
+Preston Riki|BRI|LK|AUS||21|64
+Tom Duffy|BRI|HB|AUS||25|70
+Antonio Verhoeven|BRI|FB|AUS||23|58
+Cameron Bukowski|BRI|HK|AUS||20|62
+Wilson De Courcey|BRI|PR|AUS||20|58
+Myles Martin|CAN|LK|AUS||25|72
+Coby Black|CAN|CE|AUS||29|70
+Daine Laurie|CAN|FB|AUS||23|68
+Sione Finau|CAN|CE|AUS||24|67
+Sebastian Kris|CAN|PR|AUS||24|68
+Jaiyden Hunt|CAN|WG|AUS||25|63
+Lipoi Hopoi|CAN|LK|AUS||25|65
+Jed Stuart|CAN|HB|AUS||26|63
+Mark Tuialii|CAN|FB|AUS||23|62
+Josiah Pahulu|CAN|HK|AUS||22|62
+Chevy Stewart|CAN|FB|AUS||19|58
+Alekolasimi Jones|CBY|PR|AUS||26|67
+Jeral Skelton|CBY|WG|AUS||25|73
+Mitchell Woods|CBY|WG|AUS||22|71
+Jack Underhill|CBY|CE|AUS||25|64
+Finau Latu|CBY|PR|AUS||20|65
+Sosaia Alatini|CBY|WG|AUS||21|68
+Jaxson Allen|CBY|LK|AUS||20|64
+Gordon Chan Kum Tong|CBY|HB|AUS||25|62
+Logan Spinks|CBY|FB|AUS||21|58
+Connor Votano|CBY|HK|AUS||19|60
+Jesse McLean|CBY|PR|AUS||18|57
+Thomas Hazelton|CRO|PR|AUS||30|69
+Riley Jones|CRO|CE|AUS||29|72
+Liam Ison|CRO|FB|AUS||22|72
+Felix Fa'atili|CRO|CE|AUS||19|66
+Leo Jaques|CRO|PR|AUS||20|66
+Thomas Dellow|CRO|WG|AUS||21|66
+Riley Pollard|CRO|LK|AUS||26|64
+Harrison Hassett|CRO|HB|AUS||21|62
+Blake Hosking|CRO|FB|AUS||18|57
+Brad Fearnley|CRO|HK|AUS||23|62
+Tuku Hau Tapuha|CRO|PR|AUS||22|62
+Adam Christensen|GLD|PR|AUS||29|69
+Luke Hanson|GLD|CE|AUS||28|70
+Jensen Taumoepeau|GLD|WG|AUS||24|70
+Jaylan De Groot|GLD|CE|AUS||25|68
+Tony Francis|GLD|PR|AUS||21|65
+Brock Gray|GLD|WG|AUS||23|65
+Sunny Kama|GLD|LK|AUS||19|63
+Lachlan Ilias|GLD|HB|AUS||26|71
+Josh Patston|GLD|FB|AUS||19|59
+Tyler Pereira|GLD|HK|AUS||23|62
+Siale Faeamani|GLD|PR|AUS||18|60
+Dean Ieremia|GLD|FE|AUS||20|58
+Kayliss Fatialofa|MAN|PR|AUS||27|70
+Simione Laiafi|MAN|CE|AUS||31|68
+Starford To'a|MAN|WG|AUS||26|72
+Hugo Hart|MAN|CE|AUS||21|67
+Onitoni Large|MAN|PR|AUS||25|64
+Davvy Moale|MAN|WG|AUS||24|64
+Navren Willett|MAN|LK|AUS||25|63
+Jackson Shereb|MAN|HB|AUS||19|68
+Josh Feledy|MAN|FB|AUS||21|60
+Ashton Large|MAN|HK|AUS||23|59
+Toni Mataele|MAN|PR|AUS||19|61
+Corey Waddell|MAN|FE|AUS||21|59
+Ativalu Lisati|MEL|LK|AUS||25|71
+Trent Toelau|MEL|HK|AUS||25|68
+Moses Leo|MEL|WG|AUS||25|72
+Gabriel Satrick|MEL|CE|AUS||25|63
+Hayden Watson|MEL|PR|AUS||23|64
+Jai Bowden|MEL|WG|AUS||23|68
+Manaia Waitere|MEL|LK|AUS||20|63
+Stanley Huen|MEL|HB|AUS||22|62
+Jack Hetherington|MEL|FB|AUS||21|61
+Hugo Peel|MEL|HK|AUS||18|58
+Adam Pompey|MEL|PR|AUS||18|64
+Alec MacDonald|MEL|FE|AUS||18|59
+Francis Manuleleua|NEW|PR|AUS||31|70
+Thomas Cant|NEW|LK|AUS||24|71
+Fletcher Hunt|NEW|WG|AUS||30|69
+Lachlan Crouch|NEW|CE|AUS||23|68
+Matthew Hunter|NEW|PR|AUS||25|66
+Asu Kepaoa|NEW|CE|AUS||29|70
+Elijah Salesa-Leaumoana|NEW|LK|AUS||25|66
+Wil Sullivan|NEW|HB|AUS||20|64
+Peter Hola|NEW|FB|AUS||21|60
+Pasami Saulo|NEW|HK|AUS||23|62
+Matt Arthur|NEW|PR|AUS||19|60
+Tanner Stowers-Smith|AKL|LK|NZL||30|67
+Te Maire Martin|AKL|FE|NZL||31|73
+Charnze Nicoll-Klokstad|AKL|FB|NZL||31|75
+Eddie Ieremia-Toeava|AKL|CE|NZL||21|65
+Haizyn Mellars|AKL|PR|NZL||19|67
+Dallin Watene-Zelezniak|AKL|WG|NZL||31|74
+Jye Linnane|AKL|LK|NZL||26|66
+Rocco Berry|AKL|CE|NZL||25|71
+Jason Salalilo|AKL|FB|NZL||19|60
+Grant Anderson|AKL|HK|NZL||18|61
+Riley Price|AKL|PR|NZL||21|60
+Thomas Fletcher|AKL|FE|NZL||23|60
+Kaiden Lahrs|TSV|PR|AUS||22|68
+Joe Chan|TSV|CE|AUS||24|69
+Zac Laybutt|TSV|WG|AUS||23|67
+Robert Derby|TSV|CE|AUS||21|65
+James Walsh|TSV|PR|AUS||21|68
+Ethan King|TSV|WG|AUS||20|65
+Mason Kira|TSV|LK|AUS||22|65
+Ronald Philitoga|TSV|HB|AUS||19|68
+Liam Sutton|TSV|FB|AUS||19|64
+Spencer Leniu|PAR|PR|AUS||26|77
+Araz Nanva|PAR|PR|AUS||24|70
+Ronald Volkman|PAR|HB|AUS||22|72
+William Latu|PAR|CE|AUS||23|63
+Jezaiah Funa-Iuta|PAR|PR|AUS||20|66
+Ryley Smith|PAR|CE|AUS||22|63
+Matt Doorey|PAR|LK|AUS||26|66
+Christopher Petrus|PAR|HB|AUS||19|68
+Ryda Talagi|PAR|FB|AUS||21|59
+Charlie Guymer|PAR|HK|AUS||21|61
+Harrison Edwards|PAR|PR|AUS||23|57
+Teancum Brown|PAR|FE|AUS||21|60
+Joash Papalii|PAR|PR|AUS||22|59
+Billy Phillips|PEN|PR|AUS||24|71
+Izack Tago|PEN|CE|AUS||24|72
+Jaxen Edgar|PEN|WG|AUS||21|69
+Sione Fonua|PEN|CE|AUS||21|65
+Billy Scott|PEN|PR|AUS||23|68
+Zakauri Clarke|PEN|WG|AUS||25|64
+Liam Le Blanc|PEN|LK|AUS||26|67
+Tom Ale|PEN|HB|AUS||21|64
+Kalani Leuluai-Going|PEN|FB|AUS||19|59
+Jett Cleary|PEN|HB|AUS||18|57
+Patrick Moimoi|PEN|PR|AUS||19|57
+Iszac Fa'asuamaleaui|PER|PR|AUS||31|72
+Tyson Smoothy|PER|HK|AUS||29|71
+Chris Vea'ila|PER|WG|AUS||22|72
+Luke Laulilii|PER|CE|AUS||21|66
+Blake Wilson|PER|PR|AUS||26|64
+Kit Laulilii|PER|WG|AUS||26|63
+Jope Rauqe|PER|LK|AUS||22|64
+Mason Barber|PER|HB|AUS||21|64
+Niwhai Puru|PER|FB|AUS||23|61
+Mavrik Geyer|PER|HK|AUS||20|64
+Luke Smith|PER|PR|AUS||18|57
+Jonathan Sua|PER|FE|AUS||20|62
+Euan Aitken|RFN|CE|AUS||32|73
+Latrell Siegwalt|RFN|LK|AUS||21|70
+Jayden Sullivan|RFN|HB|AUS||25|72
+Edward Kosi|RFN|WG|AUS||22|65
+Bronson Garlick|RFN|HK|AUS||26|66
+Matthew Humphries|RFN|WG|AUS||25|67
+Elijah Keung|RFN|LK|AUS||26|64
+Tyrone Munro|RFN|HB|AUS||23|65
+Talanoa Penitani|RFN|FB|AUS||20|62
+Jonah Glover|RFN|HK|AUS||23|58
+Isaiah Tass|RFN|CE|AUS||18|58
+Jamie Humphreys|RFN|HB|AUS||18|58
+Taane Milne|RFN|CE|AUS||30|69
+Loko Pasifiki Tonga|WOL|PR|AUS||31|67
+Hayden Buchanan|WOL|CE|AUS||24|71
+Clint Gutherson|WOL|FB|AUS||32|77
+Cyrus Stanley-Traill|WOL|CE|AUS||19|67
+Lyhkan King-Togia|WOL|PR|AUS||21|62
+David Fale|WOL|WG|AUS||23|64
+Kyle Flanagan|WOL|HB|AUS||28|74
+Kade Reed|WOL|HB|AUS||25|64
+Nick Tsougranis|WOL|FB|AUS||20|58
+Setu Tu|WOL|HK|AUS||20|63
+Connor Muhleisen|WOL|PR|AUS||21|63
+Braden Uele|BON|PR|AUS||25|72
+Rex Bassingthwaighte|BON|CE|AUS||23|67
+Toby Rodwell|BON|WG|AUS||26|70
+Taylor Losalu|BON|CE|AUS||20|67
+De La Salle Va'a|BON|PR|AUS||19|64
+Tommy Talau|BON|WG|AUS||27|71
+Blake Steep|BON|LK|AUS||19|63
+Sam Verrills|BON|HK|AUS||26|74
+Felise Kaufusi|RED|LK|AUS||34|73
+Trai Fuller|RED|CE|AUS||23|68
+Brad Schneider|RED|HB|AUS||24|71
+Sebastian Su'a|RED|CE|AUS||20|65
+Elijah Rasmussen|RED|PR|AUS||20|65
+John Fineanganofo|RED|WG|AUS||19|64
+Lewis Symonds|RED|LK|AUS||19|65
+Kilarney Lavender|RED|HB|AUS||26|67
+Zac Garton|RED|FB|AUS||20|59
+LJ Nonu|RED|HK|AUS||20|64
+Kain Anderson|RED|PR|AUS||21|59
+Brian Pouniu|RED|PR|AUS||21|60
+Jayden Brailey|BAL|HK|AUS||30|74
+Jock Madden|BAL|HB|AUS||27|70
+Heamasi Makasini|BAL|WG|AUS||22|72
+Alex Seyfarth|BAL|CE|AUS||26|62
+Javon Andrews|BAL|PR|AUS||26|67
+Patrick Herbert|BAL|WG|AUS||22|67
+Royce Hunt|BAL|PR|AUS||25|66
+Solomone Saukuru|BAL|HB|AUS||25|65
+Ethan Roberts|BAL|FB|AUS||21|64
+Jared Haywood|BAL|HK|AUS||20|62
+Junior Tupou|BAL|PR|AUS||22|57
+`;
+function ensureFA(c){ if(!c||c.fa27) return; c.fa27=true; const have=new Set(); for(const cl of clubs()) for(const p of cl.players) have.add(p.id); for(const p of (c.market||[])) have.add(p.id); for(const p of (LEAGUE.overseas||[])) have.add(p.id);
+  c.market=c.market||[]; let n=0;
+  for(const row of REALFA27.trim().split('\n')){ const club=row.split('|')[1], {p}=realRec(row.trim()); if(have.has(p.id)) continue; p.lastClub=club; p.con={yrs:0,sal:askSalary(p)}; c.market.push(p); have.add(p.id); n++; }
+  if(n) newsAdd(n+' more NRL players (the rest of every club\'s top 30) are free agents in the Market.'); }
 function ensureReal(L){ if(L.real27) return false; const c=L.career, mine=c?c.club:-1, have=new Set(), toMine=[];
   for(const cl of L.clubs) for(const p of cl.players) have.add(p.id);
   L.overseas=[]; const out=[];
@@ -3772,7 +3982,7 @@ function newSeason(){
   if(isWCYear(c.year)) setTimeout(()=>{ newsAdd('It\'s a World Cup year. The top eight nations meet after the finals.'); saveLeague(); },0); c.cap=Math.round(c.cap*1.03/50)*50; c.phase='season'; c.results=[]; c.finals=null; c.off=null; c.fixtures=roundRobin(clubs().length); c.last=null;
   for(const cl of clubs()){ for(const p of cl.players){ p.st=blankSt(); p.inj=0; } cl.lineup=null; cl.ts=blankTS(); }
   c.origin={games:[]}; c.tests=null; c.offers=[]; c.pending=[];
-  c.market=[...mkt()].sort((a,b)=>ovr(b)-ovr(a)).slice(0,24); for(let i=0;i<6;i++) c.market.push(genFA());
+  c.market=[...mkt()].sort((a,b)=>ovr(b)-ovr(a)).slice(0,40); for(let i=0;i<6;i++) c.market.push(genFA());
   newsAdd('Season '+c.season+' ('+c.year+') begins.');
 }
 
@@ -4105,7 +4315,7 @@ function hubStats(B){
 function marketTable(B){
   const c=C(), mine=myClub(), open=marketOpen(), R=clubRanks();
   const tb=document.createElement('table'); tb.className='lad'; tb.innerHTML='<tr><th class="l">PLAYER</th><th>POS</th><th>AGE</th><th>OVR</th><th>ASKS</th></tr>';
-  const list=[...mkt()].sort((a,b)=>ovr(b)-ovr(a)).slice(0,30);
+  const list=[...mkt()].sort((a,b)=>ovr(b)-ovr(a)).slice(0,60);
   if(!list.length) tb.appendChild(el('<tr><td colspan="6">Nobody is on the market right now.</td></tr>'));
   for(const p of list){ const tr=document.createElement('tr');
     tr.innerHTML=`<td class="l"></td><td>${posLab(p)}</td><td>${p.age}</td><td class="stars">${rateHtml(p)}</td><td>${money(askSalary(p))}</td>`; nameCell(tr.children[0],p);
@@ -4211,7 +4421,7 @@ const ORIGIN_ROUNDS=[5,9,13], TEST_TIES=[['AUS','NZL'],['TGA','SAM'],['ENG','FIJ
 // Nations on the same rung play at a similar strength
 const NATION_TIER={COK:1,FIJ:2,PNG:2,SAM:3,TGA:3,ENG:3,NZL:4,AUS:4}, TIER_REP=[0,35,50,65,80], TIER_STR=[0,64,72,78,86];
 const NATION_REP=Object.fromEntries(Object.entries(NATION_TIER).map(([k,t])=>[k,TIER_REP[t]])), ORIGIN_REP=20;
-function ensureCareer(){ const c=C();
+function ensureCareer(){ const c=C(); ensureFA(c);
   if(c.staff&&c.staff.kick!=null){ let r=0; for(let l=1;l<c.staff.kick;l++) r+=6*l; delete c.staff.kick; c.staff.dev=c.staff.dev||1; c.credits+=r; newsAdd('The kicking coach has been folded into the attack coach'+(r?' ('+r+' credits refunded)':'')+'. New: a Player Development Coach in the Club tab raises your players\' potential. Every coach now goes to level 4.'); } c.market=c.market||[]; if(c.off&&c.off.fa){ c.market.push(...c.off.fa); delete c.off.fa; } if(!c.market.length&&c.phase==='season') for(let i=0;i<10;i++) c.market.push(genFA()); if(!c.statsV){ for(const cl of clubs()){ for(const p of cl.players){ if(!p.st||p.st.gp==null) p.st=blankSt(); } cl.ts=cl.ts||blankTS(); } c.medals=c.medals||[]; c.statsV=1; } c.roles=c.roles||{origin:null,nation:null}; if(c.roles.nation&&!c.natBest) c.natBest=NATION_TIER[c.roles.nation]; c.origin=c.origin||{games:[]}; c.offers=c.offers||[]; c.repSel=c.repSel||{}; if(c.tests===undefined) c.tests=null;
   if(!c.persV){ for(const cl of clubs()) for(const p of cl.players){ giveTraits(p); if(p.yrsAt==null) p.yrsAt=1+Math.floor(rnd()*4); } for(const p of c.market) giveTraits(p); if(c.off&&c.off.draft) for(const p of c.off.draft.pool) giveTraits(p);
     c.staff.rec=c.staff.rec||1; c.pending=[]; c.dead=[]; c.persV=1; newsAdd('New: players now have personalities. They can turn you down, rival clubs bid against you, and players in the last year of a deal can be approached for next season.'); saveLeague(); } }
