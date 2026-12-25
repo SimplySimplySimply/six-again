@@ -127,6 +127,19 @@ table td.pcell,table th.pcell{min-width:160px;text-align:left!important} td.pcel
 .sw{width:26px;height:26px;border:2px solid #000;padding:0;cursor:pointer}
 .sw.on{box-shadow:0 0 0 2px var(--amber)}
   .stickyRow{position:sticky;bottom:-1px;z-index:2;background:linear-gradient(rgba(16,28,22,0),#14211a 35%);padding-top:14px;margin-top:6px}
+  .bracket{margin-bottom:10px}
+  .brk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:center}
+  .brkCol{display:flex;flex-direction:column;gap:8px;justify-content:space-around;height:100%}
+  .brkT{margin:0;font-size:10px;letter-spacing:.12em;color:var(--muted);text-align:center}
+  .brkM{background:#0e1914;border:2px solid #000;padding:4px 6px}
+  .brkM.mine{box-shadow:0 0 0 2px var(--amber)}
+  .brkN{display:block;font-size:9px;letter-spacing:.1em;color:var(--muted);margin-bottom:2px}
+  .brkTbd{display:block;font-size:11px;color:var(--muted);font-style:italic}
+  .brkR{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+  .brkR b{flex:1;font-weight:700}
+  .brkR.win{color:var(--chalk)} .brkR.me b{color:var(--amber)}
+  .brkR .sd{font-size:10px;width:12px;text-align:right;opacity:.7}
+  .brkS{font-variant-numeric:tabular-nums;min-width:16px;text-align:right}
 #ctip{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(6,12,9,.72);border:2px solid #000;padding:5px 12px;font-size:13px;max-width:72%;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s;color:var(--chalk)}
 #ctip.show{opacity:1}
 #ctip b{font-family:var(--display);font-size:10px;color:var(--amber);letter-spacing:.05em;margin-right:6px}
@@ -4128,7 +4141,26 @@ function ctxOpts(ctx){
 }
 function pruneMatchSave(){ const S=savedMatch(); if(S&&S.ctx&&ctxOpts(S.ctx)===null) clearMatchSave(); }
 function resumeButton(btn,match){ const S=savedMatch(); if(!S||!S.ctx||!match(S.ctx)) return; btn.textContent='RESUME · '+S.label; btn.onclick=()=>resumeMatch(S); }
+// the finals pyramid (NRL format): week 1, semis, prelims, grand final
+function finalsBracket(B){ const c=C(), F=c.finals; if(!F||!F.nrl||c.phase==='season') return;
+  const S=F.seeds, seedOf=ci=>S.indexOf(ci)+1, ab=ci=>clubs()[ci].abbr;
+  const played=w=>F.games.filter(g=>g.w===w);
+  const COLS=[['FINALS WEEK 1',[['QUALIFYING FINAL','1st v 4th'],['QUALIFYING FINAL','2nd v 3rd'],['ELIMINATION FINAL','5th v 8th'],['ELIMINATION FINAL','6th v 7th']],[0,2,1,3]],
+    ['SEMI-FINALS',[['SEMI-FINAL','Loser QF1 v winner EF1'],['SEMI-FINAL','Loser QF2 v winner EF2']],[0,1]],
+    ['PRELIMINARY FINALS',[['PRELIMINARY FINAL','Winner QF1 v winner SF2'],['PRELIMINARY FINAL','Winner QF2 v winner SF1']],[0,1]],
+    ['GRAND FINAL',[['GRAND FINAL','Winners of the prelims']],[0]]];
+  const box=el('<div class="card2 bracket"><p class="lbl">FINALS SERIES '+c.year+(F.champ!=null?' · '+esc(clubs()[F.champ].name.toUpperCase())+' ARE THE PREMIERS':'')+'</p><div class="brk"></div></div>'), grid=box.querySelector('.brk');
+  COLS.forEach(([title,slots,order],w)=>{ const col=document.createElement('div'); col.className='brkCol'; col.appendChild(el('<p class="brkT">'+title+'</p>'));
+    const gs=played(w), cur=F.week===w&&F.ties?F.ties:null;
+    order.forEach(k=>{ const [nm,desc]=slots[k], g=gs[k], t=g?[g.h,g.a]:(cur?cur[k]:null), m=document.createElement('div'); m.className='brkM'+(t&&t.includes(c.club)?' mine':'');
+      if(!t){ m.innerHTML='<span class="brkN">'+nm+'</span><span class="brkTbd">'+desc+'</span>'; }
+      else { const row=(ci,sc,won)=>`<div class="brkR${won?' win':''}${ci===c.club?' me':''}"><span class="sd">${seedOf(ci)}</span><b>${esc(ab(ci))}</b><span class="brkS">${sc==null?'':sc}</span></div>`;
+        const wn=g?(g.sh>g.sa?g.h:g.a):null; m.innerHTML='<span class="brkN">'+nm+(g?'':' · NEXT')+'</span>'+row(t[0],g?g.sh:null,wn===t[0])+row(t[1],g?g.sa:null,wn===t[1]); }
+      col.appendChild(m); });
+    grid.appendChild(col); });
+  B.appendChild(box); }
 function hubLadder(B){
+  finalsBracket(B);
   const c=C(), lad=ladder(); const tb=document.createElement('table'); tb.className='lad';
   tb.innerHTML='<tr><th>#</th><th class="l">CLUB</th><th>P</th><th>W</th><th>D</th><th>L</th><th>B</th><th>PF</th><th>PA</th><th>PD</th><th>PTS</th></tr>';
   lad.forEach((r,i)=>{ const cl=clubs()[r.i]; const tr=document.createElement('tr'); tr.className=(r.i===c.club?'me':'')+(i===7?' cut':''); tr.innerHTML=`<td>${i+1}</td><td class="l"><span class="sw2" style="background:${cl.c1}"></span></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.b}</td><td>${r.pf}</td><td>${r.pa}</td><td>${r.pd>0?'+':''}${r.pd}</td><td><b>${r.pts}</b></td>`; tr.children[1].appendChild(document.createTextNode(cl.name)); tb.appendChild(tr); });
