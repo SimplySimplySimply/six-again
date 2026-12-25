@@ -72,6 +72,7 @@ button{font:inherit;color:inherit}
 #chip em{color:var(--amber);font-style:normal}
 #carrier{position:absolute;left:calc(56px + env(safe-area-inset-left,0px));top:calc(6px + env(safe-area-inset-top,0px));font-family:var(--display);font-size:10px;background:rgba(6,12,9,.7);padding:3px 7px;display:flex;align-items:center;gap:8px}
 #carrier .bar{width:60px;height:6px;background:#2b3a32;display:inline-block}
+#carrier.opp{border-left:4px solid #c33;color:#ffd9d0}
 #carrier .bar i{display:block;height:100%;background:var(--good)}
 #shapeBtn{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));font-size:14px;padding:9px 12px;text-align:center}
 #shapeBtn small{display:block;font-size:8px;margin-top:4px;letter-spacing:.04em;opacity:.8}
@@ -3133,7 +3134,10 @@ function hud(){
   for(const ti of [0,1]){ const off=G.P[ti].filter(p=>p.off); if(off.length){ const bin=off.filter(p=>p.bin).map(p=>Math.max(0,Math.ceil((p.binT-G.clock)/60)));
     chip+=`<br>${G.t[ti].abbr} <em style="color:var(--alert)">${9-off.length} PLAYERS</em>${bin.length?' · BIN '+Math.min(...bin)+' MIN':''}`; } }
   if($('chip').innerHTML!==chip) $('chip').innerHTML=chip;
-  $('carrier').hidden=!uc; if(uc){ setT($('cName'),uc.pos+' '+uc.num+' '+uc.short.toUpperCase()+(uc.legend?' ★':'')); $('cStam').style.width=Math.round(uc.stam*100)+'%'; }
+  // whoever has the ball: yours, or theirs (with their team's tag) while they're carrying it
+  const oc=!uc&&G.ball.st==='held'&&G.ball.h&&G.ball.h.team===1&&G.phase!=='menu'?G.ball.h:null, cc=uc||oc, cb=$('carrier');
+  cb.hidden=!cc; cb.classList.toggle('opp',!!oc); if(oc) cb.style.borderLeftColor=G.t[1].c1;
+  if(cc){ setT($('cName'),(oc?G.t[1].abbr+' · ':'')+cc.pos+' '+cc.num+' '+cc.short.toUpperCase()+(cc.legend?' ★':'')); $('cStam').style.width=Math.round(cc.stam*100)+'%'; }
   const sb=$('shapeBtn'); const atRuck=G.poss===0&&(G.phase==='ptb'||(G.phase==='dead'&&G.ball.st==='ptb'));
   sb.hidden=!atRuck; sb.classList.toggle('on',!!G.shapeCall);
   const db=$('defBar'); db.hidden=!(watching&&(G.phase==='live'||G.phase==='ptb'||G.phase==='dead'||G.phase==='scrum'));
