@@ -1625,7 +1625,7 @@ function mkTeam(side){ const ids=[...(side.starters||[]),...(side.bench||[])].ma
   return {id:side.id,name:side.name,abbr:side.abbr,c1:side.c1,c2:side.c2,c3:side.c3,pat:side.pat,style:side.style,rating:side.rating,
     kickRec:has(side.kicker)?side.kicker:null, captRec:has(side.capt)?side.capt:autoCapt(side.starters)}; }
 function mkSquad(side,ti){
-  const mk=(rec,pos,num)=>({team:ti,pos,num,body:rec.build||rec.pos||pos,legend:!!rec.legend,name:rec.name,short:rec.name.split(' ').slice(-1)[0],r:{...rec.r},rec:rec.id,x:34,y:50,vx:0,vy:0,stam:1,down:0,anim:rnd()*4,skin:rec.skin,hair:rec.hair,
+  const mk=(rec,pos,num)=>({team:ti,pos,num,hcut:cutOf(rec),body:rec.build||rec.pos||pos,legend:!!rec.legend,name:rec.name,short:rec.name.split(' ').slice(-1)[0],r:{...rec.r},rec:rec.id,x:34,y:50,vx:0,vy:0,stam:1,down:0,anim:rnd()*4,skin:rec.skin,hair:rec.hair,
     lane:34,depth:3,hot:!!(rec.tr&&rec.tr.includes('hot')),mark:null,bite:0,biteX:0,step:0,stepDir:1,stepT:0,burst:0,hold:0,rejoin:0,tx:34,ty:50,decT:0,dhDone:false,passTried:false,gapX:34,gapT:0,gapScore:0,cd:0});
   const sq=ORDER.map(([pos,num],k)=>{ const rec=side.starters[k], p=mk(rec,pos,num); if(rec.pos&&!fitsAt(rec,pos)) for(const s in p.r) p.r[s]=+(p.r[s]*OOP_F).toFixed(3); return p; });
   if(side.boost) for(const p of sq) for(const k in side.boost) p.r[k]=clamp(p.r[k]+side.boost[k],.2,.99);
@@ -1874,10 +1874,10 @@ function interchange(t,skip){
   const f=isFwd(tired.pos); const opts=G.bench[t].filter(b=>isFwd(b.rec.pos)===f&&b.stam>(tired.hurt?.3:.75)&&!G.hurt.includes(b.rec.id)); if(!opts.length) return;
   const on=opts.sort((a,b)=>ovr(b.rec)-ovr(a.rec))[0]; const offRec=G.sides[t].starters.find(r=>r.id===tired.rec)||{id:tired.rec,name:tired.name,r:tired.r,pos:tired.pos,skin:tired.skin,hair:tired.hair};
   const offSt=tired.stam; const rec=on.rec;
-  { const side=tired.x<FW/2?-2.5:FW+2.5, ghost={team:t,pos:tired.pos,num:tired.num,body:tired.body,skin:tired.skin,hair:tired.hair,legend:tired.legend,rec:null,r:{...tired.r},stam:.5,x:tired.x,y:tired.y,vx:0,vy:0,anim:0,down:0,move:null,pose:null,sideX:side};
+  { const side=tired.x<FW/2?-2.5:FW+2.5, ghost={team:t,pos:tired.pos,num:tired.num,hcut:tired.hcut,body:tired.body,skin:tired.skin,hair:tired.hair,legend:tired.legend,rec:null,r:{...tired.r},stam:.5,x:tired.x,y:tired.y,vx:0,vy:0,anim:0,down:0,move:null,pose:null,sideX:side};
     (G.subOut=G.subOut||[]).push(ghost); ghost.sp=Math.max(7,Math.abs(side-ghost.x)/2.4); tired.x=side<0?.4:FW-.4; tired.vx=tired.vy=0; tired.subWait=Math.abs(side-ghost.x)/ghost.sp*.85+.2; }
   tired.name=rec.name; tired.short=rec.name.split(' ').slice(-1)[0]; tired.r={...rec.r}; if(rec.pos&&!fitsAt(rec,tired.pos)) for(const s in tired.r) tired.r[s]=+(tired.r[s]*OOP_F).toFixed(3); if(G.sides[t].boost) for(const k in G.sides[t].boost) tired.r[k]=clamp(tired.r[k]+G.sides[t].boost[k],.2,.99); if(G.sides[t].lvl) for(const k in tired.r) tired.r[k]=clamp(tired.r[k]+G.sides[t].lvl,.2,.99);
-  tired.rec=rec.id; tired.body=rec.build||rec.pos||tired.pos; tired.skin=rec.skin; tired.hair=rec.hair; tired.stam=1; tired.hurt=false; tired.legend=!!rec.legend;
+  tired.rec=rec.id; tired.hcut=cutOf(rec); tired.body=rec.build||rec.pos||tired.pos; tired.skin=rec.skin; tired.hair=rec.hair; tired.stam=1; tired.hurt=false; tired.legend=!!rec.legend;
   on.rec=offRec; on.stam=offSt; G.ic[t]++; floatTxt('INTERCHANGE',tired);
 }
 function beginPTB(x,y,tackled,o={}){
@@ -2933,7 +2933,7 @@ function drawPlayer(p,X,Y,s=1,ghost=false){
   else if(armMode==='knees'){ U(L-aw,torsoY+1,aw,armL,p.skin); U(Rt+1,torsoY+1,aw,armL,p.skin); }
   else { U(L-aw,torsoY+1,aw,armL+armA,p.skin); U(Rt+1,torsoY+1,aw,armL+armB,p.skin); }
   if(s===1&&!ghost&&G.t[p.team]&&G.t[p.team].captRec&&G.t[p.team].captRec===p.rec&&armMode!=='out') U(L-aw,torsoY+1,aw,1,'#ffd400');
-  const hx=-Math.floor(B.hw/2)+(mv&&mv.k==='hit'?(p.team===0?1:-1):0), hy=headY+hd+(mv&&mv.k==='hit'?1:0); U(hx,hy,B.hw,3,p.skin); U(hx,hy,B.hw,1,p.hair); if(B.hw>=3){ const ey='#1d140e'; U(hx,hy+1,1,1,ey); U(hx+B.hw-1,hy+1,1,1,ey); }
+  const hx=-Math.floor(B.hw/2)+(mv&&mv.k==='hit'?(p.team===0?1:-1):0), hy=headY+hd+(mv&&mv.k==='hit'?1:0); U(hx,hy,B.hw,3,p.skin); drawHair(U,hx,hy,B.hw,p.hcut||'short',p.hair); if(B.hw>=3){ const ey='#1d140e'; U(hx,hy+1,1,1,ey); U(hx+B.hw-1,hy+1,1,1,ey); }
 }
 function fireworkBurst(team){
   const T=G.t[team], lum=c=>{ const v=hexRGB(c); return v[0]*.3+v[1]*.59+v[2]*.11; }, cols=[T.c1,T.c2,'#ffffff','#ffd400',T.c2].map(c=>lum(c)<70?'#ffffff':c), x=IW*(.14+rnd()*.72), y=IH*(.1+rnd()*.32), n=26+Math.floor(rnd()*10), sp=26+rnd()*20;
@@ -4187,6 +4187,18 @@ function hubSquad(B){
   const w=el('<div class="tblwrap"></div>'); w.appendChild(tb); B.appendChild(w);
 }
 // ---------------------------------------------------------------- player look editor: name, skin, hair, build
+const HAIRCUTS=[['short','SHORT'],['buzz','BUZZ'],['mohawk','MOHAWK'],['afro','AFRO'],['long','LONG'],['bun','BUN'],['dreads','DREADS']];
+const HAIR_W=[['short',36],['buzz',16],['mohawk',8],['afro',11],['long',10],['bun',7],['dreads',12]];
+function cutOf(p){ if(p.hcut) return p.hcut; const k=String(p.id||p.rec||p.name||''); let h=7; for(let i=0;i<k.length;i++) h=(h*31+k.charCodeAt(i))>>>0; let r=h%100; for(const [c,w] of HAIR_W){ if(r<w) return c; r-=w; } return 'short'; }
+// hair on a head whose top-left is (hx,hy), hw wide, 3 tall
+function drawHair(U,hx,hy,hw,cut,col){ const cx=hx+Math.floor((hw-1)/2), cw=hw%2?1:2;
+  if(cut==='buzz') return;
+  if(cut==='mohawk'){ U(cx,hy-1,cw,2,col); return; }
+  if(cut==='afro'){ U(hx-1,hy-1,hw+2,2,col); U(hx-1,hy+1,1,1,col); U(hx+hw,hy+1,1,1,col); return; }
+  U(hx,hy,hw,1,col);
+  if(cut==='long'){ U(hx-1,hy,1,3,col); U(hx+hw,hy,1,3,col); }
+  else if(cut==='bun') U(cx,hy-1,cw,1,col);
+  else if(cut==='dreads'){ U(hx-1,hy,1,4,col); U(hx+hw,hy,1,4,col); U(hx,hy-1,hw,1,col); } }
 const LOOK_SKIN=['#f1c7a1','#e8b98e','#d9a066','#b97b4c','#a86b43','#8d5a36','#7a4a2b','#5a3520'];
 const LOOK_HAIR=['#111111','#1b1410','#2b1d12','#3a2614','#6b4a22','#9c4a1e','#d8b25a','#e8e0d0','#9a9a9a'];
 const LOOK_BUILD=[['HB','SMALL'],['WG','LEAN'],['FE','SLIM'],['FB','ATHLETIC'],['CE','BROAD'],['HK','STOCKY'],['LK','TALL'],['PR','BIG']];
@@ -4195,10 +4207,10 @@ function drawLook(c2d,lk,kit,ox,oy,sc){ const B=BUILD[lk.build]||BUILD.FE, R=(x,
   R(SL,legT,B.lw,B.lh+1,kit.c2); R(SL+B.sw-B.lw,legT,B.lw,B.lh+1,kit.c2); R(SL,legT,B.lw,1,lk.skin); R(SL+B.sw-B.lw,legT,B.lw,1,lk.skin);
   R(SL,shY,B.sw,2,kit.c3); R(L,tY,B.tw,B.th,kit.c1); if(kit.pat==='band') R(L,tY+2,B.tw,1,kit.c2); else if(kit.pat==='hoops'){ R(L,tY+1,B.tw,1,kit.c2); R(L,tY+3,B.tw,1,kit.c2); }
   R(L-aw,tY+1,aw,B.th,lk.skin); R(Rt+1,tY+1,aw,B.th,lk.skin);
-  const hx=-Math.floor(B.hw/2); R(hx,tY-3,B.hw,3,lk.skin); R(hx,tY-3,B.hw,1,lk.hair); R(hx,tY-2,1,1,'#1d140e'); R(hx+B.hw-1,tY-2,1,1,'#1d140e'); }
+  const hx=-Math.floor(B.hw/2); R(hx,tY-3,B.hw,3,lk.skin); drawHair(R,hx,tY-3,B.hw,lk.cut,lk.hair); R(hx,tY-2,1,1,'#1d140e'); R(hx+B.hw-1,tY-2,1,1,'#1d140e'); }
 function pmReset(){ document.querySelectorAll('#pMenu .pmExtra').forEach(x=>x.remove()); $('pmOpts').style.maxHeight=''; }
 function openLook(p,cl,redraw){ const m=$('pMenu'), box=$('pmOpts'), close=()=>{ m.hidden=true; pmReset(); }; pmReset(); box.style.maxHeight='none';
-  const lk={name:p.name,skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],build:p.build||p.pos}, kit=kitOf(cl,'home');
+  const lk={name:p.name,skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],build:p.build||p.pos,cut:cutOf(p)}, kit=kitOf(cl,'home');
   $('pmName').textContent=p.name; $('pmSub').textContent=POSNAME[p.pos]+' · '+ovr(p)+' overall · age '+p.age;
   box.innerHTML=''; const wrap=document.createElement('div'); wrap.className='lookEd'; box.appendChild(wrap);
   const cv=document.createElement('canvas'); cv.width=120; cv.height=120; cv.className='lookCv'; wrap.appendChild(cv);
@@ -4208,13 +4220,16 @@ function openLook(p,cl,redraw){ const m=$('pMenu'), box=$('pmOpts'), close=()=>{
   const lab=t=>{ const e=document.createElement('p'); e.className='lbl'; e.textContent=t; return e; };
   const sw=(list,key)=>{ const r=document.createElement('div'); r.className='swRow'; for(const col of list){ const b=document.createElement('button'); b.type='button'; b.className='sw'+(lk[key]===col?' on':''); b.style.background=col; b.setAttribute('aria-label',key+' colour');
       b.onclick=()=>{ lk[key]=col; r.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b)); draw(); }; r.appendChild(b); } return r; };
-  side.append(lab('NAME'),inp,lab('SKIN'),sw(LOOK_SKIN,'skin'),lab('HAIR'),sw(LOOK_HAIR,'hair'),lab('BUILD · LOOKS ONLY, NO EFFECT ON RATINGS'));
+  side.append(lab('NAME'),inp,lab('SKIN'),sw(LOOK_SKIN,'skin'),lab('HAIR'),sw(LOOK_HAIR,'hair'),lab('HAIRCUT'));
+  const cr=document.createElement('div'); cr.className='swRow';
+  for(const [k,t] of HAIRCUTS){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+(lk.cut===k?'':' ghost'); b.textContent=t; b.onclick=()=>{ lk.cut=k; cr.querySelectorAll('button').forEach(x=>x.className='pxbtn sm'+(x===b?'':' ghost')); draw(); }; cr.appendChild(b); }
+  side.append(cr,lab('BUILD · LOOKS ONLY, NO EFFECT ON RATINGS'));
   const br=document.createElement('div'); br.className='swRow';
   for(const [k,t] of LOOK_BUILD){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+(lk.build===k?'':' ghost'); b.textContent=t;
     b.onclick=()=>{ lk.build=k; br.querySelectorAll('button').forEach(x=>x.className='pxbtn sm'+(x===b?'':' ghost')); draw(); }; br.appendChild(b); }
   side.appendChild(br);
   const ok=document.createElement('button'); ok.type='button'; ok.className='pxbtn pmExtra'; ok.textContent='SAVE'; ok.style.marginLeft='8px';
-  ok.onclick=()=>{ const v=lk.name.trim().replace(/\s+/g,' ').slice(0,22); if(v) p.name=v; p.skin=lk.skin; p.hair=lk.hair; if(lk.build===p.pos) delete p.build; else p.build=lk.build; SFX.blip(); saveLeague(); close(); redraw(); };
+  ok.onclick=()=>{ const v=lk.name.trim().replace(/\s+/g,' ').slice(0,22); if(v) p.name=v; p.skin=lk.skin; p.hair=lk.hair; p.hcut=lk.cut; if(lk.build===p.pos) delete p.build; else p.build=lk.build; SFX.blip(); saveLeague(); close(); redraw(); };
   $('pmClose').after(ok);
   draw(); $('pmClose').onclick=close; m.onclick=e=>{ if(e.target===m) close(); }; m.hidden=false; }
 function roleChips(cl,p){ return (cl&&cl.kicker===p.id?'<span class="rchip" title="Goal kicker">K</span>':'')+(cl&&cl.capt===p.id?'<span class="rchip" title="Captain">C</span>':''); }
