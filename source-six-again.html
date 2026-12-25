@@ -351,6 +351,7 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
           <button class="pxbtn ghost" id="hBackup" type="button">BACKUP &amp; RESTORE</button>
           <button class="pxbtn ghost" id="hHow" type="button">HOW TO PLAY</button>
           <button class="pxbtn ghost" id="hSound" type="button">SOUND ON</button>
+          <button class="pxbtn ghost" id="hEdge" type="button" title="Leaves a gap at both side edges so your phone's front camera doesn't cover the game">CAMERA GAP: OFF</button>
         </div>
       </div>
       <div class="msg" id="fsNote" hidden></div>
@@ -480,6 +481,7 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
         <button class="pxbtn ghost" id="pDiff" type="button">DIFFICULTY: PRO</button>
         <button class="pxbtn ghost" id="pHow" type="button">HOW TO PLAY</button>
         <button class="pxbtn ghost" id="pSound" type="button">SOUND ON</button>
+        <button class="pxbtn ghost" id="pEdge" type="button">CAMERA GAP: OFF</button>
         <button class="pxbtn ghost" id="pRestart" type="button">RESTART MATCH</button>
         <button class="pxbtn ghost" id="pQuit" type="button">QUIT TO MENU</button>
       </div>
@@ -1079,12 +1081,17 @@ function mkStats(){return {tries:0,goals:0,fg:0,lb:0,errors:0,pens:0,missed:0,se
 // ---------------------------------------------------------------- canvas
 const stage=$('stage'), cv=$('pitch'), ctx=cv.getContext('2d');
 let IW=480, IH=216, kx=1, ky=1, cssW=1, cssH=1;
-let TURNED=false;
+let TURNED=false, STAGE_TOP=0;
+const EDGE_PX=[0,30,46], EDGE_LAB=['OFF','SMALL','BIG']; let edgeGap=0; try{ edgeGap=+(localStorage.getItem('sixagain.edgeGap')||0)||0; }catch(e){}
+function safeInsets(){ let d=document.getElementById('safeProbe'); if(!d){ d=document.createElement('div'); d.id='safeProbe'; d.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(d); }
+  const cs=getComputedStyle(d), n=k=>parseFloat(cs[k])||0; return {t:n('paddingTop'),r:n('paddingRight'),b:n('paddingBottom'),l:n('paddingLeft')}; }
 function fitStage(){
   const W=window.innerWidth, H=window.innerHeight; TURNED=H>W;
-  const st=stage.style;
-  if(TURNED){ st.position='fixed'; st.top='0'; st.left=W+'px'; st.width=H+'px'; st.height=W+'px'; st.transformOrigin='0 0'; st.transform='rotate(90deg)'; }
-  else { st.position=''; st.top=''; st.left=''; st.width=''; st.height=''; st.transformOrigin=''; st.transform=''; }
+  const st=stage.style, S=safeInsets(), g=EDGE_PX[edgeGap]||0;
+  // the game's left and right edges stay clear of the phone's camera/notch (worked out by the phone, plus an optional extra gap)
+  if(TURNED){ const Lg=Math.round(Math.max(S.t,g)), Rg=Math.round(Math.max(S.b,g)); STAGE_TOP=Lg; st.position='fixed'; st.top=Lg+'px'; st.left=W+'px'; st.width=(H-Lg-Rg)+'px'; st.height=W+'px'; st.transformOrigin='0 0'; st.transform='rotate(90deg)'; }
+  else { const Lg=Math.round(Math.max(S.l,g)), Rg=Math.round(Math.max(S.r,g)); STAGE_TOP=0; st.transformOrigin=''; st.transform='';
+    if(Lg||Rg){ st.position='fixed'; st.top='0'; st.left=Lg+'px'; st.width=(W-Lg-Rg)+'px'; st.height=H+'px'; } else { st.position=''; st.top=''; st.left=''; st.width=''; st.height=''; } }
   const w=stage.clientWidth, h=stage.clientHeight;
   stage.classList.toggle('n640',w<=640); stage.classList.toggle('n620',w<=620); stage.classList.toggle('short',h<=420);
 }
@@ -1433,6 +1440,7 @@ function aiPickLS(){ if(G.opts&&G.opts.tutorial) return 'passive'; const r=rnd()
 function accel(p,vx,vy,dt,a=13){ let dvx=vx-p.vx, dvy=vy-p.vy; const m=hyp(dvx,dvy), s=a*dt; if(m>s){dvx*=s/m;dvy*=s/m;} p.vx+=dvx; p.vy+=dvy; }
 function steer(p,tx,ty,s,dt,gain=3){ const dx=tx-p.x, dy=ty-p.y, d=hyp(dx,dy); let vx=0,vy=0; if(d>.08){ const sp=Math.min(s,d*gain); vx=dx/d*sp; vy=dy/d*sp; } accel(p,vx,vy,dt); }
 function integrate(p,dt,isCar){
+  if(p.subWait>0){ p.subWait-=dt; p.vx=p.vy=0; p.stam=Math.min(1,p.stam+dt*.03); return; } // waiting on the sideline to come on
   p.x+=p.vx*dt; p.y+=p.vy*dt; const s=hyp(p.vx,p.vy); p.anim+=s*dt*1.7;
   const base=4.4+3.6*p.r.spd; const fm=(p.team!==G.poss)?LS[G.lineSpeed[p.team]].fat:1;
   if(s>base*.72) p.stam=Math.max(0,p.stam-dt*.055*fm*(1.25-p.r.sta)*(s>base*(.7+.3*p.stam)*1.02?2:1)*(.6+.9*p.r.spd)*(isCar?1.25:1)); else p.stam=Math.min(1,p.stam+dt*.03);
@@ -1563,7 +1571,7 @@ function startTutorial(){
 }
 function setupMatch(sA,sB,len,opts={}){
   crowdSetup(sA,sB,opts); G.crowdShown=false;
-  G.sides=[sA,sB]; G.opts=opts; G.len=len; G.golden=false; G.goldenEnd=0; G.lsHalf=0; G.tryRecs=[[],[]]; G.ic=[0,0]; G.A=achFresh();
+  G.sides=[sA,sB]; G.opts=opts; G.len=len; G.golden=false; G.goldenEnd=0; G.lsHalf=0; G.tryRecs=[[],[]]; G.ic=[0,0]; G.A=achFresh(); G.subOut=[];
   G.bench=[(sA.bench||[]).map(r=>({rec:r,stam:1})),(sB.bench||[]).map(r=>({rec:r,stam:1}))];
   G.t=[mkTeam(sA),mkTeam(sB)]; G.P=[mkSquad(sA,0),mkSquad(sB,1)]; G.all=[...G.P[0],...G.P[1]];
   G.ps={}; G.celeb=null; G.fw=[]; G.fwQ=[]; G.assist=null; G.votes=null; G.hurt=[]; G.sent=[]; G.flash=0; for(const T of G.P) for(const p of T) ps(p);
@@ -1643,6 +1651,8 @@ function interchange(t,skip){
   const f=isFwd(tired.pos); const opts=G.bench[t].filter(b=>isFwd(b.rec.pos)===f&&b.stam>(tired.hurt?.3:.75)&&!G.hurt.includes(b.rec.id)); if(!opts.length) return;
   const on=opts.sort((a,b)=>ovr(b.rec)-ovr(a.rec))[0]; const offRec=G.sides[t].starters.find(r=>r.id===tired.rec)||{id:tired.rec,name:tired.name,r:tired.r,pos:tired.pos,skin:tired.skin,hair:tired.hair};
   const offSt=tired.stam; const rec=on.rec;
+  { const side=tired.x<FW/2?-2.5:FW+2.5, ghost={team:t,pos:tired.pos,num:tired.num,body:tired.body,skin:tired.skin,hair:tired.hair,legend:tired.legend,rec:null,r:{...tired.r},stam:.5,x:tired.x,y:tired.y,vx:0,vy:0,anim:0,down:0,move:null,pose:null,sideX:side};
+    (G.subOut=G.subOut||[]).push(ghost); ghost.sp=Math.max(7,Math.abs(side-ghost.x)/2.4); tired.x=side<0?.4:FW-.4; tired.vx=tired.vy=0; tired.subWait=Math.abs(side-ghost.x)/ghost.sp*.85+.2; }
   tired.name=rec.name; tired.short=rec.name.split(' ').slice(-1)[0]; tired.r={...rec.r}; if(rec.pos&&!fitsAt(rec,tired.pos)) for(const s in tired.r) tired.r[s]=+(tired.r[s]*OOP_F).toFixed(3); if(G.sides[t].boost) for(const k in G.sides[t].boost) tired.r[k]=clamp(tired.r[k]+G.sides[t].boost[k],.2,.99); if(G.sides[t].lvl) for(const k in tired.r) tired.r[k]=clamp(tired.r[k]+G.sides[t].lvl,.2,.99);
   tired.rec=rec.id; tired.body=rec.build||rec.pos||tired.pos; tired.skin=rec.skin; tired.hair=rec.hair; tired.stam=1; tired.hurt=false; tired.legend=!!rec.legend;
   on.rec=offRec; on.stam=offSt; G.ic[t]++; floatTxt('INTERCHANGE',tired);
@@ -1906,8 +1916,8 @@ function highTackle(c,q){
   q.move={k:'swing',t:.55,tx:c.x,ty:c.y}; c.move={k:'hit',t:.4}; c.vx=c.vy=0; c.step=0; c.burst=0; c.fallT=.35;
   G.fx.push({x:c.x,y:c.y,t:.32,red:true}); G.flash=.55; bigHit(c.x,c.y); pose(c,'fall',.5,faceTo(q,c)); SFX.bighit(); SFX.error(); crowdReact('hit',q.team);
   endRun(c,true); bump(q,'pen'); floatTxt('HIGH TACKLE',c);
-  if(rnd()<.3){ c.hurt=true; c.stam=0; if(c.rec) G.hurt.push(c.rec); G.floats.push({t:'INJURED',x:c.x,y:c.y-2,life:1.6}); }
-  const r=rnd(), send=r<(kill?.08:.02), bin=!send&&r<(kill?.38:.14);
+  const hurt=rnd()<.3; if(hurt){ c.hurt=true; c.stam=0; if(c.rec) G.hurt.push(c.rec); G.floats.push({t:'INJURED',x:c.x,y:c.y-2,life:1.6}); }
+  const r=rnd(), send=hurt?r<(kill?.45:.35):r<(kill?.08:.02), bin=!send&&(hurt||r<(kill?.38:.14));
   penalty(a,c.x,c.y,'HIGH TACKLE');
   if((send||bin)&&q.team===0&&G.A){ if(send) G.A.off=1; else G.A.bin=1; }
   if(send||bin){ q.off=true; q.bin=bin; q.binT=G.clock+600; if(send&&q.rec) G.sent.push(q.rec);
@@ -2464,7 +2474,7 @@ function endGesture(g){
   if(G.poss===0&&(G.phase==='ptb'||G.phase==='scrum'||(G.phase==='dead'&&G.ball.st==='ptb'))&&!cl.dummy){ G.queued=cl; floatTxt('PASS '+(cl.side<0?'LEFT':'RIGHT')+' CALLED',G.phase==='ptb'||G.phase==='scrum'?G.ptb.dh:G.ball.h); SFX.blip(); return; }
   userPass(cl);
 }
-function local(e){ if(TURNED) return {x:e.clientY,y:window.innerWidth-e.clientX,t:performance.now()}; const r=stage.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top,t:performance.now()}; }
+function local(e){ if(TURNED) return {x:e.clientY-STAGE_TOP,y:window.innerWidth-e.clientX,t:performance.now()}; const r=stage.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top,t:performance.now()}; }
 stage.addEventListener('pointerdown',e=>{
   if(e.target.closest('button,.overlay,#defBar')) return;
   audio();
@@ -2573,6 +2583,7 @@ function step(h){
   switch(G.phase){ case 'live': stepLive(h); break; case 'ptb': stepPTB(h); break; case 'dead': stepDead(h); break; case 'goal': stepGoal(h); break; case 'restart': stepRestart(h); break; case 'scrum': stepScrum(h); break; }
   for(const f of G.floats) f.life-=h; G.floats=G.floats.filter(f=>f.life>0);
   for(const f of G.fx) f.t-=h; G.fx=G.fx.filter(f=>f.t>0);
+  if(G.subOut&&G.subOut.length){ for(const g of G.subOut){ const dx=g.sideX-g.x, sp=g.sp||7; g.vx=Math.sign(dx)*sp; g.vy=0; g.x+=g.vx*h; g.anim+=sp*h*1.7; } G.subOut=G.subOut.filter(g=>Math.abs(g.sideX-g.x)>.3); }
   if(G.dust&&G.dust.length){ for(const d of G.dust){ d.x+=d.vx*h; d.y+=d.vy*h; d.z=Math.max(0,d.z+d.vz*h); d.vz-=9*h; d.vx*=1-2.5*h; d.vy*=1-2.5*h; d.life-=h; } G.dust=G.dust.filter(d=>d.life>0); }
   if(G.celeb){ const C=G.celeb; C.t+=h; if(C.t>C.T+.6) G.celeb=null;
     for(const q of G.fwQ||[]) if(!q.done&&C.t>=q.t){ q.done=true; fireworkBurst(C.team); } }
@@ -2733,7 +2744,7 @@ function renderInner(){
   if(!G.t[0]) return;
   drawPosts(0,G.t[0]);
   if(G.officials) for(const o of G.officials) drawOfficial(o);
-  const list=[...G.all].sort((a,b)=>sy(a.y)-sy(b.y));
+  const list=[...G.all,...(G.subOut||[])].sort((a,b)=>sy(a.y)-sy(b.y));
   const b=G.ball, car=(b.st==='held'||b.st==='ptb')?b.h:null, uc=userCar();
   const pc=uc||(G.poss===0&&(G.phase==='ptb'||G.phase==='scrum')?G.ptb.dh:null);
   // pass preview
@@ -3039,6 +3050,9 @@ function syncMenu(){
 $('pickYou').onclick=()=>{ picking='you'; syncMenu(); };
 $('pickOpp').onclick=()=>{ picking='opp'; syncMenu(); };
 document.querySelectorAll('#lenSeg button').forEach(b=>b.onclick=()=>{ len=b.dataset.len; store.set('len',len); renderQs(); });
+function syncEdge(){ const t='CAMERA GAP: '+EDGE_LAB[edgeGap]; $('hEdge').textContent=t; $('pEdge').textContent=t; }
+$('hEdge').onclick=$('pEdge').onclick=()=>{ edgeGap=(edgeGap+1)%3; try{ localStorage.setItem('sixagain.edgeGap',edgeGap); }catch(e){} syncEdge(); resize(); SFX.blip(); };
+setTimeout(syncEdge,0);
 function syncSound(){ const t=muted?'SOUND OFF':'SOUND ON'; $('hSound').textContent=t; $('pSound').textContent=t; }
 $('hSound').onclick=$('pSound').onclick=()=>{ muted=!muted; store.set('muted',muted); audio(); syncSound(); SFX.blip(); };
 function syncDiff(){ const lab=(DIFFS.find(d=>d[0]===DIFF)||DIFFS[1])[1]+(DIFF==='adaptive'?' · '+adaptLabel():''); for(const id of ['hDiff','pDiff']) $(id).textContent='DIFFICULTY: '+lab; }
@@ -3581,7 +3595,7 @@ function applyMatch(res,regular){
       if(formXP(p,L[id],won,facF)&&mine) ups.push(p); }
     const ts=cl.ts=cl.ts||blankTS(); ts.gp++; ts.pf+=pf; ts.pa+=pa;
     if(T){ ts.t+=T.t; ts.m+=T.m; ts.lb+=T.lb; ts.tk+=T.tk; ts.mt+=T.mt; ts.err+=T.err; ts.sets+=T.sets; ts.bad+=T.bad; } if(TO) ts.tc+=TO.t;
-    for(const p of lineupOf(cl)){ const chance=ci===c.club?.045-.006*(med-1):.04; if(rnd()<chance){ p.inj=Math.max(1,1+Math.floor(rnd()*4)-(ci===c.club?Math.floor((med-1)/2):0)); if(ci===c.club) newsAdd(p.name+' ('+POSNAME[p.pos]+') injured, out '+p.inj+(p.inj>1?' weeks.':' week.')); } } }
+    for(const p of lineupOf(cl)){ const chance=ci===c.club?.026-.004*(med-1):.026; if(rnd()<chance){ p.inj=Math.max(1,1+Math.floor(rnd()*(rnd()<.75?2:4))-(ci===c.club?Math.floor((med-1)/2):0)); if(ci===c.club) newsAdd(p.name+' ('+POSNAME[p.pos]+') injured, out '+p.inj+(p.inj>1?' weeks.':' week.')); } } }
   for(const [list,susp] of [[res.injured||[],false],[res.sent||[],true]]) for(const id of list) for(const cl of clubs()){ const p=cl.players.find(q=>q.id===id); if(!p) continue;
     const wk=susp?2+Math.floor(rnd()*3):1+Math.floor(rnd()*3); p.inj=Math.max(p.inj||0,wk+1);
     if(cl===myClub()) newsAdd(p.name+(susp?' was sent off and is suspended for ':' was hurt in a high tackle and is out for ')+wk+' week'+(wk>1?'s':'')+'.'); }
