@@ -2728,7 +2728,7 @@ function drawPlayer(p,X,Y,s=1,ghost=false){
   else if(armMode==='knees'){ U(L-aw,torsoY+1,aw,armL,p.skin); U(Rt+1,torsoY+1,aw,armL,p.skin); }
   else { U(L-aw,torsoY+1,aw,armL+armA,p.skin); U(Rt+1,torsoY+1,aw,armL+armB,p.skin); }
   if(s===1&&!ghost&&G.t[p.team]&&G.t[p.team].captRec&&G.t[p.team].captRec===p.rec&&armMode!=='out') U(L-aw,torsoY+1,aw,1,'#ffd400');
-  const hx=-Math.floor(B.hw/2)+(mv&&mv.k==='hit'?(p.team===0?1:-1):0), hy=headY+hd+(mv&&mv.k==='hit'?1:0); U(hx,hy,B.hw,3,p.skin); U(hx,hy,B.hw,1,p.hair);
+  const hx=-Math.floor(B.hw/2)+(mv&&mv.k==='hit'?(p.team===0?1:-1):0), hy=headY+hd+(mv&&mv.k==='hit'?1:0); U(hx,hy,B.hw,3,p.skin); U(hx,hy,B.hw,1,p.hair); if(B.hw>=3){ const ey='#1d140e'; U(hx,hy+1,1,1,ey); U(hx+B.hw-1,hy+1,1,1,ey); }
 }
 function fireworkBurst(team){
   const T=G.t[team], lum=c=>{ const v=hexRGB(c); return v[0]*.3+v[1]*.59+v[2]*.11; }, cols=[T.c1,T.c2,'#ffffff','#ffd400',T.c2].map(c=>lum(c)<70?'#ffffff':c), x=IW*(.14+rnd()*.72), y=IH*(.1+rnd()*.32), n=26+Math.floor(rnd()*10), sp=26+rnd()*20;
@@ -3162,7 +3162,8 @@ function qSides(){ const [ky,ko]=quickKits(curOpp());
 function drawQsVs(){ const v=$('qsVs'); if(!v||!qRes) return; v.innerHTML=''; const [ky,ko]=quickKits(curOpp());
   const side=(obj,k,key)=>{ const d=document.createElement('div'); d.className='side'; d.appendChild(kitCanvas(kitOf(obj,k),2)); const r=rateFor(obj,key);
     d.appendChild(el(`<b>${esc(obj.name.toUpperCase())}</b>`)); d.appendChild(el(`<span class="stars">${starStr(r.st)}<b class="ovr">${r.o}</b></span>`)); return d; };
-  v.appendChild(side(youObj(),ky,youRep)); v.appendChild(el('<span class="v">V</span>')); v.appendChild(side(curOpp(),ko,qRes.rep)); }
+  const A=side(youObj(),ky,youRep), O=side(curOpp(),ko,qRes.rep), youRight=ky==='away'&&ko!=='away';
+  v.appendChild(youRight?O:A); v.appendChild(el('<span class="v">V</span>')); v.appendChild(youRight?A:O); }
 function qsMsg(t){ const m=$('qsMsg'); m.textContent=t||''; m.hidden=!t; }
 function renderQs(){
   document.querySelectorAll('#qsView button').forEach(b=>b.classList.toggle('on',b.dataset.v===qsView));
@@ -3245,7 +3246,7 @@ function drawKit(c2d,cl,ox,oy,sc){
   R(-3,-12,7,5,cl.c1);
   if(cl.pat==='band') R(-3,-10,7,1,cl.c2); else if(cl.pat==='hoops'){ R(-3,-11,7,1,cl.c2); R(-3,-9,7,1,cl.c2); }
   else if(cl.pat==='v'){ R(-2,-12,1,1,cl.c2); R(-1,-11,1,1,cl.c2); R(0,-10,1,1,cl.c2); R(1,-11,1,1,cl.c2); R(2,-12,1,1,cl.c2); }
-  R(-4,-11,1,3,'#d9a066'); R(4,-11,1,3,'#d9a066'); R(-1,-15,3,3,'#d9a066'); R(-1,-15,3,1,'#2b1d12');
+  R(-4,-11,1,3,'#d9a066'); R(4,-11,1,3,'#d9a066'); R(-1,-15,3,3,'#d9a066'); R(-1,-15,3,1,'#2b1d12'); R(-1,-14,1,1,'#1d140e'); R(1,-14,1,1,'#1d140e');
 }
 function drawHomeKits(){
   const cv2=$('homeKits'); if(!cv2||!LEAGUE) return; const c2=cv2.getContext('2d'); c2.imageSmoothingEnabled=false;
@@ -3866,17 +3867,18 @@ function hubNext(B){
       <p style="text-align:center;color:var(--muted)">${esc(opp.name)} ${esc(STYLES[opp.style].label.toLowerCase())}.${isFinal?' Knockout: a draw goes to golden point.':''}</p>
       <div class="row" style="justify-content:center"><span class="lbl">LENGTH</span><div class="seg" id="nxLen"><button type="button" data-len="short">SHORT</button><button type="button" data-len="std">STANDARD</button><button type="button" data-len="long">LONG</button></div></div><div class="row" style="justify-content:center"><button class="pxbtn big" type="button" id="nxPlay">PLAY MATCH</button><button class="pxbtn ghost" type="button" id="nxSim">SIM MATCH</button></div></div>`);
     const kr=el('<div class="row kitRow" style="justify-content:center"><span class="lbl">YOUR KIT</span><div class="seg" id="nxKitMe"><button type="button" data-k="home">HOME</button><button type="button" data-k="away">AWAY</button></div><span class="lbl" style="margin-left:10px">THEIR KIT</span><div class="seg" id="nxKitOpp"><button type="button" data-k="home">HOME</button><button type="button" data-k="away">AWAY</button></div></div>');
+    if(!home){ const sp=[...kr.children]; kr.append(sp[2],sp[3]); sp[2].style.marginLeft='0'; sp[0].style.marginLeft='10px'; kr.append(sp[0],sp[1]); }
     card.insertBefore(kr,card.lastElementChild);
     if(!nxKit||nxKit.key!==h+'-'+a){ const hc=clubs()[h], ac=clubs()[a], ak=autoKit(hc,ac,'home'); nxKit={key:h+'-'+a,me:home?'home':ak,them:home?ak:'home'}; }
     const syncNx=()=>{ kr.querySelectorAll('#nxKitMe button').forEach(b=>b.classList.toggle('on',b.dataset.k===nxKit.me)); kr.querySelectorAll('#nxKitOpp button').forEach(b=>b.classList.toggle('on',b.dataset.k===nxKit.them));
-      for(const [id,cl,k] of [['vsA',me,nxKit.me],['vsB',opp,nxKit.them]]){ const d=$(id); if(!d) continue; const old=d.querySelector('canvas'); if(old) old.replaceWith(kitCanvas(kitOf(cl,k),3)); } };
+      for(const [id,cl,k] of [[home?'vsA':'vsB',me,nxKit.me],[home?'vsB':'vsA',opp,nxKit.them]]){ const d=$(id); if(!d) continue; const old=d.querySelector('canvas'); if(old) old.replaceWith(kitCanvas(kitOf(cl,k),3)); } };
     kr.querySelectorAll('#nxKitMe button').forEach(b=>b.onclick=()=>{ nxKit.me=b.dataset.k; syncNx(); });
     kr.querySelectorAll('#nxKitOpp button').forEach(b=>b.onclick=()=>{ nxKit.them=b.dataset.k; syncNx(); });
     setTimeout(syncNx,0);
     card.querySelectorAll('#nxLen button').forEach(b=>{ b.classList.toggle('on',b.dataset.len===len); b.onclick=()=>{ len=b.dataset.len; store.set('len',len); card.querySelectorAll('#nxLen button').forEach(x=>x.classList.toggle('on',x===b)); }; });
     B.appendChild(card);
     const side=(cl,id)=>{ const d=$(id); d.appendChild(kitCanvas(cl,3)); d.appendChild(el(`<b>${esc(cl.name.toUpperCase())}</b>`)); d.appendChild(el(`<span class="stars">${starStr(teamStars(cl))}<b class="ovr">${Math.round(teamOvr(cl))}</b></span>`)); };
-    side(me,'vsA'); side(opp,'vsB');
+    side(me,home?'vsA':'vsB'); side(opp,home?'vsB':'vsA');
     $('nxSim').onclick=()=>{ const res=simMatch(h,a,isFinal); if(isFinal) completeFinalsWeek(res); else completeRound(res); renderHub(); };
     $('nxPlay').onclick=()=>playCareerMatch(h,a,isFinal); resumeButton($('nxPlay'),x=>x.type==='club'&&x.h===h&&x.a===a);
   }
@@ -3969,7 +3971,7 @@ function drawLook(c2d,lk,kit,ox,oy,sc){ const B=BUILD[lk.build]||BUILD.FE, R=(x,
   R(SL,legT,B.lw,B.lh+1,kit.c2); R(SL+B.sw-B.lw,legT,B.lw,B.lh+1,kit.c2); R(SL,legT,B.lw,1,lk.skin); R(SL+B.sw-B.lw,legT,B.lw,1,lk.skin);
   R(SL,shY,B.sw,2,kit.c3); R(L,tY,B.tw,B.th,kit.c1); if(kit.pat==='band') R(L,tY+2,B.tw,1,kit.c2); else if(kit.pat==='hoops'){ R(L,tY+1,B.tw,1,kit.c2); R(L,tY+3,B.tw,1,kit.c2); }
   R(L-aw,tY+1,aw,B.th,lk.skin); R(Rt+1,tY+1,aw,B.th,lk.skin);
-  const hx=-Math.floor(B.hw/2); R(hx,tY-3,B.hw,3,lk.skin); R(hx,tY-3,B.hw,1,lk.hair); }
+  const hx=-Math.floor(B.hw/2); R(hx,tY-3,B.hw,3,lk.skin); R(hx,tY-3,B.hw,1,lk.hair); R(hx,tY-2,1,1,'#1d140e'); R(hx+B.hw-1,tY-2,1,1,'#1d140e'); }
 function pmReset(){ document.querySelectorAll('#pMenu .pmExtra').forEach(x=>x.remove()); $('pmOpts').style.maxHeight=''; }
 function openLook(p,cl,redraw){ const m=$('pMenu'), box=$('pmOpts'), close=()=>{ m.hidden=true; pmReset(); }; pmReset(); box.style.maxHeight='none';
   const lk={name:p.name,skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],build:p.build||p.pos}, kit=kitOf(cl,'home');
