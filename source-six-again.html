@@ -261,6 +261,7 @@ table.lad td.r,table.lad th.r{text-align:right}
 table.lad tr.hasact td{border-bottom:none;padding-bottom:0}
 table.lad tr.act td{padding-top:2px}
 table.lad tr.act td>*{vertical-align:middle;margin-left:4px}
+.stp{display:inline-flex;align-items:stretch;border:2px solid #000;background:#0e1914;box-shadow:0 2px 0 #000;font-family:var(--display);font-size:11px;letter-spacing:.04em;color:var(--chalk);white-space:nowrap}.stp button{font-family:var(--display);font-size:13px;line-height:1;background:#1d3a2b;color:var(--amber);border:0;padding:6px 9px;cursor:pointer;touch-action:manipulation}.stp button:disabled{color:#3d5a4b;cursor:default}.stp span{display:flex;align-items:center;justify-content:center;padding:0 8px;min-width:4.2em}.stp span.lo{color:var(--alert)}.stp span.hi{color:var(--good)}
 select.sel{font-family:var(--body);font-size:14px;background:#0e1914;color:var(--chalk);border:2px solid #000;padding:4px 6px;max-width:100%;touch-action:auto}
 .pips{display:inline-flex;gap:3px;vertical-align:middle}
 .pips i{width:10px;height:8px;background:#2b3a32;display:inline-block}
@@ -3808,9 +3809,8 @@ function tradeOffersCard(B){ const c=C(), mine=myClub(); const list=(c.tradeOffe
     row.appendChild(y); row.appendChild(n); card.appendChild(row); } }
 function tradePanel(B){ const c=C(), mine=myClub(), myP=mine.players.find(p=>p.id===tradeSel); if(!myP){ tradeSel=null; return; }
   const card=el(`<div class="card2"><p class="big2">TRADE ${esc(myP.name.toUpperCase())}</p><p>${posLab(myP)} · ${ovr(myP)} OVR · ${money(myP.con.sal)} × ${myP.con.yrs}. Pick who you want back. Contracts move with the players.</p><div class="row" style="flex-wrap:wrap;gap:6px"></div></div>`); B.appendChild(card);
-  const r=card.lastElementChild, sel=document.createElement('select'); sel.className='sel'; sel.setAttribute('aria-label','Club');
-  sel.appendChild(new Option('BEST FITS, ALL CLUBS',-1)); clubs().forEach((cl,ci)=>{ if(ci!==c.club) sel.appendChild(new Option(cl.name.toUpperCase(),ci)); }); sel.value=tradeClub;
-  sel.onchange=()=>{ tradeClub=+sel.value; renderHub(); }; r.appendChild(sel);
+  const r=card.lastElementChild, opts=[-1,...clubs().map((cl,ci)=>ci).filter(ci=>ci!==c.club)];
+  r.appendChild(stepper(()=>opts.length,Math.max(0,opts.indexOf(tradeClub)),i=>opts[i]<0?'BEST FITS, ALL CLUBS':clubs()[opts[i]].name.toUpperCase(),'Club',i=>{ tradeClub=opts[i]; renderHub(); }));
   const x=document.createElement('button'); x.type='button'; x.className='pxbtn ghost sm'; x.textContent='CANCEL'; x.onclick=()=>{ tradeSel=null; renderHub(); }; r.appendChild(x);
   const rows=[]; clubs().forEach((cl,ci)=>{ if(ci===c.club||(tradeClub>=0&&ci!==tradeClub)) return; for(const q of cl.players){ if(q.junior||q.agreed) continue; const g=tradeGain(myP,q,ci), bad=tradeCheck(myP,q,ci); if(tradeClub<0&&(bad||g<-1.5)) continue; rows.push({q,ci,g,bad}); } });
   rows.sort((a,b)=>ovr(b.q)-ovr(a.q));
@@ -3823,17 +3823,23 @@ function tradePanel(B){ const c=C(), mine=myClub(), myP=mine.players.find(p=>p.i
     else { const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'; b.textContent='PROPOSE TRADE'; b.onclick=()=>proposeTrade(myP,q,ci); cell.appendChild(b); } }
   const w=el('<div class="tblwrap"></div>'); w.appendChild(tb); B.appendChild(w); }
 // offer control: years, money (asking price up to +30%), and how keen he is at that offer
+// in-game stepper (◀ value ▶) instead of a dropdown, so phones don't open their own picker
+function stepper(n,i0,fmt,label,onCh,cls){ const w=document.createElement('span'); w.className='stp'; w.setAttribute('role','group'); w.setAttribute('aria-label',label); let i=i0;
+  const a=document.createElement('button'), v=document.createElement('span'), b=document.createElement('button'); a.type=b.type='button'; a.textContent='◀'; b.textContent='▶'; a.setAttribute('aria-label','Less'); b.setAttribute('aria-label','More');
+  const draw=()=>{ v.textContent=fmt(i); v.className=cls?cls(i):''; a.disabled=w.off||i<=0; b.disabled=w.off||i>=n()-1; };
+  a.onclick=()=>{ if(i>0){ i--; draw(); onCh&&onCh(i); } }; b.onclick=()=>{ if(i<n()-1){ i++; draw(); onCh&&onCh(i); } };
+  w.append(a,v,b); w.get=()=>i; w.set=k=>{ i=Math.max(0,Math.min(n()-1,k)); draw(); }; w.redraw=draw; w.disable=d=>{ w.off=!!d; draw(); }; draw(); return w; }
+const PAY_STEPS=[-30,-25,-20,-15,-10,-5,0,5,10,15,20,25,30];
 function offerCtl(p,o){
   const w=document.createElement('span'); w.style.cssText='display:inline-flex;gap:4px;align-items:center;justify-content:flex-end;flex-wrap:wrap';
-  const ys=document.createElement('select'); ys.className='sel'; ys.setAttribute('aria-label','Contract length');
-  for(let y=1;y<=4;y++){ const op=new Option((o.plus?'+':'')+y+(y>1?' YRS':' YR'),y); if(y===(o.defY||2)) op.selected=true; ys.appendChild(op); }
-  const ms=document.createElement('select'); ms.className='sel'; ms.setAttribute('aria-label','Salary per season');
   const it=document.createElement('span'); it.className='intr';
   const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'; b.textContent=o.label;
-  const fill=()=>{ const k=Math.max(0,ms.selectedIndex), a=askFor(p,+ys.value); ms.innerHTML=''; [0,10,20,30].forEach(x=>ms.appendChild(new Option(money(Math.round(a*(1+x/100)/5)*5)+(x?' +'+x+'%':''),Math.round(a*(1+x/100)/5)*5))); ms.selectedIndex=k; };
-  const upd=()=>{ if(o.interest) it.innerHTML=interestHtml(o.interest(+ms.value,+ys.value),o.own); };
-  ys.onchange=()=>{ fill(); upd(); }; ms.onchange=upd; fill(); upd();
-  b.onclick=()=>o.go(+ms.value,+ys.value); if(o.disabled){ ys.disabled=ms.disabled=b.disabled=true; }
+  let ys=null, ms=null; const yrs=()=>ys?ys.get()+1:(o.defY||2), salAt=i=>Math.round(askFor(p,yrs())*(1+PAY_STEPS[i]/100)/5)*5, sal=()=>salAt(ms.get());
+  const upd=()=>{ if(o.interest) it.innerHTML=interestHtml(o.interest(sal(),yrs()),o.own); };
+  ys=stepper(()=>4,(o.defY||2)-1,i=>(o.plus?'+':'')+(i+1)+(i?' YRS':' YR'),'Contract length',()=>{ ms.redraw(); upd(); });
+  ms=stepper(()=>PAY_STEPS.length,PAY_STEPS.indexOf(0),i=>{ const x=PAY_STEPS[i]; return money(salAt(i))+(x?' '+(x>0?'+':'')+x+'%':''); },'Salary per season',upd,i=>PAY_STEPS[i]<0?'lo':PAY_STEPS[i]>0?'hi':'');
+  ms.title='Below his asking price is a low ball: cheaper, but he is less keen.';
+  upd(); b.onclick=()=>o.go(sal(),yrs()); if(o.disabled){ ys.disable(true); ms.disable(true); b.disabled=true; }
   w.appendChild(it); w.appendChild(ys); w.appendChild(ms); w.appendChild(b); return w;
 }
 function newCareer(ci){
@@ -4239,10 +4245,9 @@ function hubLadder(B){
 }
 function signCtl(label,def,cb,disabled,plus){
   const w=document.createElement('span'); w.style.cssText='display:inline-flex;gap:4px;align-items:center';
-  const sel=document.createElement('select'); sel.className='sel'; sel.setAttribute('aria-label','Contract length');
-  for(let y=1;y<=4;y++){ const o=new Option((plus?'+':'')+y+(y>1?' YEARS':' YEAR'),y); if(y===def) o.selected=true; sel.appendChild(o); }
-  const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'; b.textContent=label; b.disabled=!!disabled; b.onclick=()=>cb(+sel.value);
-  sel.disabled=!!disabled; w.appendChild(sel); w.appendChild(b); return w;
+  const ys=stepper(()=>4,def-1,i=>(plus?'+':'')+(i+1)+(i?' YEARS':' YEAR'),'Contract length');
+  const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'; b.textContent=label; b.disabled=!!disabled; b.onclick=()=>cb(ys.get()+1);
+  if(disabled) ys.disable(true); w.appendChild(ys); w.appendChild(b); return w;
 }
 // training week counter: rounds, then finals weeks, then the off-season. A player can train once every 2 weeks.
 function trainWeek(){ const c=C(); return c.season*40+(c.phase==='season'?c.round:c.phase==='finals'?20+(c.finals?c.finals.week:0):c.phase==='tests'?25+((c.tests&&c.tests.round)||0):30); }
