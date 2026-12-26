@@ -666,7 +666,7 @@ function ensureOrigins(L){ if(L.orig2) return false; for(const cl of L.clubs) fo
 // his club. Players outside the game's clubs (Super League, Perth, the state cups) sit in an overseas pool for their nation.
 // row: name|club|position|nation|Origin state|age in 2027|overall
 // 2027 squads: each club's best 16 from its top 30 (Zero Tackle squad tracker, 4 Dec 2026); ratings are a judgement call. Overseas rows feed the national teams.
-const REAL27=`Reece Walsh|BRI|FB|AUS|QLD|25|88
+const REAL27=`Reece Walsh|BRI|FB|AUS|QLD|25|90
 Deine Mariner|BRI|WG|SAM||24|78
 Kotoni Staggs|BRI|CE|AUS|NSW|28|84
 Dane Gagai|BRI|CE|NZL|QLD|36|74
@@ -682,7 +682,7 @@ Patrick Carrigan|BRI|LK|AUS|QLD|29|86
 Ben Hunt|BRI|HK|AUS|QLD|37|74
 Brendan Piakura|BRI|LK|AUS|QLD|25|74
 Aublix Tawha|BRI|PR|NZL||22|68
-Hamiso Tabuai-Fidow|RED|FB|SAM|QLD|25|88
+Hamiso Tabuai-Fidow|RED|FB|SAM|QLD|25|90
 Tevita Naufahu|RED|WG|TGA||23|70
 Herbie Farnworth|RED|CE|ENG||27|84
 Jack Bostock|RED|CE|AUS|NSW|25|78
@@ -735,10 +735,10 @@ Xavier Coates|MEL|WG|AUS|QLD|26|84
 Jack Howarth|MEL|CE|AUS|QLD|25|74
 Bronson Xerri|MEL|CE|AUS|NSW|26|76
 Jamayne Isaako|MEL|WG|NZL||31|80
-Cameron Munster|MEL|FE|AUS|QLD|33|88
-Jahrome Hughes|MEL|HB|NZL||33|87
+Cameron Munster|MEL|FE|AUS|QLD|33|89
+Jahrome Hughes|MEL|HB|NZL||33|88
 Josh King|MEL|PR|AUS|NSW|31|76
-Harry Grant|MEL|HK|AUS|QLD|29|89
+Harry Grant|MEL|HK|AUS|QLD|29|91
 Stefano Utoikamanu|MEL|PR|TGA||24|80
 Cooper Clarke|MEL|LK|AUS|NSW|24|72
 Eliesa Katoa|MEL|LK|TGA||28|82
@@ -762,7 +762,7 @@ Matty Nicholson|CAN|LK|AUS|NSW|24|72
 Malachi Smith|CAN|HK|AUS|NSW|22|62
 Zac Hosking|CAN|LK|AUS|QLD|28|72
 Joe Roddy|CAN|LK|AUS|NSW|22|66
-Kalyn Ponga|NEW|FB|NZL|QLD|29|88
+Kalyn Ponga|NEW|FB|NZL|QLD|29|89
 Greg Marzhew|NEW|WG|AUS|NSW|28|76
 Bradman Best|NEW|CE|AUS|NSW|26|84
 Fletcher Sharpe|NEW|CE|AUS|NSW|22|74
@@ -784,7 +784,7 @@ Casey McLean|PEN|CE|NZL|NSW|22|80
 Paul Alamoti|PEN|CE|TGA||23|78
 Brian To'o|PEN|WG|SAM|NSW|29|86
 Blaize Talagi|PEN|FE|AUS|NSW|23|76
-Nathan Cleary|PEN|HB|AUS|NSW|30|90
+Nathan Cleary|PEN|HB|AUS|NSW|30|91
 Moses Leota|PEN|PR|NZL||32|82
 Mitch Kenny|PEN|HK|AUS|NSW|30|76
 Lindsay Smith|PEN|PR|AUS|NSW|26|80
@@ -815,7 +815,7 @@ Jacob Kiraz|CBY|WG|AUS|NSW|25|76
 Matt Burton|CBY|FE|AUS|NSW|26|80
 Enari Tuala|CBY|CE|SAM||29|76
 Jethro Rinakama|CBY|WG|FIJ||23|70
-Stephen Crichton|CBY|CE|SAM|NSW|27|87
+Stephen Crichton|CBY|CE|SAM|NSW|27|88
 Lachlan Galvin|CBY|HB|AUS|NSW|22|82
 Max King|CBY|PR|ENG||29|77
 Bailey Hayward|CBY|HK|AUS|NSW|24|72
@@ -833,7 +833,7 @@ KL Iro|CRO|CE|COK||27|81
 Sam Stonestreet|CRO|WG|AUS|NSW|23|72
 Braydon Trindall|CRO|FE|AUS|NSW|26|76
 Nicho Hynes|CRO|HB|AUS|NSW|30|82
-Addin Fonua-Blake|CRO|PR|TGA|NSW|32|88
+Addin Fonua-Blake|CRO|PR|TGA|NSW|32|89
 Blayke Brailey|CRO|HK|AUS|NSW|29|82
 Owen Trout|CRO|PR|AUS|NSW|27|72
 Briton Nikora|CRO|LK|NZL|QLD|30|81
@@ -876,12 +876,12 @@ Ethan Bullemor|MAN|LK|AUS|QLD|25|68
 Kobe Hetherington|MAN|LK|AUS|QLD|25|70
 Jye Gray|RFN|FB|AUS|NSW|22|70
 Campbell Graham|RFN|WG|AUS|NSW|28|74
-Latrell Mitchell|RFN|CE|AUS|NSW|30|87
+Latrell Mitchell|RFN|CE|AUS|NSW|30|88
 Jack Wighton|RFN|CE|AUS|NSW|34|78
 Alex Johnston|RFN|WG|PNG||32|80
 Cody Walker|RFN|FE|AUS|NSW|37|76
 Ashton Ward|RFN|HB|AUS|NSW|22|66
-Payne Haas|RFN|PR|SAM|NSW|28|90
+Payne Haas|RFN|PR|SAM|NSW|28|91
 Brandon Smith|RFN|HK|NZL||30|80
 Tevita Tatola|RFN|PR|TGA||31|76
 David Fifita|RFN|LK|AUS|QLD|27|82
@@ -1506,7 +1506,7 @@ function genClub(i){
   const cl={id:i,name:c[0],abbr:c[1],c1:c[2],c2:c[3],c3:c[4],pat:c[5],style:c[6],rating:c[7],state:st,players,lineup:null}; setAway(cl,i);
   giveStars(cl,true); return cl;
 }
-function genLeague(){ const L={v:3,at:Date.now(),clubs:CLUBS.map((c,i)=>genClub(i)),career:null,stars5:true,kits2:true,nats2:true,orig2:true}; ensureLegends(L); ensureReal(L); return L; }
+function genLeague(){ const L={v:3,at:Date.now(),clubs:CLUBS.map((c,i)=>genClub(i)),career:null,stars5:true,kits2:true,nats2:true,orig2:true}; ensureLegends(L); ensureReal(L); L.realLeg=true; legendSweep(L); return L; }
 // every club gets one or two five-star players (overall 84-89 for their position)
 function makeStar(p){ const w=OVR_W[p.pos], target=84+Math.floor(rnd()*6); let guard=0; while(ovr(p)<target&&guard++<70){ for(const k in w) p.r[k]=+Math.min(.97,p.r[k]+.01).toFixed(3); } }
 function giveStars(cl,resal){
@@ -1521,10 +1521,10 @@ function trimToPeak(p){ if(!p.peak) return; const w=OVR_W[p.pos]; let g=0; while
 function makeLegend(p,target){ raiseTo(p.r,p.pos,target,.97); p.legend=true; p.peak=target; p.potO=target; }
 // legend prospects are named after the greats of league and the All Blacks, past and present (each name once per league)
 const LEGEND_NAMES=`Mal Meninga|CE|AUS|QLD,Darren Lockyer|FE|AUS|QLD,Andrew Johns|HB|AUS|NSW,Johnathan Thurston|HB|AUS|QLD,Billy Slater|FB|AUS|QLD,Cameron Smith|HK|AUS|QLD,Wally Lewis|FE|AUS|QLD,Arthur Beetson|PR|AUS|QLD,Clive Churchill|FB|AUS|NSW,Reg Gasnier|CE|AUS|NSW,Graeme Langlands|FB|AUS|NSW,Brad Fittler|FE|AUS|NSW,Laurie Daley|FE|AUS|NSW,Allan Langer|HB|AUS|QLD,Glenn Lazarus|PR|AUS|NSW,Shane Webcke|PR|AUS|QLD,Gorden Tallis|LK|AUS|QLD,Brad Clyde|LK|AUS|NSW,Greg Inglis|CE|AUS|QLD,Jarryd Hayne|FB|AUS|NSW,Cooper Cronk|HB|AUS|QLD,Paul Gallen|LK|AUS|NSW,Steve Menzies|LK|AUS|NSW,Peter Sterling|HB|AUS|NSW,Ken Irvine|WG|AUS|NSW,Wendell Sailor|WG|AUS|QLD,Nathan Hindmarsh|LK|AUS|NSW,Danny Buderus|HK|AUS|NSW,Steve Price|PR|AUS|QLD,Petero Civoniceva|PR|FIJ|QLD,Stacey Jones|HB|NZL|,Benji Marshall|FE|NZL|,Ruben Wiki|CE|NZL|,Hugh McGahan|LK|NZL|,Mark Graham|LK|NZL|,Manu Vatuvei|WG|NZL|,Simon Mannering|LK|NZL|,Shaun Johnson|HB|NZL|,Joe Rokocoko|WG|NZL|,Doug Howlett|WG|NZL|,Ma'a Nonu|CE|NZL|,Carlos Spencer|FE|NZL|,Andrew Mehrtens|FE|NZL|,Grant Fox|FE|NZL|,Keven Mealamu|HK|NZL|,Tony Woodcock|PR|NZL|,Owen Franks|PR|NZL|,Frank Bunce|CE|NZL|,Julian Savea|WG|NZL|,Brodie Retallick|LK|NZL|,Mils Muliaina|FB|NZL|,Ben Smith|FB|NZL|,Israel Dagg|FB|NZL|,Ardie Savea|LK|NZL|,Beauden Barrett|FB|NZL|,Jordie Barrett|CE|NZL|,Scott Barrett|LK|NZL|,Will Jordan|WG|NZL|,Caleb Clarke|WG|NZL|,Codie Taylor|HK|NZL|,Damian McKenzie|FE|NZL|,Mark Tele'a|WG|NZL|,Cam Roigard|HB|NZL|,Tupou Vaa'i|LK|NZL|,Wallace Sititi|LK|NZL|,Ethan de Groot|PR|NZL|,Tamaiti Williams|PR|NZL|,Sevu Reece|WG|NZL|`.split(',').map(r=>r.split('|'));
-function legendName(goat){ const L=LEAGUE; L.legNames=L.legNames||[]; const ok=LEGEND_NAMES.filter(e=>!L.legNames.includes(e[0])&&(!goat||['FB','HB','FE','CE'].includes(e[1])));
+function legendName(goat){ const L=LEAGUE; L.legNames=L.legNames||[]; const ok=LEGEND_NAMES.filter(e=>!L.legNames.includes(e[0])&&(!goat||['FB','HB','FE'].includes(e[1])));
   const e=ok.length?pick(ok):null; if(e) L.legNames.push(e[0]); return e; }
 function legendProspect(kind){
-  const e=legendName(kind==='goat'), pos=e?e[1]:kind==='goat'?pick(['FB','HB','FE','CE']):pick(['FB','HB','FE','CE','WG','LK','PR','HK']);
+  const e=legendName(kind==='goat'), pos=e?e[1]:kind==='goat'?pick(['FB','HB','FE']):pick(['FB','HB','FE','CE','WG','LK','PR','HK']);
   const p=mkPlayerRec(pos,.5+rnd()*.05,null,pick(['QLD','NSW']),[18,19]);
   if(e){ p.name=e[0]; p.nat=e[2]; p.origin=e[3]||null; delete p.tr; giveTraits(p); }
   p.prospect=kind; p.pot=.45; p.peak=kind==='goat'?99:90+Math.floor(rnd()*6); if(kind==='goat') p.cap=1;
@@ -1538,13 +1538,25 @@ function ensureKits(L){
   L.clubs.forEach((cl,i)=>{ const o=OLD_KITS[i], c=CLUBS[i]; if(o&&c&&cl.c1===o[0]&&cl.c2===o[1]&&cl.c3===o[2]&&cl.pat===o[3]){ cl.c1=c[2]; cl.c2=c[3]; cl.c3=c[4]; cl.pat=c[5]; } });
   L.kits2=true; return true;
 }
-function ensureLegends(L){
-  if(L.legends4) return false;
-  const picks=shuffle([...L.clubs.keys()]).slice(0,4);
-  for(const ci of picks){ const cl=L.clubs[ci]; const p=shuffle(cl.players.filter(q=>q.age>=23&&q.age<=30&&!q.legend))[0]||cl.players[0];
-    makeLegend(p,90+Math.floor(rnd()*6)); if(!L.career) setSalary(p); }
-  L.legends4=true; return true;
-}
+const LEGEND_OVR=91;
+const STAR_BUMP={"Nathan Cleary": 91, "Payne Haas": 91, "Harry Grant": 91, "Reece Walsh": 90, "Hamiso Tabuai-Fidow": 90, "Cameron Munster": 89, "Kalyn Ponga": 89, "Addin Fonua-Blake": 89, "Jahrome Hughes": 88, "Stephen Crichton": 88, "Latrell Mitchell": 88};
+function legendSweep(L){ if(!L||!L.clubs) return; const c=L.career, all=[...L.clubs.flatMap(cl=>cl.players),...((c&&c.market)||[])];
+  for(const p of all){ if(p.legend||p.grow||p.prospect) continue; if(ovr(p)>=LEGEND_OVR){ p.legend=true; if(c&&L.clubs[c.club]&&L.clubs[c.club].players.includes(p)) try{ newsAdd(p.name+' has reached '+ovr(p)+' overall: he\'s now a LEGEND.'); }catch(e){} } } }
+// a career started before real legends: the made-up legends go, and the real player who'd have had that spot takes it
+function ensureRealLegends(L){ if(!L||L.realLeg) return false; L.realLeg=true; const c=L.career, used=new Set(L.legNames||[]);
+  const fake=p=>p.legend&&!p.real&&!p.goat&&!used.has(p.name);
+  const mkt=c?(c.market=c.market||[]):[], swaps=[], inGame=new Set([...L.clubs.flatMap(cl=>cl.players),...mkt,...(L.overseas||[])].map(p=>p.name));
+  const extra=ab=>REALFA27.trim().split('\n').filter(r=>r.split('|')[1]===ab&&!inGame.has(r.split('|')[0])).map(r=>{ const {p}=realRec(r.trim()); p.lastClub=ab; p.con={yrs:0,sal:askSalary(p)}; return p; });
+  L.clubs.forEach((cl,ci)=>{ for(const f of cl.players.filter(fake)){ const ab=cl.abbr;
+      const pool=[...mkt.filter(q=>q.real&&!q.legend&&q.lastClub===ab),...extra(ab)], cand=pool.find(q=>q.pos===f.pos)||[...pool].sort((a,b)=>ovr(b)-ovr(a))[0]||mkt.filter(q=>q.real&&q.pos===f.pos).sort((a,b)=>ovr(b)-ovr(a))[0];
+      cl.players.splice(cl.players.indexOf(f),1); if(cl.lineup) cl.lineup=cl.lineup.map(id=>id===f.id?null:id);
+      if(cand){ if(mkt.includes(cand)) mkt.splice(mkt.indexOf(cand),1); inGame.add(cand.name); cand.con={yrs:Math.max(1,(f.con&&f.con.yrs)||2),sal:askSalary(cand)}; cl.players.push(cand); }
+      swaps.push(f.name+' ('+ab+')'+(cand?' → '+cand.name:'')); } });
+  if(c){ c.market=mkt.filter(q=>!fake(q)); for(const [nm,t] of Object.entries(STAR_BUMP)){ const p=L.clubs.flatMap(cl=>cl.players).find(q=>q.name===nm&&q.real); if(p&&ovr(p)<t){ raiseTo(p.r,p.pos,t,.97); if(p.potO!=null&&p.potO<t) p.potO=t; } } }
+  legendSweep(L);
+  if(c&&swaps.length) try{ newsAdd('The made-up legends have gone. Real players take their spots: '+swaps.join(', ')+'. From now on any player who reaches '+LEGEND_OVR+' overall becomes a LEGEND.'); }catch(e){}
+  return true; }
+function ensureLegends(L){ if(L.legends4) return false; L.legends4=true; return true; }
 function ensurePotential(L){ if(L.pot2) return false; for(const cl of L.clubs) for(const p of cl.players){ if(p.potO==null) setPot(p); }
   const c=L.career; if(c&&c.off&&c.off.draft) for(const p of c.off.draft.pool) if(p.potO==null) setPot(p,4);
   if(c&&c.market) for(const p of c.market) if(p.potO==null) setPot(p); L.pot2=true; return true; }
@@ -1566,9 +1578,9 @@ function benchOf(cl,starters){ const ids=new Set(starters.map(p=>p.id)); const r
   const bench=[...F.slice(0,3),...B.slice(0,1)]; for(const p of rest) if(bench.length<4&&!bench.includes(p)) bench.push(p); return bench.slice(0,4); }
 function sideFromClub(cl,kit){ const st=lineupOf(cl), K=kitOf(cl,kit); return {id:cl.id,name:cl.name,abbr:cl.abbr,c1:K.c1,c2:K.c2,c3:K.c3,pat:K.pat,kit:kit||'home',style:cl.style,rating:cl.rating,starters:st,bench:benchOf(cl,st),kicker:cl.kicker||null,capt:cl.capt||null}; }
 let LEAGUE=null; const SAVE={ref:null,t:0,cloud:false};
-function loadLeague(){ let L=store.get('league',null), fresh=false; if(!L||L.v!==3||!Array.isArray(L.clubs)||L.clubs.length!==CLUBS.length){ if(L&&L.v===2){ store.set('freshNote',1); clearMatchSave(); } L=genLeague(); fresh=true; } LEAGUE=L; const m1=ensureStars(L), m2=ensureLegends(L), m3=ensureKits(L), m4=ensurePotential(L), m5=ensureAway(L), m6=ensureNats(L), m7=ensureOrigins(L), m8=ensureReal(L), m9=ensureQuick(L); if(m1||m2||m3||m4||m5||m6||m7||m8||m9||fresh){ L.at=Date.now(); store.set('league',L); } }
+function loadLeague(){ let L=store.get('league',null), fresh=false; if(!L||L.v!==3||!Array.isArray(L.clubs)||L.clubs.length!==CLUBS.length){ if(L&&L.v===2){ store.set('freshNote',1); clearMatchSave(); } L=genLeague(); fresh=true; } LEAGUE=L; const m1=ensureStars(L), m2=ensureLegends(L), m3=ensureKits(L), m4=ensurePotential(L), m5=ensureAway(L), m6=ensureNats(L), m7=ensureOrigins(L), m8=ensureReal(L), m9=ensureQuick(L), m10=ensureRealLegends(L); if(m1||m2||m3||m4||m5||m6||m7||m8||m9||m10||fresh){ L.at=Date.now(); store.set('league',L); } }
 function saveLeague(){
-  try{ achSweep(); }catch(e){ console.warn(e); }
+  try{ achSweep(); legendSweep(LEAGUE); }catch(e){ console.warn(e); }
   LEAGUE.at=Date.now(); store.set('league',LEAGUE);
   clearTimeout(SAVE.t); SAVE.t=setTimeout(()=>{ if(SAVE.ref) SAVE.ref.set({league:JSON.parse(JSON.stringify(LEAGUE)),at:LEAGUE.at}).then(()=>{ SAVE.cloud=true; syncSaveNote(); }).catch(()=>{}); },700);
 }
@@ -1579,7 +1591,7 @@ async function initCloud(){
     const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]); if(!db||!user) return;
     const uid=await user.id(); if(!uid) return;
     const ref=db.doc('data/users/'+uid+'/league'); const snap=await ref.get(); SAVE.ref=ref; syncSaveNote();
-    if(snap.exists){ const d=snap.data(); if(d&&d.league&&d.league.v===3&&d.league.clubs&&d.league.clubs.length===CLUBS.length&&(d.at||0)>(LEAGUE.at||0)){ LEAGUE=JSON.parse(JSON.stringify(d.league)); const m1=ensureStars(LEAGUE), m2=ensureLegends(LEAGUE), m3=ensureKits(LEAGUE), m4=ensurePotential(LEAGUE), m5=ensureAway(LEAGUE), m6=ensureNats(LEAGUE), m7=ensureOrigins(LEAGUE), m8=ensureReal(LEAGUE), m9=ensureQuick(LEAGUE); if(m1||m2||m3||m4||m5||m6||m7||m8||m9) saveLeague(); else store.set('league',LEAGUE); onLeagueChanged(); }
+    if(snap.exists){ const d=snap.data(); if(d&&d.league&&d.league.v===3&&d.league.clubs&&d.league.clubs.length===CLUBS.length&&(d.at||0)>(LEAGUE.at||0)){ LEAGUE=JSON.parse(JSON.stringify(d.league)); const m1=ensureStars(LEAGUE), m2=ensureLegends(LEAGUE), m3=ensureKits(LEAGUE), m4=ensurePotential(LEAGUE), m5=ensureAway(LEAGUE), m6=ensureNats(LEAGUE), m7=ensureOrigins(LEAGUE), m8=ensureReal(LEAGUE), m9=ensureQuick(LEAGUE), m10=ensureRealLegends(LEAGUE); if(m1||m2||m3||m4||m5||m6||m7||m8||m9||m10) saveLeague(); else store.set('league',LEAGUE); onLeagueChanged(); }
       else if((d.at||0)<(LEAGUE.at||0)) saveLeague(); }
     else saveLeague();
     const mref=db.doc('data/users/'+uid+'/match'); MSAVE.ref=mref; const ms=await mref.get();
@@ -3320,7 +3332,7 @@ $('bkRestore').onclick=async()=>{ bkMsg(''); try{ bkPending=await readCode($('bk
 $('bkNo').onclick=()=>{ bkPending=null; $('bkConfirm').hidden=true; };
 $('bkYes').onclick=()=>{ const d=bkPending; if(!d) return; bkPending=null; $('bkConfirm').hidden=true;
   LEAGUE=d.league; const st=d.settings||{}; if(st.diff){ DIFF=st.diff; store.set('diff',DIFF); } if(st.adapt!=null){ ADAPT=st.adapt; store.set('adapt',ADAPT); } if(st.len){ len=st.len; store.set('len',len); } if(st.you!=null){ youI=st.you; store.set('you',youI); }
-  ensureStars(LEAGUE); ensureLegends(LEAGUE); ensureKits(LEAGUE); ensurePotential(LEAGUE); ensureAway(LEAGUE); ensureNats(LEAGUE); ensureOrigins(LEAGUE); ensureReal(LEAGUE); ensureQuick(LEAGUE); saveLeague(); clearMatchSave(); syncMenu(); syncDiff(); drawHomeKits();
+  ensureStars(LEAGUE); ensureLegends(LEAGUE); ensureKits(LEAGUE); ensurePotential(LEAGUE); ensureAway(LEAGUE); ensureNats(LEAGUE); ensureOrigins(LEAGUE); ensureReal(LEAGUE); ensureQuick(LEAGUE); ensureRealLegends(LEAGUE); saveLeague(); clearMatchSave(); syncMenu(); syncDiff(); drawHomeKits();
   const c=LEAGUE.career; bkMsg('Restored. '+(c?'Your career with '+LEAGUE.clubs[c.club].name+' (season '+c.season+') is ready under CAREER.':'Your clubs and players are back.')); openBackupOut(); };
 async function openBackupOut(){ try{ $('bkOut').value=await makeCode(); }catch(e){} }
 function syncTutBtn(){ const done=store.get('tutDone',false); const b=$('hTut'); b.className='pxbtn '+(done?'ghost':'big'); b.innerHTML=done?'TUTORIAL':'TUTORIAL<small>ABOUT 4 MIN</small>'; }
