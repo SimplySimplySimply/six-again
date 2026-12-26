@@ -3753,6 +3753,75 @@ function juniorBtn(B){ const mine=myClub(); if(mine.players.length>=SQUAD_MIN) r
   const r=el('<div class="row" style="margin:8px 0"></div>'); r.appendChild(el(`<span>You need ${SQUAD_MIN-mine.players.length} more player${SQUAD_MIN-mine.players.length>1?'s':''}.</span>`)); r.appendChild(b); b.onclick=callUpJunior; B.appendChild(r); }
 // cutting a player still costs half his wage for every season left on his deal
 function cutCost(p){ return p.con&&p.con.yrs>0?{sal:Math.round(p.con.sal*.5/5)*5,yrs:p.con.yrs}:null; }
+// ---- trades: one of your players for one of theirs, while the Market is open
+let tradeSel=null, tradeClub=-1;
+function capSal(p){ return p.junior?0:p.con.sal; }
+function tradeGain(inP,outP,ci){ // what club ci thinks it gains by taking inP and giving up outP
+  const cl=clubs()[ci]; let g=playerValue(inP)-playerValue(outP);
+  if(outP.goat) g-=14; else if(outP.legend) g-=8; if(outP.prospect) g-=5;
+  const need=ORDER.filter(o=>o[0]===inP.pos).length||1, have=cl.players.filter(q=>q!==outP&&q.pos===inP.pos).length;
+  if(have<need) g+=2; else if(have>=need+2) g-=2;
+  g-=Math.max(0,inP.con.sal-outP.con.sal)/80;
+  g+=((noiseOf(inP,'t'+ci+outP.id)%5)-2)*.5;
+  return g; }
+function tradeSays(g,myP,theirP){ return g>=1||(g>=-1.5&&noiseOf(theirP,'u'+myP.id)%2===0); }
+function tradeCheck(myP,theirP,ci){ const c=C(), mine=myClub(), cl=clubs()[ci];
+  if(!marketOpen()) return 'Trades are open while the Market is: rounds 1 to 9, and free agency in the off-season.';
+  if(myP.junior||theirP.junior) return 'Juniors can\'t be traded.';
+  if(myP.agreed||theirP.agreed) return 'One of them has already agreed to join another club next season.';
+  if(capSal(theirP)>capSal(myP)&&payroll(mine)-capSal(myP)+capSal(theirP)>c.cap) return 'That would put you over the salary cap.';
+  if(capSal(myP)>capSal(theirP)&&payroll(cl)-capSal(theirP)+capSal(myP)>c.cap*1.04) return cl.name+' can\'t fit his wage under their cap.';
+  if(myP.pos!==theirP.pos&&!cl.players.some(q=>q!==theirP&&q.pos===theirP.pos)) return cl.name+' won\'t trade their only '+POSNAME[theirP.pos].toLowerCase()+'.';
+  return null; }
+function tradeLabel(g,ok){ const v=clamp(Math.round(50+g*6),0,100), rec=(C().staff.rec||1)>=3;
+  const [t,col]=g>=4?['KEEN','var(--good)']:g>=1?['OPEN','var(--amber)']:g>=-1.5?['UNSURE','var(--chalk)']:['NOT INTERESTED','var(--alert)'];
+  return `<span class="intr" style="color:${ok?col:'var(--muted)'}">${t}${rec?' '+v:''}</span>`; }
+function doTrade(myP,theirP,ci){ const c=C(), mine=myClub(), cl=clubs()[ci];
+  mine.players.splice(mine.players.indexOf(myP),1); cl.players.splice(cl.players.indexOf(theirP),1); mine.players.push(theirP); cl.players.push(myP);
+  for(const [p,k] of [[myP,cl],[theirP,mine]]){ p.yrsAt=0; delete p.approach; delete p.calm; delete p.hg; }
+  for(const k of [mine,cl]){ k.lineup=null; for(const p of [myP,theirP]){ if(k.kicker===p.id) k.kicker=null; if(k.capt===p.id) k.capt=null; } }
+  c.pending=(c.pending||[]).filter(o=>o.id!==myP.id&&o.id!==theirP.id);
+  c.tradeOffers=(c.tradeOffers||[]).filter(o=>o.want!==myP.id&&o.give!==theirP.id&&o.want!==theirP.id&&o.give!==myP.id);
+  c.trades=(c.trades||0)+1;
+  newsAdd('Trade: '+myP.name+' ('+POSNAME[myP.pos]+') goes to '+cl.name+', and '+theirP.name+' ('+POSNAME[theirP.pos]+') joins '+mine.name+'.'); }
+function proposeTrade(myP,theirP,ci){ const bad=tradeCheck(myP,theirP,ci); if(bad){ hubMsg(bad,true); return; }
+  const cl=clubs()[ci], g=tradeGain(myP,theirP,ci);
+  if(!tradeSays(g,myP,theirP)){ hubMsg(cl.name+' said no. They don\'t think '+myP.name+' is worth '+theirP.name+'.',true); return; }
+  doTrade(myP,theirP,ci); tradeSel=null; saveLeague(); hubMsg(cl.name+' said yes. '+theirP.name+' is yours.'); }
+// now and then a club asks for one of your players and offers one of theirs
+function aiTradeOffers(){ const c=C(), mine=myClub(); c.tradeOffers=(c.tradeOffers||[]).filter(o=>c.phase==='season'?c.round<o.until:c.phase==='offseason');
+  if(!marketOpen()||c.tradeOffers.length>=2||rnd()>.3) return;
+  for(const ci of shuffle([...clubs().keys()].filter(i=>i!==c.club))){ const cl=clubs()[ci];
+    const wants=shuffle(mine.players.filter(p=>!p.junior&&!p.agreed&&!p.goat&&ovr(p)>=66&&wouldStart(p,cl)&&!c.tradeOffers.some(o=>o.want===p.id)));
+    for(const p of wants){ const q=cl.players.filter(q=>!q.junior&&!q.agreed&&!q.legend&&!q.goat&&!q.prospect&&playerValue(q)>=playerValue(p)-4&&tradeGain(p,q,ci)>=1.5&&!tradeCheck(p,q,ci)).sort((a,b)=>playerValue(b)-playerValue(a))[0];
+      if(!q) continue; c.tradeOffers.push({ci,want:p.id,give:q.id,until:Math.min(c.round+2,10)});
+      newsAdd(cl.name+' want '+p.name+' and are offering '+q.name+' ('+POSNAME[q.pos]+', '+ovr(q)+') in a trade. Answer in CONTRACTS'+(c.phase==='season'?(c.round>=9?' before the next round.':' within two rounds.'):' before the season starts.')); return; } } }
+function tradeOffersCard(B){ const c=C(), mine=myClub(); const list=(c.tradeOffers||[]).map(o=>({o,my:mine.players.find(p=>p.id===o.want),f:findPlayer(o.give)})).filter(x=>x.my&&x.f&&x.f.ci===x.o.ci);
+  c.tradeOffers=list.map(x=>x.o); if(!list.length) return;
+  const card=el('<div class="card2"><p class="big2">TRADE OFFERS</p></div>'); B.appendChild(card);
+  for(const {o,my,f} of list){ const q=f.p, cl=clubs()[o.ci];
+    const row=el(`<div class="row" style="margin:6px 0;flex-wrap:wrap;gap:6px"><span class="grow">${esc(cl.name)} want <b>${esc(my.name)}</b> (${my.pos}, ${ovr(my)}, ${money(my.con.sal)} × ${my.con.yrs}) for <b>${esc(q.name)}</b> (${q.pos}, ${ovr(q)}, ${money(q.con.sal)} × ${q.con.yrs}).</span></div>`);
+    const y=document.createElement('button'); y.type='button'; y.className='pxbtn sm'; y.textContent='ACCEPT';
+    y.onclick=()=>{ const bad=tradeCheck(my,q,o.ci); if(bad){ hubMsg(bad,true); return; } doTrade(my,q,o.ci); saveLeague(); hubMsg(q.name+' is yours. '+my.name+' is off to '+cl.name+'.'); };
+    const n=document.createElement('button'); n.type='button'; n.className='pxbtn ghost sm'; n.textContent='NO THANKS';
+    n.onclick=()=>{ c.tradeOffers=c.tradeOffers.filter(x=>x!==o); newsAdd('Turned down '+cl.name+'\'s trade for '+my.name+'.'); saveLeague(); renderHub(); };
+    row.appendChild(y); row.appendChild(n); card.appendChild(row); } }
+function tradePanel(B){ const c=C(), mine=myClub(), myP=mine.players.find(p=>p.id===tradeSel); if(!myP){ tradeSel=null; return; }
+  const card=el(`<div class="card2"><p class="big2">TRADE ${esc(myP.name.toUpperCase())}</p><p>${posLab(myP)} · ${ovr(myP)} OVR · ${money(myP.con.sal)} × ${myP.con.yrs}. Pick who you want back. Contracts move with the players.</p><div class="row" style="flex-wrap:wrap;gap:6px"></div></div>`); B.appendChild(card);
+  const r=card.lastElementChild, sel=document.createElement('select'); sel.className='sel'; sel.setAttribute('aria-label','Club');
+  sel.appendChild(new Option('BEST FITS, ALL CLUBS',-1)); clubs().forEach((cl,ci)=>{ if(ci!==c.club) sel.appendChild(new Option(cl.name.toUpperCase(),ci)); }); sel.value=tradeClub;
+  sel.onchange=()=>{ tradeClub=+sel.value; renderHub(); }; r.appendChild(sel);
+  const x=document.createElement('button'); x.type='button'; x.className='pxbtn ghost sm'; x.textContent='CANCEL'; x.onclick=()=>{ tradeSel=null; renderHub(); }; r.appendChild(x);
+  const rows=[]; clubs().forEach((cl,ci)=>{ if(ci===c.club||(tradeClub>=0&&ci!==tradeClub)) return; for(const q of cl.players){ if(q.junior||q.agreed) continue; const g=tradeGain(myP,q,ci), bad=tradeCheck(myP,q,ci); if(tradeClub<0&&(bad||g<-1.5)) continue; rows.push({q,ci,g,bad}); } });
+  rows.sort((a,b)=>ovr(b.q)-ovr(a.q));
+  const tb=document.createElement('table'); tb.className='lad'; tb.innerHTML='<tr><th class="l">PLAYER</th><th>CLUB</th><th>POS</th><th>AGE</th><th>OVR</th><th>SALARY</th><th>LEFT</th></tr>';
+  if(!rows.length) tb.appendChild(el('<tr><td colspan="7">No club wants to trade for him right now.</td></tr>'));
+  for(const {q,ci,g,bad} of rows.slice(0,30)){ const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="l"></td><td>${clubs()[ci].abbr}</td><td>${posLab(q)}</td><td>${q.age}</td><td class="stars">${rateHtml(q)}</td><td>${money(q.con.sal)}</td><td>${q.con.yrs}</td>`; nameCell(tr.children[0],q);
+    const cell=actRow(tb,tr,7); cell.appendChild(el(tradeLabel(g,!bad)));
+    if(bad) cell.appendChild(el(`<span class="intr" style="color:var(--muted)">${esc(bad)}</span>`));
+    else { const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'; b.textContent='PROPOSE TRADE'; b.onclick=()=>proposeTrade(myP,q,ci); cell.appendChild(b); } }
+  const w=el('<div class="tblwrap"></div>'); w.appendChild(tb); B.appendChild(w); }
 // offer control: years, money (asking price up to +30%), and how keen he is at that offer
 function offerCtl(p,o){
   const w=document.createElement('span'); w.style.cssText='display:inline-flex;gap:4px;align-items:center;justify-content:flex-end;flex-wrap:wrap';
@@ -3865,6 +3934,7 @@ function completeRound(userRes){
   aiApproaches(c.round<12);
   if(c.round<10) aiMarket();
   c.round++;
+  if(c.phase==='season') aiTradeOffers();
   if(c.round===5&&!c.roles.nation&&!(c.natBest>0)&&c.cookOff!==c.season){ c.cookOff=c.season; c.offers=(c.offers||[]).filter(o=>o.k!=='nation'); c.offers.push({k:'nation',v:'COK'}); newsAdd('The Cook Islands want you as their coach for this year\'s internationals, alongside your club. The offer is on the Next Match tab.'); }
   if(c.round>=c.fixtures.length) startFinals();
   saveLeague();
@@ -3975,7 +4045,7 @@ function offNext(){
     if(c.goatDue&&!c.goatGiven){ const g=legendProspect('goat'); g.con={yrs:4,sal:askSalary(g)}; myClub().players.push(g); c.goatGiven=true; c.goatDue=false; o.goat=g.name;
       newsAdd(g.name+' ('+POSNAME[g.pos]+', '+g.age+') has signed with '+myClub().name+'. He could be the greatest of all time.'); }
     o.step='draft'; runDraft(); }
-  else if(o.step==='draft'){ for(const cl of clubs()) if(cl!==myClub()) aiTrim(cl); for(let i=0;i<6;i++) mkt().push(genFA()); o.step='fa'; }
+  else if(o.step==='draft'){ for(const cl of clubs()) if(cl!==myClub()) aiTrim(cl); for(let i=0;i<6;i++) mkt().push(genFA()); o.step='fa'; aiTradeOffers(); }
   else if(o.step==='fa'){ resolvePending(); const mine=myClub(); if(mine.players.length<SQUAD_MIN||payroll(mine)>c.cap){ saveLeague(); return false; } for(const cl of clubs()) if(cl!==mine){ aiTrim(cl); aiFill(cl); } newSeason(); }
   saveLeague(); return true;
 }
@@ -3990,7 +4060,7 @@ function draftPick(id){ const c=C(), D=c.off.draft; if(D.order[D.pick]!==c.club)
 function draftPass(){ const c=C(), D=c.off.draft; if(D.order[D.pick]!==c.club) return; D.pick++; runDraft(); saveLeague(); renderHub(); }
 function newSeason(){
   const c=C(); c.lastLadder=ladder().map(r=>r.i); c.season++; c.year++; c.round=0;
-  if(isWCYear(c.year)) setTimeout(()=>{ newsAdd('It\'s a World Cup year. The top eight nations meet after the finals.'); saveLeague(); },0); c.cap=Math.round(c.cap*1.03/50)*50; c.phase='season'; c.results=[]; c.finals=null; c.off=null; c.fixtures=roundRobin(clubs().length); c.last=null;
+  if(isWCYear(c.year)) setTimeout(()=>{ newsAdd('It\'s a World Cup year. The top eight nations meet after the finals.'); saveLeague(); },0); c.cap=Math.round(c.cap*1.03/50)*50; c.phase='season'; c.results=[]; c.finals=null; c.off=null; c.tradeOffers=[]; c.fixtures=roundRobin(clubs().length); c.last=null;
   for(const cl of clubs()){ for(const p of cl.players){ p.st=blankSt(); p.inj=0; } cl.lineup=null; cl.ts=blankTS(); }
   c.origin={games:[]}; c.tests=null; c.offers=[]; c.pending=[];
   c.market=[...mkt()].sort((a,b)=>ovr(b)-ovr(a)).slice(0,40); for(let i=0;i<6;i++) c.market.push(genFA());
@@ -4299,8 +4369,8 @@ function hubClubTab(B){
 function hubContracts(B){
   const c=C(), cl=myClub(), pay=payroll(cl), dead=deadNow(), R=clubRanks();
   const incoming=[]; clubs().forEach(k=>{ for(const p of k.players) if(p.agreed&&p.agreed.ci===c.club) incoming.push({p,from:k}); });
-  const box=el(`<div class="card2"><p class="lbl">SALARY CAP · ${money(pay)} OF ${money(c.cap)} · SQUAD ${cl.players.length}/${SQUAD_MAX} (MIN ${SQUAD_MIN})</p><div class="capbar${pay>c.cap?' over':''}"><i style="width:${Math.min(100,pay/c.cap*100)}%"></i></div>${dead?`<p>Includes <b>${money(dead)}</b> paid to players you've cut: ${(c.dead||[]).map(d=>esc(d.n)+' ('+money(d.sal)+(d.yrs>1?' for '+d.yrs+' seasons':'')+')').join(', ')}.</p>`:''}${pay>c.cap?'<p style="color:var(--alert)">Over the cap. Release players in CONTRACTS before the next season starts.</p>':''}${incoming.length?`<p>Joining next season: ${incoming.map(x=>esc(x.p.name)+' from '+esc(x.from.name)).join(', ')}.</p>`:''}<p style="color:var(--muted)">Cutting a player still costs half his wage for every season left on his deal.</p></div>`);
-  B.appendChild(box);
+  const box=el(`<div class="card2"><p class="lbl">SALARY CAP · ${money(pay)} OF ${money(c.cap)} · SQUAD ${cl.players.length}/${SQUAD_MAX} (MIN ${SQUAD_MIN})</p><div class="capbar${pay>c.cap?' over':''}"><i style="width:${Math.min(100,pay/c.cap*100)}%"></i></div>${dead?`<p>Includes <b>${money(dead)}</b> paid to players you've cut: ${(c.dead||[]).map(d=>esc(d.n)+' ('+money(d.sal)+(d.yrs>1?' for '+d.yrs+' seasons':'')+')').join(', ')}.</p>`:''}${pay>c.cap?'<p style="color:var(--alert)">Over the cap. Release players in CONTRACTS before the next season starts.</p>':''}${incoming.length?`<p>Joining next season: ${incoming.map(x=>esc(x.p.name)+' from '+esc(x.from.name)).join(', ')}.</p>`:''}<p style="color:var(--muted)">Cutting a player still costs half his wage for every season left on his deal. Trading him costs nothing.</p></div>`);
+  B.appendChild(box); tradeOffersCard(B); if(tradeSel){ tradePanel(B); return; }
   const tb=document.createElement('table'); tb.className='lad'; tb.innerHTML='<tr><th class="l">PLAYER</th><th>POS</th><th>AGE</th><th>OVR</th><th>SALARY</th><th>LEFT</th></tr>';
   for(const p of [...cl.players].sort((a,b)=>b.con.sal-a.con.sal)){ const tr=document.createElement('tr');
     const tag=p.junior?'JUNIOR · CAP-FREE':p.agreed?'JOINS '+clubs()[p.agreed.ci].abbr+' NEXT SEASON':p.approach?clubs()[p.approach.ci].abbr+' WANT HIM · DECIDES AFTER ROUND '+(p.approach.until+1):'';
@@ -4313,7 +4383,8 @@ function hubContracts(B){
     r.onclick=()=>{ if(cl.players.length<=SQUAD_MIN) return; if(r.dataset.sure!=='1'){ r.dataset.sure='1'; r.textContent='SURE? '+lab; return; }
       cl.players.splice(cl.players.indexOf(p),1); if(cost) (c.dead=c.dead||[]).push({n:p.name,sal:cost.sal,yrs:cost.yrs}); const left=p.con.yrs; p.con={yrs:0,sal:askSalary(p)}; p.inj=0; delete p.approach; mkt().push(p);
       newsAdd((left>1?'Terminated the contract of ':'Released ')+p.name+(cost?'. You still owe him '+money(cost.sal)+(cost.yrs>1?' a season for '+cost.yrs+' seasons':' this season'):'')+'. He\'s on the open market.'); cl.lineup=null; saveLeague(); renderHub(); };
-    act.appendChild(r); }
+    act.appendChild(r);
+    if(!p.junior&&!p.agreed){ const t=document.createElement('button'); t.type='button'; t.className='pxbtn sm'; t.textContent='TRADE'; t.disabled=!marketOpen(); t.title=marketOpen()?'Swap him for a player at another club.':'Trades open while the Market is: rounds 1 to 9, and free agency in the off-season.'; t.onclick=()=>{ tradeSel=p.id; tradeClub=-1; renderHub(); }; act.insertBefore(t,r); } }
   const w=el('<div class="tblwrap"></div>'); w.appendChild(tb); B.appendChild(w);
 }
 let stSub='leaders', stKey='pts', stScope='season';
@@ -4384,7 +4455,7 @@ function nextYearTable(B){
   const w=el('<div class="tblwrap"></div>'); w.appendChild(tb); B.appendChild(w);
 }
 function waitWeekBtn(B){ const c=C(); if(!(c.pending||[]).length) return; const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'; b.textContent='WAIT A WEEK · HEAR BACK FROM '+c.pending.length+' PLAYER'+(c.pending.length>1?'S':'');
-  b.onclick=()=>{ resolvePending(); aiMarket(); saveLeague(); hubMsg('The week is up. Check NEWS for who said yes.'); }; const r=el('<div class="row" style="margin:8px 0"></div>'); r.appendChild(b); B.appendChild(r); }
+  b.onclick=()=>{ resolvePending(); aiMarket(); aiTradeOffers(); saveLeague(); hubMsg('The week is up. Check NEWS for who said yes.'); }; const r=el('<div class="row" style="margin:8px 0"></div>'); r.appendChild(b); B.appendChild(r); }
 function hubMarket(B){
   const c=C(), mine=myClub(), pay=payroll(mine), open=marketOpen(), fc=faCommit();
   const when=c.phase==='season'?(open?'Open until round 10. '+(10-c.round)+' round'+(10-c.round>1?'s':'')+' left to sign players.':'Closed after round 10. It opens again in the off-season.'):c.phase==='offseason'?(open?'Open for free agency.':'Opens at the free agency step of the off-season.'):'Closed during the finals. It opens again in the off-season.';
