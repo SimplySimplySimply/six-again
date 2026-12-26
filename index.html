@@ -3269,6 +3269,8 @@ function toMenu(){ if(TUT.on){ TUT.on=false; syncTutBar(); } $('tipModal').hidde
 
 // ---------------------------------------------------------------- menu
 loadLeague();
+// one-off: the 26 Dec rollback code reset Adaptive to amateur. Put the Auckland career back where it was (LEGEND+, 2.75) once
+if(!store.get('adaptFix1',false)){ store.set('adaptFix1',1); const c0=LEAGUE&&LEAGUE.career; if(c0&&c0.club===16&&DIFF==='adaptive'&&ADAPT<2.75){ ADAPT=2.75; store.set('adapt',ADAPT); } }
 let youI=store.get('you',7), oppI=store.get('opp',-1), picking='you', len=store.get('len','std');
 // rep teams in quick match: any rep team can be the opponent; you can only pick the ones you've coached in career
 let youRep=store.get('youRep',null), oppRep=store.get('oppRep',null), REP_READY=false; // REP_TEAMS is defined further down
@@ -3379,7 +3381,7 @@ $('bkLoad').onchange=()=>{ const f=$('bkLoad').files[0]; if(!f) return; f.text()
 $('bkRestore').onclick=async()=>{ bkMsg(''); try{ bkPending=await readCode($('bkIn').value); $('bkConfirm').hidden=false; }catch(e){ bkPending=null; bkMsg(e.message||'That code didn’t work.',true); } };
 $('bkNo').onclick=()=>{ bkPending=null; $('bkConfirm').hidden=true; };
 $('bkYes').onclick=()=>{ const d=bkPending; if(!d) return; bkPending=null; $('bkConfirm').hidden=true;
-  LEAGUE=d.league; const st=d.settings||{}; if(st.diff){ DIFF=st.diff; store.set('diff',DIFF); } if(st.adapt!=null){ ADAPT=st.adapt; store.set('adapt',ADAPT); } if(st.len){ len=st.len; store.set('len',len); } if(st.you!=null){ youI=st.you; store.set('you',youI); }
+  LEAGUE=d.league; const st=d.settings||{}; if(st.diff){ DIFF=st.diff; store.set('diff',DIFF); } if(st.adapt!=null){ ADAPT=Math.max(st.adapt,ADAPT); store.set('adapt',ADAPT); } if(st.len){ len=st.len; store.set('len',len); } if(st.you!=null){ youI=st.you; store.set('you',youI); }
   ensureStars(LEAGUE); ensureLegends(LEAGUE); ensureKits(LEAGUE); ensurePotential(LEAGUE); ensureAway(LEAGUE); ensureNats(LEAGUE); ensureOrigins(LEAGUE); ensureReal(LEAGUE); ensureQuick(LEAGUE); ensureRealLegends(LEAGUE); ensureSR(LEAGUE); ensurePos2(LEAGUE); saveLeague(); clearMatchSave(); syncMenu(); syncDiff(); drawHomeKits();
   const c=LEAGUE.career; bkMsg('Restored. '+(c?'Your career with '+LEAGUE.clubs[c.club].name+' (season '+c.season+') is ready under CAREER.':'Your clubs and players are back.')); openBackupOut(); };
 async function openBackupOut(){ try{ $('bkOut').value=await makeCode(); }catch(e){} }
