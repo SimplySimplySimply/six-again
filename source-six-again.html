@@ -1619,7 +1619,7 @@ function matchSnap(extra){
   const s={v:1,at:Date.now(),sides:G.sides,len:G.len,ctx:(G.opts&&G.opts.ctx)||null,
     score:[...G.score],half:G.half,clock:G.clock,poss:G.poss,tackles:G.tackles,maxT:G.maxT,x:G.ptb.x,y:G.ptb.y,kick:null,
     firstRecv:G.firstRecv,stats:G.stats,ps:G.ps,lineSpeed:[...G.lineSpeed],tryRecs:G.tryRecs,ic:G.ic,A:G.A,golden:!!G.golden,goldenEnd:G.goldenEnd||0,hooterDone:!!G.hooterDone,bench:G.bench,
-    players:G.P.map(T=>T.map(p=>({rec:p.rec,body:p.body,name:p.name,r:p.r,skin:p.skin,hair:p.hair,stam:+p.stam.toFixed(3),off:!!p.off,bin:!!p.bin,binT:p.binT||0,hurt:!!p.hurt}))),hurt:G.hurt,sent:G.sent,
+    players:G.P.map(T=>T.map(p=>({rec:p.rec,body:p.body,name:p.name,r:p.r,skin:p.skin,hair:p.hair,stam:+p.stam.toFixed(3),off:!!p.off,bin:!!p.bin,binT:p.binT||0,hurt:!!p.hurt}))),hurt:G.hurt,sent:G.sent,bans:G.bans||[],
     label:G.t[0].abbr+' '+G.score[0]+'–'+G.score[1]+' '+G.t[1].abbr+' · '+fmtClock()};
   return Object.assign(s,extra||{});
 }
@@ -1641,7 +1641,7 @@ function resumeMatch(S){
   Object.assign(G,{score:[...S.score],half:S.half,clock:S.clock,stats:S.stats,lineSpeed:[...S.lineSpeed],tryRecs:S.tryRecs,ic:S.ic,golden:!!S.golden,goldenEnd:S.goldenEnd||0,hooterDone:!!S.hooterDone,bench:S.bench,firstRecv:S.firstRecv});
   G.officials=mkOfficials(); if(S.ps) G.ps=S.ps;
   S.players.forEach((T,ti)=>T.forEach((d,k)=>{ const p=G.P[ti][k]; if(!p) return; Object.assign(p,{rec:d.rec,body:d.body||p.body,name:d.name,short:d.name.split(' ').slice(-1)[0],r:{...d.r},skin:d.skin,hair:d.hair,stam:d.stam,off:!!d.off,bin:!!d.bin,binT:d.binT||0,hurt:!!d.hurt}); }));
-  G.hurt=S.hurt||[]; G.sent=S.sent||[]; G.A=S.A||achFresh(); G.A.s0=G.score[0]; G.A.s1=G.score[1];
+  G.hurt=S.hurt||[]; G.sent=S.sent||[]; G.bans=S.bans||[]; G.A=S.A||achFresh(); G.A.s0=G.score[0]; G.A.s1=G.score[1];
   if(S.kick!=null){ kickOff(S.kick); }
   else { G.poss=S.poss; G.maxT=S.maxT||6; G.tackles=S.tackles; beginPTB(S.x,S.y,null,{teleport:true}); }
   banner('MATCH RESUMED','small'); return true;
@@ -1824,7 +1824,7 @@ function setupMatch(sA,sB,len,opts={}){
   G.sides=[sA,sB]; G.opts=opts; G.len=len; G.golden=false; G.goldenEnd=0; G.lsHalf=0; G.tryRecs=[[],[]]; G.ic=[0,0]; G.A=achFresh(); G.subOut=[];
   G.bench=[(sA.bench||[]).map(r=>({rec:r,stam:1})),(sB.bench||[]).map(r=>({rec:r,stam:1}))];
   G.t=[mkTeam(sA),mkTeam(sB)]; G.P=[mkSquad(sA,0),mkSquad(sB,1)]; G.all=[...G.P[0],...G.P[1]];
-  G.ps={}; G.celeb=null; G.fw=[]; G.fwQ=[]; G.assist=null; G.votes=null; G.hurt=[]; G.sent=[]; G.flash=0; for(const T of G.P) for(const p of T) ps(p);
+  G.ps={}; G.celeb=null; G.fw=[]; G.fwQ=[]; G.assist=null; G.votes=null; G.hurt=[]; G.sent=[]; G.bans=[]; G.flash=0; for(const T of G.P) for(const p of T) ps(p);
   G.score=[0,0]; G.half=1; G.clock=0; G.clockK=CLOCK_K[len]||CLOCK_K.std; G.hooter=false; G.hooterDone=false;
   G.poss=0; G.tackles=0; G.maxT=6; G.contact=null; G.queued=null; G.shapeCall=false; // nothing carried over from the last match
   G.stats=[mkStats(),mkStats()]; G.lineSpeed=['medium','medium']; G.pendingLS=null; G.ts=1; G.slow=1; G.floats=[];
@@ -2171,10 +2171,13 @@ function highTackle(c,q){
   const r=rnd(), send=hurt?r<(kill?.45:.35):r<(kill?.08:.02), bin=!send&&(hurt||r<(kill?.38:.14));
   penalty(a,c.x,c.y,'HIGH TACKLE');
   if((send||bin)&&q.team===0&&G.A){ if(send) G.A.off=1; else G.A.bin=1; }
-  if(send||bin){ q.off=true; q.bin=bin; q.binT=G.clock+600; if(send&&q.rec) G.sent.push(q.rec);
+  if(send||bin){ q.off=true; q.bin=bin; q.binT=G.clock+600;
+    // the match review: most sin bins end there; a bad one (he hurt someone) can still bring a one-week ban. Send-offs get 1 to 4 weeks, more if he hurt someone
+    if(q.rec){ const wk=send?(hurt?pickW([1,2,3,4],[.15,.35,.35,.15]):pickW([1,2,3,4],[.4,.35,.2,.05])):(rnd()<(hurt?.3:.06)?1:0); (G.bans=G.bans||[]).push({id:q.rec,wk,send}); if(send) G.sent.push(q.rec); }
     setTimeout(()=>{ if(G.t[0]){ banner(send?'SENT OFF!':'SIN BIN · 10 MIN'); SFX.siren(); crowdReact('bin',q.team); } },950);
     G.floats.push({t:send?'SENT OFF':'SIN BIN',x:q.x,y:q.y-2,life:1.8}); }
 }
+function pickW(v,w){ let r=rnd()*w.reduce((a,b)=>a+b,0); for(let i=0;i<v.length;i++){ r-=w[i]; if(r<=0) return v[i]; } return v[v.length-1]; }
 function returnFromBin(){ for(const p of G.all) if(p.off&&p.bin&&G.clock>=p.binT){ p.off=false; p.bin=false; floatTxt('BACK ON',{x:2,y:G.cam.y}); } }
 function parkOff(){ for(const p of G.all) if(p.off){ p.x=-8; p.y=G.cam.y; p.vx=p.vy=0; p.down=0; } }
 function driveSp(c,k){ const n=k.tk.length, ts=k.tk.reduce((s,q)=>s+q.r.str,0)/Math.max(1,n); return clamp(.45+2.6*(c.r.str-ts)+.6*(c.r.str-.5),.1,2.6)/(1+.5*(n-1)); }
@@ -3142,7 +3145,7 @@ function hud(){
   if(G.poss===0) chip=`${G.t[1].abbr} LINE: <em>${G.lineSpeed[1].toUpperCase()}</em>`;
   else chip=`${G.t[1].abbr} <em>${STYLES[G.t[1].style].short}</em>`;
   for(const ti of [0,1]){ const off=G.P[ti].filter(p=>p.off); if(off.length){ const bin=off.filter(p=>p.bin).map(p=>Math.max(0,Math.ceil((p.binT-G.clock)/60)));
-    chip+=`<br>${G.t[ti].abbr} <em style="color:var(--alert)">${9-off.length} PLAYERS</em>${bin.length?' · BIN '+Math.min(...bin)+' MIN':''}`; } }
+    chip+=`<br>${G.t[ti].abbr} <em style="color:var(--alert)">${NST-off.length} PLAYERS</em>${bin.length?' · BIN '+Math.min(...bin)+' MIN':''}`; } }
   if($('chip').innerHTML!==chip) $('chip').innerHTML=chip;
   // whoever has the ball: yours, or theirs (with their team's tag) while they're carrying it
   const oc=!uc&&G.ball.st==='held'&&G.ball.h&&G.ball.h.team===1&&G.phase!=='menu'?G.ball.h:null, cc=uc||oc, cb=$('carrier');
@@ -3926,9 +3929,13 @@ function applyMatch(res,regular){
     const ts=cl.ts=cl.ts||blankTS(); ts.gp++; ts.pf+=pf; ts.pa+=pa;
     if(T){ ts.t+=T.t; ts.m+=T.m; ts.lb+=T.lb; ts.tk+=T.tk; ts.mt+=T.mt; ts.err+=T.err; ts.sets+=T.sets; ts.bad+=T.bad; } if(TO) ts.tc+=TO.t;
     for(const p of lineupOf(cl)){ const chance=ci===c.club?.026-.004*(med-1):.026; if(rnd()<chance){ p.inj=Math.max(1,1+Math.floor(rnd()*(rnd()<.75?2:4))-(ci===c.club?Math.floor((med-1)/2):0)); if(ci===c.club) newsAdd(p.name+' ('+POSNAME[p.pos]+') injured, out '+p.inj+(p.inj>1?' weeks.':' week.')); } } }
-  for(const [list,susp] of [[res.injured||[],false],[res.sent||[],true]]) for(const id of list) for(const cl of clubs()){ const p=cl.players.find(q=>q.id===id); if(!p) continue;
-    const wk=susp?2+Math.floor(rnd()*3):1+Math.floor(rnd()*3); p.inj=Math.max(p.inj||0,wk+1);
-    if(cl===myClub()) newsAdd(p.name+(susp?' was sent off and is suspended for ':' was hurt in a high tackle and is out for ')+wk+' week'+(wk>1?'s':'')+'.'); }
+  const findP=id=>{ for(const cl of clubs()){ const p=cl.players.find(q=>q.id===id); if(p) return {p,cl}; } return null; };
+  for(const id of res.injured||[]){ const f=findP(id); if(!f) continue; const wk=1+Math.floor(rnd()*3); f.p.inj=Math.max(f.p.inj||0,wk+1);
+    if(f.cl===myClub()) newsAdd(f.p.name+' was hurt in a high tackle and is out for '+wk+' week'+(wk>1?'s':'')+'.'); }
+  // older saved matches only listed send-offs: treat those as a two-week ban
+  const bans=res.bans||(res.sent||[]).map(id=>({id,wk:2,send:true}));
+  for(const b of bans){ const f=findP(b.id); if(!f) continue; if(b.wk>0) f.p.inj=Math.max(f.p.inj||0,b.wk+1); if(f.cl!==myClub()) continue;
+    newsAdd(b.send?f.p.name+' was sent off and is suspended for '+b.wk+' week'+(b.wk>1?'s':'')+'.':b.wk?f.p.name+'\'s sin bin was put on report. He\'s suspended for 1 week.':'No further action for '+f.p.name+'\'s sin bin. He\'s free to play next week.'); }
   let top;
   if(res.votes) top=res.votes.map(id=>all.find(x=>x.p.id===id)).filter(Boolean);
   else top=all.map(x=>({...x,r:rateLine(x.line,x.won)})).sort((a,b)=>b.r-a.r).slice(0,3);
@@ -4212,7 +4219,7 @@ function careerOpts(ctx){
     onEnd:()=>{ const us=G.score[0], th=G.score[1];
       const L=[{},{}]; for(const [id,s] of Object.entries(G.ps||{})) L[s.team][id]=s;
       const T=[teamLine(L[0],G.stats[0].sets,G.stats[0].bad),teamLine(L[1],G.stats[1].sets,G.stats[1].bad)], votes=G.votes||matchVotes();
-      const res=home?{h,a,sh:us,sa:th,lh:L[0],la:L[1],tmH:T[0],tmA:T[1],votes}:{h,a,sh:th,sa:us,lh:L[1],la:L[0],tmH:T[1],tmA:T[0],votes}; res.injured=[...(G.hurt||[])]; res.sent=[...(G.sent||[])];
+      const res=home?{h,a,sh:us,sa:th,lh:L[0],la:L[1],tmH:T[0],tmA:T[1],votes}:{h,a,sh:th,sa:us,lh:L[1],la:L[0],tmH:T[1],tmA:T[0],votes}; res.injured=[...(G.hurt||[])]; res.sent=[...(G.sent||[])]; res.bans=[...(G.bans||[])];
       achMatchEnd(home?a:h);
       G.phase='menu'; $('hud').hidden=true; G.t=[null,null]; G.all=[]; G.P=[[],[]];
       if(isFinal) completeFinalsWeek(res); else completeRound(res);
