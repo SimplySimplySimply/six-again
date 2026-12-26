@@ -71,6 +71,7 @@ button{font:inherit;color:inherit}
 #defBar .pending{outline:2px dashed var(--amber);outline-offset:1px}
 #defBar button:not(.on){background:rgba(27,45,36,.55);color:var(--chalk);box-shadow:inset -2px -3px 0 rgba(0,0,0,.3),0 2px 0 rgba(0,0,0,.5)}
 #banner{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%) scale(.6);font-family:var(--display);font-weight:700;font-size:44px;color:var(--amber);text-shadow:3px 3px 0 #000,-1px -1px 0 #000;opacity:0;pointer-events:none;white-space:nowrap;text-align:center}
+#banner small{display:block;font-size:.42em;color:var(--chalk);letter-spacing:.08em;margin-top:6px}
 #banner.small{font-size:20px;top:24%;color:var(--chalk)}
 #banner.try{font-size:64px}
 #banner.show{opacity:1;transform:translate(-50%,-50%) scale(1);transition:transform .18s steps(3),opacity .05s}
@@ -1854,13 +1855,13 @@ function startRestart(type,kt){
   kicker.x=x-1; kicker.y=clampY(y-d*1.4);
   const deep=type==='kickoff'?0:6;
   const ko=type==='kickoff';
-  const spots=ko?[[34,45],[22,39],[46,39],[34,35],[10,30],[58,30],[34,27],[22,17],[46,17],[34,11]]:[[34,40],[14,32],[54,32],[24,22],[44,22],[10,14],[58,14],[26,12],[34,12],[42,12]];
+  const spots=ko?[[34,45],[22,39],[46,39],[34,35],[12,13],[56,13],[34,27],[22,17],[46,17],[34,11]]:[[34,40],[14,32],[54,32],[24,22],[44,22],[10,14],[58,14],[26,12],[34,12],[42,12]];
   const ord=ko?['FB','PR','LK','SR','WG','WG','CE','FE','HB','HK']:['FB','WG','WG','CE','FE','HB','PR','HK','LK','SR'], used=new Set();
   ord.forEach((pos,i)=>{ const p=R.find(q=>q.pos===pos&&!used.has(q))||R.find(q=>!used.has(q)); if(!p) return; used.add(p); p.x=spots[i][0]; p.y=clampY(y+d*(spots[i][1]+deep)); });
   const b=G.ball; b.st='tee'; b.h=null; b.x=x; b.y=y; b.z=.2; b.kick=null; b.pass=null; b.fg=null;
   G.restart={type,kt,x,y,kicker,t:0};
   G.phase='restart'; G.cam.y=camTarget();
-  SFX.whistle(); banner(type==='kickoff'?G.t[kt].abbr+' KICK OFF'+(!G.crowdShown&&!TUT.on?' · CROWD '+CROWD.att.toLocaleString('en-NZ'):''):'GOAL-LINE DROPOUT'); G.crowdShown=true; refSignal('arm'); if(type==='kickoff') crowdReact('kickoff',kt);
+  SFX.whistle(); banner(type==='kickoff'?G.t[kt].abbr+' KICK OFF':'GOAL-LINE DROPOUT','big',type==='kickoff'&&!G.crowdShown&&!TUT.on?'CROWD '+CROWD.att.toLocaleString('en-NZ'):''); G.crowdShown=true; refSignal('arm'); if(type==='kickoff') crowdReact('kickoff',kt);
   if(kt===0) showHint('Swipe up to kick. Direction aims, swipe length sets distance.');
 }
 function restartKick(ax,ay,D){
@@ -3133,7 +3134,9 @@ function drawGoal(){
 
 // ---------------------------------------------------------------- HUD
 let bannerT=0;
-function banner(text,kind='big'){ const el=$('banner'); el.textContent=text; el.className=kind; void el.offsetWidth; el.classList.add('show'); clearTimeout(bannerT); bannerT=setTimeout(()=>el.classList.remove('show'),kind==='small'?950:1500); }
+function banner(text,kind='big',sub){ const el=$('banner'); el.textContent=text; if(sub){ const sm=document.createElement('small'); sm.textContent=sub; el.appendChild(sm); } el.className=kind; el.style.fontSize='';
+  // never wider than the screen: shrink long banners to fit
+  const W=(el.parentElement||document.body).clientWidth, w=el.offsetWidth; if(W&&w>W*.92){ const f=parseFloat(getComputedStyle(el).fontSize)||44; el.style.fontSize=Math.floor(f*W*.92/w)+'px'; } void el.offsetWidth; el.classList.add('show'); clearTimeout(bannerT); bannerT=setTimeout(()=>el.classList.remove('show'),kind==='small'?950:1500); }
 function showHint(t){ const h=$('hint'); h.textContent=t; h.hidden=false; }
 function hideHint(){ $('hint').hidden=true; }
 const setT=(el,v)=>{ if(el.textContent!==v) el.textContent=v; };
