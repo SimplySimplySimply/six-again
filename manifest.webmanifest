@@ -1,7 +1,7 @@
 {
   "name": "Six Again",
   "short_name": "Six Again",
-  "description": "Retro 9-a-side rugby league.",
+  "description": "Retro 10-a-side rugby league.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

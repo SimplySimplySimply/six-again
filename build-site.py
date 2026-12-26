@@ -9,7 +9,7 @@ head=f'''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="description" content="Retro 9-a-side rugby league. Swipe to pass, kick and break the line.">
+<meta name="description" content="Retro 10-a-side rugby league. Swipe to pass, kick and break the line.">
 <meta name="theme-color" content="#0a130f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -31,7 +31,7 @@ if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.se
 </html>
 '''
 open(f'{OUT}/index.html','w').write(head+s+tail)
-manifest={"name":"Six Again","short_name":"Six Again","description":"Retro 9-a-side rugby league.","start_url":"./","scope":"./","display":"fullscreen","display_override":["fullscreen","standalone"],"orientation":"landscape","background_color":"#0a130f","theme_color":"#0a130f",
+manifest={"name":"Six Again","short_name":"Six Again","description":"Retro 10-a-side rugby league.","start_url":"./","scope":"./","display":"fullscreen","display_override":["fullscreen","standalone"],"orientation":"landscape","background_color":"#0a130f","theme_color":"#0a130f",
   "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
 open(f'{OUT}/manifest.webmanifest','w').write(json.dumps(manifest,indent=2))
 sw=f'''// Six Again offline cache. Bump the version to ship an update.
@@ -66,5 +66,5 @@ def icon(size,pad):
     return im.resize((size,size),Image.NEAREST)
 icon(192,0).save(f'{OUT}/icon-192.png'); icon(512,0).save(f'{OUT}/icon-512.png'); icon(180,0).save(f'{OUT}/apple-touch-icon.png')
 m=Image.new('RGB',(512,512),(10,19,15)); m.paste(icon(352,0),(80,80)); m.save(f'{OUT}/icon-maskable-512.png')
-open(f'{OUT}/README.md','w').write('# Six Again\n\nRetro 9-a-side rugby league. Open the site, then use **Add to Home Screen** to play full screen.\n\nProgress saves on each device. Use **Backup & Restore** on the home screen to move a league between devices.\n')
+open(f'{OUT}/README.md','w').write('# Six Again\n\nRetro 10-a-side rugby league. Open the site, then use **Add to Home Screen** to play full screen.\n\nProgress saves on each device. Use **Backup & Restore** on the home screen to move a league between devices.\n')
 print('built', sorted(os.listdir(OUT)))
