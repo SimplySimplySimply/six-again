@@ -194,6 +194,24 @@ table td.pcell,table th.pcell{min-width:160px;text-align:left!important} td.pcel
 .how b{font-family:var(--display);font-size:11px;color:var(--amber);display:block;margin-bottom:4px;letter-spacing:.05em}
 .how p{font-size:14px}
 .tblwrap{overflow-x:auto;margin-top:8px}
+/* nothing should ever need a sideways scroll: tables wrap and tighten to fit the screen */
+#careerHub,.overlay .panel,#qSetup{container-type:inline-size}
+table.lad td.l,table.lad th.l{white-space:normal}
+.acts{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px}
+.acts .pxbtn{white-space:normal}
+.repT td.l{white-space:normal}
+.repT td.form{white-space:normal}
+@container (max-width:760px){
+  table.lad,.repT{font-size:13px}
+  table.lad td,table.lad th,.repT td,.repT th{padding:4px 3px}
+  .stars .sg{font-size:10px;letter-spacing:-1.5px}
+  .stp button{padding:6px 7px}.stp span{padding:0 5px;min-width:3.4em}
+}
+@container (max-width:620px){
+  table.lad,.repT{font-size:12px}
+  table.lad th,.repT th{font-size:9px;letter-spacing:0}
+  table.lad td,table.lad th,.repT td,.repT th{padding:3px 2px}
+}
 .sheet{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;min-width:520px}
 .sheet.qsT{min-width:0}.sheet.qsT th:nth-child(2),.sheet.qsT td:nth-child(2){text-align:left;white-space:nowrap}.sheet.qsT th:nth-child(3),.sheet.qsT td:nth-child(3){text-align:center}.sheet.qsT tr.me td{background:rgba(255,178,46,.14)}
 .sheet th{font-family:var(--display);font-size:10px;color:var(--muted);text-align:center;padding:4px;letter-spacing:.06em}
@@ -285,7 +303,7 @@ select.sel{font-family:var(--body);font-size:14px;background:#0e1914;color:var(-
 .club.locked{opacity:.45}
 .kitMini{width:22px;height:34px;image-rendering:pixelated;margin:0 4px}
 .kitRow{gap:6px;flex-wrap:wrap}
-.repT{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;min-width:640px}
+.repT{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
 .repT th{font-family:var(--display);font-size:10px;color:var(--muted);text-align:center;padding:4px 6px;letter-spacing:.06em;white-space:nowrap}
 .repT td{padding:5px 6px;border-bottom:1px solid #22362c;text-align:center;white-space:nowrap}
 .repT .l{text-align:left}
@@ -1471,7 +1489,7 @@ function formXP(p,line,won,facF){ // one game's XP from how well he played
 function potStr(p){ const o=ovr(p), P=potOf(p); return P>o?' (POT '+P+')':' (MAX)'; }
 function rateStr(p){ return starStr(stars(p))+' '+ovr(p)+potStr(p); }
 function rateHtml(p){ const o=ovr(p), P=potOf(p), s=stars(p), ps=Math.max(s,starsOf(P));
-  return '★'.repeat(s)+'<span class="potst">'+'★'.repeat(ps-s)+'</span>'+'☆'.repeat(5-ps)+'<b class="ovr">'+o+'</b><small class="potn" title="Potential: he can grow to '+P+'">/'+P+'</small>'; }
+  return '<span class="sg">'+'★'.repeat(s)+'<span class="potst">'+'★'.repeat(ps-s)+'</span>'+'☆'.repeat(5-ps)+'</span><b class="ovr">'+o+'</b><small class="potn" title="Potential: he can grow to '+P+'">/'+P+'</small>'; }
 function starStr(n){ return '★'.repeat(n)+'☆'.repeat(5-n); }
 let PID=1;
 // Origin isn't just for Australians: plenty of Pacific players grew up in Queensland or New South Wales and play Origin too
@@ -3682,7 +3700,7 @@ function traitLine(p){ return (p.tr||[]).map(t=>TRAITS[t][0]).join(' · '); }
 function nameCell(td,p,extra){ td.textContent=nameTag(p); const t=traitLine(p); if(t||extra){ const s=document.createElement('small'); s.className='trt'; s.textContent=[t,extra].filter(Boolean).join(' · '); s.title=(p.tr||[]).map(k=>TRAITS[k][0]+': '+TRAITS[k][1]).join('\n'); td.appendChild(s); } }
 // young players want paying for the extra years they sign away
 function askFor(p,y){ const a=askSalary(p); return y>2&&p.age<=24?Math.round(a*(1+.07*(y-2))/5)*5:a; }
-function actRow(tb,tr,cols){ tr.classList.add('hasact'); tb.appendChild(tr); const a=document.createElement('tr'); a.className='act'; a.innerHTML=`<td colspan="${cols}" class="r"></td>`; tb.appendChild(a); const td=a.firstElementChild; td.style.cssText='white-space:normal'; return td; }
+function actRow(tb,tr,cols){ tr.classList.add('hasact'); tb.appendChild(tr); const a=document.createElement('tr'); a.className='act'; a.innerHTML=`<td colspan="${cols}" class="r"></td>`; tb.appendChild(a); const td=a.firstElementChild; td.style.cssText='white-space:normal'; const box=document.createElement('div'); box.className='acts'; td.appendChild(box); return box; }
 function potRange(p){ const P=potOf(p); if(p.prospect) return [P,P]; const w=[6,4,2,1][Math.min(3,(C().staff.rec||1)-1)], off=(noiseOf(p,'scout')%(2*w+1))-w, mid=P+off; return [Math.max(ovr(p),mid-w),Math.min(POT_CAP+3,mid+w)]; }
 function clubRanks(){ const c=C(); let order;
   if((c.phase==='season'&&c.round>=3)||c.phase==='finals'||c.phase==='tests'||c.phase==='offseason') order=ladder().map(r=>r.i);
@@ -4177,7 +4195,7 @@ function hubRealPick(B){
     delete c.realPick; saveLeague(); hubTab='squad'; renderHub(); };
   B.appendChild(card);
 }
-function el(html){ const d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstElementChild; }
+function el(html){ const d=document.createElement('template'); d.innerHTML=html.trim(); return d.content.firstElementChild; }
 function hubNext(B){
   const c=C();
   if(c.phase==='offseason') return hubOff(B);
@@ -4418,7 +4436,7 @@ function hubContracts(B){
     const act=actRow(tb,tr,6);
     if(p.con.yrs<=1&&c.phase!=='offseason'&&!p.agreed) act.appendChild(offerCtl(p,{label:'EXTEND',plus:true,own:true,interest:(sal,y)=>interestIn(p,c.club,sal,y,{ranks:R,own:true}),go:(sal,y)=>offerOwn(p,sal,y,false)}));
     const cost=cutCost(p), r=document.createElement('button'); r.type='button'; r.className='pxbtn ghost sm';
-    const lab=(p.con.yrs>1?'TERMINATE':'RELEASE')+(cost?' · PAY '+money(cost.sal)+(cost.yrs>1?' × '+cost.yrs:''):''); r.textContent=lab; r.disabled=cl.players.length<=SQUAD_MIN||!!p.agreed;
+    const lab=(p.con.yrs>1?'TERMINATE':'RELEASE')+(cost?' · '+money(cost.sal)+(cost.yrs>1?'×'+cost.yrs:''):''); r.textContent=lab; r.disabled=cl.players.length<=SQUAD_MIN||!!p.agreed;
     r.title=cost?'He goes to the open market, and you still pay half his wage for each season left on his deal.':'Let him go to the open market.';
     r.onclick=()=>{ if(cl.players.length<=SQUAD_MIN) return; if(r.dataset.sure!=='1'){ r.dataset.sure='1'; r.textContent='SURE? '+lab; return; }
       cl.players.splice(cl.players.indexOf(p),1); if(cost) (c.dead=c.dead||[]).push({n:p.name,sal:cost.sal,yrs:cost.yrs}); const left=p.con.yrs; p.con={yrs:0,sal:askSalary(p)}; p.inj=0; delete p.approach; mkt().push(p);
@@ -4791,7 +4809,7 @@ function renderRepPicker(B,key){
   REP_SLOTS.forEach((lab,k)=>{ const x=sel[k]&&byId[sel[k]], tr=document.createElement('tr'); if(k===NST) tr.className='gap';
     const want=k<NST?ORDER[k][0]:null;
     if(x){ const p=x.p, oop=want&&!fitsAt(p,want);
-      tr.innerHTML=`<td class="spot">${lab.toUpperCase()}</td><td class="l nm"></td><td>${esc(abbrAt(x))}</td><td class="${oop?'oopT':''}">${POSNAME[p.pos].toUpperCase()}<small class="p2"> / ${POSNAME[pos2Of(p)].toUpperCase()}</small></td><td class="stars">${rateHtml(p)}</td><td class="form">${formStr(p)}</td><td></td>`;
+      tr.innerHTML=`<td class="spot">${lab.toUpperCase()}</td><td class="l nm"></td><td>${esc(abbrAt(x))}</td><td class="${oop?'oopT':''}" title="${POSNAME[p.pos]} / ${POSNAME[pos2Of(p)]}">${posLab(p)}</td><td class="stars">${rateHtml(p)}</td><td class="form">${formStr(p)}</td><td></td>`;
       tr.querySelector('.nm').textContent=nameTag(p); }
     else tr.innerHTML=`<td class="spot">${lab.toUpperCase()}</td><td class="l nm" style="color:var(--muted)">Overseas player</td><td>–</td><td>–</td><td>–</td><td>–</td><td></td>`;
     const bt=document.createElement('button'); bt.type='button'; bt.className='pxbtn sm'; bt.textContent='CHANGE'; bt.onclick=()=>openRepPick(key,k); tr.lastElementChild.appendChild(bt); tb.appendChild(tr); });
@@ -4809,7 +4827,7 @@ function openRepPick(key,k){
   const close=()=>ov.remove();
   const choose=id=>{ const other=id?sel.indexOf(id):-1; if(other>=0&&other!==k) sel[other]=sel[k]; sel[k]=id; saveLeague(); close(); renderHub(); };
   for(const {p,ci} of list){ const tr=document.createElement('tr'), at=sel.indexOf(p.id); if(at===k) tr.className='me';
-    tr.innerHTML=`<td class="l nm"></td><td>${esc(abbrAt({p,ci}))}</td><td class="${fit(p)?'':'oopT'}">${POSNAME[p.pos].toUpperCase()}<small class="p2"> / ${POSNAME[pos2Of(p)].toUpperCase()}</small></td><td class="stars">${rateHtml(p)}</td><td class="form">${formStr(p)}</td><td class="tagc">${at===k?'PICKED':at>=0?'IN SQUAD · '+esc(REP_SLOTS[at].toUpperCase()):''}</td>`;
+    tr.innerHTML=`<td class="l nm"></td><td>${esc(abbrAt({p,ci}))}</td><td class="${fit(p)?'':'oopT'}" title="${POSNAME[p.pos]} / ${POSNAME[pos2Of(p)]}">${posLab(p)}</td><td class="stars">${rateHtml(p)}</td><td class="form">${formStr(p)}</td><td class="tagc">${at===k?'PICKED':at>=0?'IN SQUAD · '+esc(REP_SLOTS[at].toUpperCase()):''}</td>`;
     tr.querySelector('.nm').textContent=nameTag(p); tr.onclick=()=>choose(p.id); tb.appendChild(tr); }
   const tr=document.createElement('tr'); tr.innerHTML='<td class="l nm" style="color:var(--muted)">Overseas player</td><td>–</td><td>–</td><td>–</td><td>–</td><td></td>'; tr.onclick=()=>choose(null); tb.appendChild(tr);
   ov.querySelector('#rpClose').onclick=close; ov.addEventListener('click',e=>{ if(e.target===ov) close(); });
