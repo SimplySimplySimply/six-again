@@ -372,7 +372,7 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
   <div class="overlay" id="home">
     <div class="panel">
       <div class="homeGrid">
-        <div class="homeTitle"><h1>SIX<br>AGAIN</h1><p>Rugby league, 9-a-side. Six tackles to make it count.</p><canvas id="homeKits" width="340" height="40"></canvas></div>
+        <div class="homeTitle"><h1>SIX<br>AGAIN</h1><p>Rugby league, 10-a-side. Six tackles to make it count.</p><canvas id="homeKits" width="340" height="40"></canvas></div>
         <div class="homeMenu">
           <button class="pxbtn big" id="hTut" type="button">TUTORIAL<small>ABOUT 4 MIN</small></button>
           <button class="pxbtn big" id="hResume" type="button" hidden>RESUME MATCH<small id="hResumeTxt"></small></button>
@@ -394,7 +394,7 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
 
   <div class="overlay" id="menu" hidden>
     <div class="panel">
-      <header class="title"><h1>SIX AGAIN</h1><p>Rugby league, 9-a-side. Six tackles to make it count.</p></header>
+      <header class="title"><h1>SIX AGAIN</h1><p>Rugby league, 10-a-side. Six tackles to make it count.</p></header>
       <div class="pickRow">
         <button class="pick on" id="pickYou" type="button">YOUR CLUB <b id="youName">Penrith</b></button>
         <button class="pick" id="pickOpp" type="button">OPPONENT <b id="oppName">Random</b></button>
@@ -1025,17 +1025,19 @@ const REAL_CLUB={BRI:0,RED:1,GLD:2,TSV:3,MEL:4,CAN:5,NEW:6,PEN:7,PAR:8,CBY:9,CRO
 function setOvr(p,t){ const w=OVR_W[p.pos]; let g=0;
   while(ovr(p)<t&&g++<300) for(const k in w) p.r[k]=+Math.min(.97,p.r[k]+.004).toFixed(3);
   g=0; while(ovr(p)>t&&g++<300) for(const k in w) p.r[k]=+Math.max(.2,p.r[k]-.004).toFixed(3); }
-function realRec(row){ const [name,club,pos,nat,origin,age,o]=row.split('|'), t=+o;
+// real second rowers: the squad lists have them as locks
+const SR27=new Set(["Jordan Riki","Shawn Blore","Brendan Piakura","Kulikefu Finefeuiaki","Connelly Lemuelu","Beau Fermor","Arama Hau","Heilum Luki","Jeremiah Nanai","Coen Hess","Eliesa Katoa","Kelma Tuilagi","Hudson Young","Noah Martin","Matty Nicholson","Zac Hosking","Dylan Lucas","Jermaine McEwen","Marata Niukore","Isaiah Papali'i","Liam Martin","Luke Garner","Luron Patea","Jaydn Su'A","Kitione Kautoga","Luca Moretti","Viliame Kikau","Jacob Preston","Sitili Tupouniua","Briton Nikora","Teig Wilton","Keaon Koloamatangi","Hamish Stewart","Haumole Olakau'atu","Caleb Navale","Ethan Bullemor","David Fifita","Tallis Duncan","Salesi Foketi","Siua Wong","Benaiah Ioelu","Egan Butcher","Kai Pearce-Paul","Fonua Pole","Tyson Frizell","Kurt Capewell","Scott Sorensen","Josh Curran","Siosifa Talakai","Junior Nsemba","Ben Currie","Sam Walters","Preston Riki","Ativalu Lisati","Thomas Cant","Elijah Salesa-Leaumoana","Tanner Stowers-Smith","Matt Doorey","Liam Le Blanc","Latrell Siegwalt","Felise Kaufusi"]);
+function realRec(row){ let [name,club,pos,nat,origin,age,o]=row.split('|'); const t=+o; if(pos==='LK'&&SR27.has(name)) pos='SR';
   const p=mkPlayerRec(pos,clamp(t/100-.07,.35,.88),null,null,[+age,+age]);
   p.id='r_'+name.toLowerCase().replace(/[^a-z]/g,''); p.name=name; p.nat=nat; p.origin=origin||null; p.real=true; p.pos2=REAL2[name]||POS2_ALT[pos][0];
   setOvr(p,t); delete p.tr; giveTraits(p); p.potO=null; setPot(p); p.xp=0;
   p.con={yrs:2+Math.floor(rnd()*3),sal:0}; p.con.sal=askSalary(p); p.st=blankSt(); p.inj=0; p.yrsAt=1+Math.floor(rnd()*4);
   const ci=REAL_CLUB[club]; if(ci==null) p.osClub=club; return {p,ci:ci==null?-1:ci}; }
-const REAL_NEED={FB:1,WG:2,CE:1,FE:1,HB:1,PR:1,HK:1,LK:1};
+const REAL_NEED={FB:1,WG:2,CE:1,FE:1,HB:1,PR:1,HK:1,LK:1,SR:1};
 // who a real player replaces: the weakest made-up player in his position; otherwise he's added if there's room,
 // or replaces the weakest made-up player in a position the club has spare
 function realTarget(cl,pos){ const fake=cl.players.filter(q=>!q.real&&!q.legend&&!q.prospect&&!q.goat), lo=(a,b)=>ovr(a)-ovr(b);
-  let t=fake.filter(q=>q.pos===pos).sort(lo)[0]; if(t) return t; if(cl.players.length<16) return null;
+  let t=fake.filter(q=>q.pos===pos).sort(lo)[0]; if(t) return t; if(cl.players.length<17) return null;
   const cnt=ps=>cl.players.filter(q=>q.pos===ps).length;
   return fake.filter(q=>cnt(q.pos)>(REAL_NEED[q.pos]||1)).sort(lo)[0]||fake.sort(lo)[0]||null; }
 // real players agree to fit under the cap: if a club is over, their wages come down (to no less than 40% of the asking price)
@@ -1257,7 +1259,7 @@ function ensureReal(L){ if(L.real27) return false; const c=L.career, mine=c?c.cl
   for(const row of REAL27.trim().split('\n')){ const {p,ci}=realRec(row.trim()); if(have.has(p.id)) continue;
     if(ci<0){ L.overseas.push(p); continue; } if(ci===mine){ toMine.push(p); continue; }
     const cl=L.clubs[ci], t=realTarget(cl,p.pos); if(t){ cl.players[cl.players.indexOf(t)]=p; out.push(t); } else cl.players.push(p); cl.lineup=null; }
-  for(const cl of L.clubs){ while(cl.players.length>16){ const r=cl.players.filter(p=>p.real).sort((a,b)=>ovr(a)-ovr(b))[0]; if(!r) break; cl.players.splice(cl.players.indexOf(r),1); out.push(r); } }
+  for(const cl of L.clubs){ while(cl.players.length>17){ const r=cl.players.filter(p=>p.real).sort((a,b)=>ovr(a)-ovr(b))[0]; if(!r) break; cl.players.splice(cl.players.indexOf(r),1); out.push(r); } }
   if(c){ L.clubs.forEach((cl,i)=>{ if(i!==mine) fitCap(cl,c.cap); });
     c.market=c.market||[]; for(const p of out.slice(0,12)){ p.con={yrs:0,sal:askSalary(p)}; c.market.push(p); }
     if(toMine.length) c.realPick={inc:toMine}; c.repSel={}; }
@@ -1273,9 +1275,9 @@ function ensureAway(L){ if(L.away1) return false; L.clubs.forEach((cl,i)=>{ if(!
 const OLD_KITS=[['#127c7c','#f2c14e','#0b3d3d','band'],['#57b6e6','#c62f2f','#123a52','v'],['#e8c766','#1d3557','#1d3557','hoops'],['#1f6b45','#f2b632','#0e3322','v'],['#2e3440','#ef7d32','#151820','band'],['#1e2f6b','#a6d608','#101a3d','hoops'],['#e56b1f','#f4f4f4','#3a1a08','v'],['#5b2a86','#f3f3f3','#2a123f','band'],['#7a1e2e','#8ec9ef','#3d0e17','hoops'],['#2a8c4a','#f1f1f1','#123d20','v'],['#1a1a1a','#e2b13c','#0d0d0d','band'],['#1f55c7','#f2f2f2','#0e2a66','v'],['#c8102e','#141414','#141414','hoops'],['#f2f2f2','#6a2c91','#6a2c91','band'],['#f3d02a','#161616','#161616','v'],['#6b3f24','#f08a24','#2e1a0e','band'],['#121212','#23b5b0','#0b0b0b','hoops']];
 const FIRST=['Jayden','Tevita','Mitch','Brodie','Kalyn','Josh','Lachlan','Sione','Corey','Hamish','Dane','Reece','Isaiah','Tom','Bailey','Kodi','Viliami','Ryan','Tyson','Cody','Ben','Liam','Zac','Toby','Sam','Kurtis','Hugo','Jesse','Ezra','Felise','Taniela','Will','Blake','Jack','Paki','Ollie','Rangi','Manu','Noah','Eli'];
 const LAST=['Talakai','Murray','Hartley','Fifita','Brennan','Walsh','Kearney','Moana','Doyle','Paewai','McCall','Faleolo','Stanton','Ngata','Briggs','Latu','Henare','Crowe','Pearce','Toleafoa','Kingi','Rowe','Afamasaga','Gale','Brophy','Liufau','Sheehan','Gordon','Wihongi','Hollis','Taufa','Mulitalo','Dwyer','Kenny','Ropati','Lolohea','Barrett','Quinlan','Tapsell','Vaka'];
-const ORDER=[['FB',1],['WG',2],['CE',3],['WG',5],['FE',6],['HB',7],['PR',8],['HK',9],['LK',13]];
-const BIAS={FB:{spd:.12,han:.1,kick:.08,def:.02},WG:{spd:.2,str:-.05,def:-.08,kick:-.2},CE:{str:.08,spd:.1,def:.02,kick:-.12},FE:{han:.14,kick:.12,spd:.04,str:-.04},HB:{kick:.22,han:.16,str:-.12,def:-.06},PR:{str:.22,spd:-.2,sta:-.1,def:.08,kick:-.25,han:-.06},HK:{han:.1,def:.1,sta:.12,kick:-.12,spd:-.04},LK:{str:.12,def:.14,sta:.08,kick:-.15,spd:-.08}};
-const POSNAME={FB:'Fullback',WG:'Winger',CE:'Centre',FE:'Five-eighth',HB:'Halfback',PR:'Prop',HK:'Hooker',LK:'Lock'};
+const ORDER=[['FB',1],['WG',2],['CE',3],['WG',5],['FE',6],['HB',7],['PR',8],['HK',9],['LK',13],['SR',11]];
+const BIAS={FB:{spd:.12,han:.1,kick:.08,def:.02},WG:{spd:.2,str:-.05,def:-.08,kick:-.2},CE:{str:.08,spd:.1,def:.02,kick:-.12},FE:{han:.14,kick:.12,spd:.04,str:-.04},HB:{kick:.22,han:.16,str:-.12,def:-.06},PR:{str:.22,spd:-.2,sta:-.1,def:.08,kick:-.25,han:-.06},HK:{han:.1,def:.1,sta:.12,kick:-.12,spd:-.04},LK:{str:.12,def:.14,sta:.08,kick:-.15,spd:-.08},SR:{str:.1,def:.1,sta:.06,spd:.02,kick:-.18,han:-.02}};
+const POSNAME={FB:'Fullback',WG:'Winger',CE:'Centre',FE:'Five-eighth',HB:'Halfback',PR:'Prop',HK:'Hooker',LK:'Lock',SR:'Second row'};
 const SKIN=['#f1c7a1','#d9a066','#a86b43','#7a4a2b','#5a3520'];
 const HAIR=['#1b1410','#2b1d12','#3a2614','#111111','#6b4a22'];
 
@@ -1451,7 +1453,8 @@ function crowdReact(kind,team){
 const CLUB_STATE={Brisbane:'QLD',Redcliffe:'QLD','Gold Coast':'QLD',Townsville:'QLD',Melbourne:'VIC',Canberra:'ACT',Auckland:'NZ',Perth:'WA'};
 const NATS=[['AUS',.45],['NZL',.14],['TGA',.09],['SAM',.09],['ENG',.07],['FIJ',.06],['PNG',.05],['COK',.05]];
 const BENCH=['PR','LK','HK','CE'];
-const OVR_W={FB:{spd:.25,han:.2,kick:.1,def:.2,str:.1,sta:.15},WG:{spd:.4,han:.2,str:.1,def:.15,sta:.15},CE:{spd:.25,str:.25,han:.15,def:.2,sta:.15},FE:{han:.3,kick:.25,spd:.15,def:.1,sta:.2},HB:{han:.3,kick:.35,spd:.1,def:.1,sta:.15},PR:{str:.4,def:.25,sta:.25,han:.1},HK:{han:.3,def:.3,sta:.25,spd:.15},LK:{str:.3,def:.35,sta:.25,han:.1}};
+const NST=ORDER.length, NSQ=NST+BENCH.length; // starters, starters + bench
+const OVR_W={FB:{spd:.25,han:.2,kick:.1,def:.2,str:.1,sta:.15},WG:{spd:.4,han:.2,str:.1,def:.15,sta:.15},CE:{spd:.25,str:.25,han:.15,def:.2,sta:.15},FE:{han:.3,kick:.25,spd:.15,def:.1,sta:.2},HB:{han:.3,kick:.35,spd:.1,def:.1,sta:.15},PR:{str:.4,def:.25,sta:.25,han:.1},HK:{han:.3,def:.3,sta:.25,spd:.15},LK:{str:.3,def:.35,sta:.25,han:.1},SR:{str:.3,def:.3,spd:.15,sta:.15,han:.1}};
 function ovr(p){ const w=OVR_W[p.pos]; let o=0; for(const k in w) o+=w[k]*p.r[k]; return Math.round(o*99); }
 function stars(p){ return clamp(Math.round((ovr(p)-38)/10),1,5); }
 // potential: every player has a ceiling (overall out of 99). Form in games earns XP; each level is +1 overall, never past potential.
@@ -1494,7 +1497,7 @@ function originFor(nat,clubState){ if(rnd()>=(ORIGIN_SHARE[nat]||0)) return null
   return clubState==='QLD'?(rnd()<.7?'QLD':'NSW'):clubState==='NSW'||!clubState?(rnd()<.7?'NSW':'QLD'):(rnd()<.5?'QLD':'NSW'); }
 function pickNat(){ let r=rnd(); for(const [n,w] of NATS){ if(r<w) return n; r-=w; } return 'AUS'; }
 // every player has a second position he can cover at full strength; anywhere else he plays a little below himself
-const POS2_ALT={FB:['WG','FE'],WG:['CE','FB'],CE:['WG','LK'],FE:['HB','CE'],HB:['FE','HK'],PR:['LK','HK'],HK:['HB','LK'],LK:['PR','CE']};
+const POS2_ALT={FB:['WG','FE'],WG:['CE','FB'],CE:['WG','SR'],FE:['HB','CE'],HB:['FE','HK'],PR:['LK','HK'],HK:['HB','LK'],LK:['SR','PR'],SR:['LK','CE']};
 const OOP_F=.94;
 const REAL2={'Ben Hunt':'HB','Kurt Donoghoe':'FE','Matt Burton':'CE','Stephen Crichton':'FE','AJ Brimson':'FB','Casey McLean':'WG','Deine Mariner':'CE',
   'Jack Cogger':'HB','Connor Watson':'HB','Brandon Wakeham':'HB','Kodi Nikorima':'HB','Max Plath':'HK','Cooper Bai':'LK','Kurt Mann':'HB','Jake Clifford':'HB',
@@ -1525,7 +1528,7 @@ function genClub(i){
   const cl={id:i,name:c[0],abbr:c[1],c1:c[2],c2:c[3],c3:c[4],pat:c[5],style:c[6],rating:c[7],state:st,players,lineup:null}; setAway(cl,i);
   giveStars(cl,true); return cl;
 }
-function genLeague(){ const L={v:3,at:Date.now(),clubs:CLUBS.map((c,i)=>genClub(i)),career:null,stars5:true,kits2:true,nats2:true,orig2:true}; ensureLegends(L); ensureReal(L); L.realLeg=true; legendSweep(L); return L; }
+function genLeague(){ const L={v:3,at:Date.now(),clubs:CLUBS.map((c,i)=>genClub(i)),career:null,stars5:true,kits2:true,nats2:true,orig2:true}; ensureLegends(L); ensureReal(L); L.realLeg=true; L.sr10=true; legendSweep(L); return L; }
 // every club gets one or two five-star players (overall 84-89 for their position)
 function makeStar(p){ const w=OVR_W[p.pos], target=84+Math.floor(rnd()*6); let guard=0; while(ovr(p)<target&&guard++<70){ for(const k in w) p.r[k]=+Math.min(.97,p.r[k]+.01).toFixed(3); } }
 function giveStars(cl,resal){
@@ -1543,7 +1546,7 @@ const LEGEND_NAMES=`Mal Meninga|CE|AUS|QLD,Darren Lockyer|FE|AUS|QLD,Andrew John
 function legendName(goat){ const L=LEAGUE; L.legNames=L.legNames||[]; const ok=LEGEND_NAMES.filter(e=>!L.legNames.includes(e[0])&&(!goat||['FB','HB','FE'].includes(e[1])));
   const e=ok.length?pick(ok):null; if(e) L.legNames.push(e[0]); return e; }
 function legendProspect(kind){
-  const e=legendName(kind==='goat'), pos=e?e[1]:kind==='goat'?pick(['FB','HB','FE']):pick(['FB','HB','FE','CE','WG','LK','PR','HK']);
+  const e=legendName(kind==='goat'), pos=e?e[1]:kind==='goat'?pick(['FB','HB','FE']):pick(['FB','HB','FE','CE','WG','LK','SR','PR','HK']);
   const p=mkPlayerRec(pos,.5+rnd()*.05,null,pick(['QLD','NSW']),[18,19]);
   if(e){ p.name=e[0]; p.nat=e[2]; p.origin=e[3]||null; delete p.tr; giveTraits(p); }
   p.prospect=kind; p.pot=.45; p.peak=kind==='goat'?99:90+Math.floor(rnd()*6); if(kind==='goat') p.cap=1;
@@ -1562,6 +1565,16 @@ const STAR_BUMP={"Nathan Cleary": 91, "Payne Haas": 91, "Harry Grant": 91, "Reec
 function legendSweep(L){ if(!L||!L.clubs) return; const c=L.career, all=[...L.clubs.flatMap(cl=>cl.players),...((c&&c.market)||[])];
   for(const p of all){ if(p.legend||p.grow||p.prospect) continue; if(ovr(p)>=LEGEND_OVR){ p.legend=true; if(c&&L.clubs[c.club]&&L.clubs[c.club].players.includes(p)) try{ newsAdd(p.name+' has reached '+ovr(p)+' overall: he\'s now a LEGEND.'); }catch(e){} } } }
 // a career started before real legends: the made-up legends go, and the real player who'd have had that spot takes it
+// ten a side: real second rowers become SR, and every club gets at least one player who can play there
+function ensureSR(L){ if(!L||L.sr10) return false; L.sr10=true; const c=L.career;
+  const lists=[...L.clubs.map(cl=>cl.players),c&&c.market,L.overseas,c&&c.off&&c.off.draft&&c.off.draft.pool,...(L.quick&&L.quick.clubs?L.quick.clubs.map(q=>q.players):[]),L.quick&&L.quick.overseas].filter(Boolean);
+  let n=0; for(const arr of lists) for(const p of arr){ if(p.pos==='LK'&&p.real&&SR27.has(p.name)){ const o=ovr(p); p.pos='SR'; p.pos2='LK'; setOvr(p,o); n++; } }
+  const cover=players=>{ if(players.some(p=>p.pos==='SR'||pos2Of(p)==='SR')) return;
+    const lks=players.filter(p=>p.pos==='LK').sort((a,b)=>ovr(b)-ovr(a)), q=lks[1]||players.filter(p=>p.pos==='CE'||p.pos==='PR').sort((a,b)=>ovr(b)-ovr(a))[0]||lks[0];
+    if(q) q.pos2='SR'; };
+  for(const cl of L.clubs) cover(cl.players); if(L.quick&&L.quick.clubs) for(const q of L.quick.clubs) cover(q.players);
+  if(c){ c.repSel={}; const nw={r:'OFF-SEASON',s:c.season,t:'Ten a side: a second rower (SR) now starts in every team, and squads go up to 17 (minimum 14). Real second rowers like Hudson Young and Viliame Kikau have moved from lock to SR.'}; if(c.phase==='season') nw.r='R'+(c.round+1); c.news=[nw,...(c.news||[])].slice(0,40); }
+  try{ clearMatchSave(); }catch(e){} return true; }
 function ensureRealLegends(L){ if(!L||L.realLeg) return false; L.realLeg=true; const c=L.career, used=new Set(L.legNames||[]);
   const fake=p=>p.legend&&!p.real&&!p.goat&&!used.has(p.name);
   const mkt=c?(c.market=c.market||[]):[], swaps=[], inGame=new Set([...L.clubs.flatMap(cl=>cl.players),...mkt,...(L.overseas||[])].map(p=>p.name));
@@ -1581,7 +1594,7 @@ function ensurePotential(L){ if(L.pot2) return false; for(const cl of L.clubs) f
   if(c&&c.market) for(const p of c.market) if(p.potO==null) setPot(p); L.pot2=true; return true; }
 function ensureStars(L){ if(L.stars5) return false; for(const cl of L.clubs) giveStars(cl,!L.career); L.stars5=true; return true; }
 function lineupOf(cl){
-  // nine starters in ORDER slots: saved lineup if still valid, else best available at each position
+  // ten starters in ORDER slots: saved lineup if still valid, else best available at each position
   const byId=Object.fromEntries(cl.players.map(p=>[p.id,p])), used=new Set(), out=[];
   ORDER.forEach(([pos],k)=>{ let p=cl.lineup&&byId[cl.lineup[k]]; if(p&&(used.has(p.id)||p.inj>0)) p=null; /* an injured player sits out even if you picked him; he's back in your 13 when he's fit */
     if(!p) p=cl.players.filter(q=>!used.has(q.id)&&q.pos===pos&&!q.inj).sort((a,b)=>ovr(b)-ovr(a))[0];
@@ -1593,11 +1606,11 @@ function lineupOf(cl){
   return out;
 }
 function benchOf(cl,starters){ const ids=new Set(starters.map(p=>p.id)); const rest=cl.players.filter(p=>!ids.has(p.id)&&!p.inj);
-  const F=rest.filter(p=>['PR','LK','HK'].includes(p.pos)).sort((a,b)=>ovr(b)-ovr(a)), B=rest.filter(p=>!['PR','LK','HK'].includes(p.pos)).sort((a,b)=>ovr(b)-ovr(a));
+  const F=rest.filter(p=>isFwd(p.pos)).sort((a,b)=>ovr(b)-ovr(a)), B=rest.filter(p=>!isFwd(p.pos)).sort((a,b)=>ovr(b)-ovr(a));
   const bench=[...F.slice(0,3),...B.slice(0,1)]; for(const p of rest) if(bench.length<4&&!bench.includes(p)) bench.push(p); return bench.slice(0,4); }
 function sideFromClub(cl,kit){ const st=lineupOf(cl), K=kitOf(cl,kit); return {id:cl.id,name:cl.name,abbr:cl.abbr,c1:K.c1,c2:K.c2,c3:K.c3,pat:K.pat,kit:kit||'home',style:cl.style,rating:cl.rating,starters:st,bench:benchOf(cl,st),kicker:cl.kicker||null,capt:cl.capt||null}; }
 let LEAGUE=null; const SAVE={ref:null,t:0,cloud:false};
-function loadLeague(){ let L=store.get('league',null), fresh=false; if(!L||L.v!==3||!Array.isArray(L.clubs)||L.clubs.length!==CLUBS.length){ if(L&&L.v===2){ store.set('freshNote',1); clearMatchSave(); } L=genLeague(); fresh=true; } LEAGUE=L; const m1=ensureStars(L), m2=ensureLegends(L), m3=ensureKits(L), m4=ensurePotential(L), m5=ensureAway(L), m6=ensureNats(L), m7=ensureOrigins(L), m8=ensureReal(L), m9=ensureQuick(L), m10=ensureRealLegends(L); if(m1||m2||m3||m4||m5||m6||m7||m8||m9||m10||fresh){ L.at=Date.now(); store.set('league',L); } }
+function loadLeague(){ let L=store.get('league',null), fresh=false; if(!L||L.v!==3||!Array.isArray(L.clubs)||L.clubs.length!==CLUBS.length){ if(L&&L.v===2){ store.set('freshNote',1); clearMatchSave(); } L=genLeague(); fresh=true; } LEAGUE=L; const m1=ensureStars(L), m2=ensureLegends(L), m3=ensureKits(L), m4=ensurePotential(L), m5=ensureAway(L), m6=ensureNats(L), m7=ensureOrigins(L), m8=ensureReal(L), m9=ensureQuick(L), m10=ensureRealLegends(L), m11=ensureSR(L); if(m1||m2||m3||m4||m5||m6||m7||m8||m9||m10||m11||fresh){ L.at=Date.now(); store.set('league',L); } }
 function saveLeague(){
   try{ achSweep(); legendSweep(LEAGUE); }catch(e){ console.warn(e); }
   LEAGUE.at=Date.now(); store.set('league',LEAGUE);
@@ -1610,7 +1623,7 @@ async function initCloud(){
     const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]); if(!db||!user) return;
     const uid=await user.id(); if(!uid) return;
     const ref=db.doc('data/users/'+uid+'/league'); const snap=await ref.get(); SAVE.ref=ref; syncSaveNote();
-    if(snap.exists){ const d=snap.data(); if(d&&d.league&&d.league.v===3&&d.league.clubs&&d.league.clubs.length===CLUBS.length&&(d.at||0)>(LEAGUE.at||0)){ LEAGUE=JSON.parse(JSON.stringify(d.league)); const m1=ensureStars(LEAGUE), m2=ensureLegends(LEAGUE), m3=ensureKits(LEAGUE), m4=ensurePotential(LEAGUE), m5=ensureAway(LEAGUE), m6=ensureNats(LEAGUE), m7=ensureOrigins(LEAGUE), m8=ensureReal(LEAGUE), m9=ensureQuick(LEAGUE), m10=ensureRealLegends(LEAGUE); if(m1||m2||m3||m4||m5||m6||m7||m8||m9||m10) saveLeague(); else store.set('league',LEAGUE); onLeagueChanged(); }
+    if(snap.exists){ const d=snap.data(); if(d&&d.league&&d.league.v===3&&d.league.clubs&&d.league.clubs.length===CLUBS.length&&(d.at||0)>(LEAGUE.at||0)){ LEAGUE=JSON.parse(JSON.stringify(d.league)); const m1=ensureStars(LEAGUE), m2=ensureLegends(LEAGUE), m3=ensureKits(LEAGUE), m4=ensurePotential(LEAGUE), m5=ensureAway(LEAGUE), m6=ensureNats(LEAGUE), m7=ensureOrigins(LEAGUE), m8=ensureReal(LEAGUE), m9=ensureQuick(LEAGUE), m10=ensureRealLegends(LEAGUE), m11=ensureSR(LEAGUE); if(m1||m2||m3||m4||m5||m6||m7||m8||m9||m10||m11) saveLeague(); else store.set('league',LEAGUE); onLeagueChanged(); }
       else if((d.at||0)<(LEAGUE.at||0)) saveLeague(); }
     else saveLeague();
     const mref=db.doc('data/users/'+uid+'/match'); MSAVE.ref=mref; const ms=await mref.get();
@@ -1847,12 +1860,12 @@ function startRestart(type,kt){
   G.poss=kt; G.tackles=0; G.maxT=6; G.contact=null; G.queued=null; G.celebrate=null; G.shapeCall=false; endKickMenu();
   const K=G.P[kt], R=G.P[recv], kicker=bestKicker(kt);
   for(const p of G.all){ p.vx=p.vy=0; p.down=0; p.bite=0; p.offside=false; p.drop=0; p.mHold=0; p.run=0; }
-  K.filter(p=>p!==kicker).forEach((p,i)=>{ p.x=6+i*8; p.y=clampY(y-d*1.5); });
+  K.filter(p=>p!==kicker).forEach((p,i)=>{ p.x=6+i*7; p.y=clampY(y-d*1.5); });
   kicker.x=x-1; kicker.y=clampY(y-d*1.4);
   const deep=type==='kickoff'?0:6;
   const ko=type==='kickoff';
-  const spots=ko?[[34,45],[22,39],[46,39],[10,30],[58,30],[34,27],[22,17],[46,17],[34,11]]:[[34,40],[14,32],[54,32],[24,22],[44,22],[10,14],[58,14],[30,12],[38,12]];
-  const ord=ko?['FB','PR','LK','WG','WG','CE','FE','HB','HK']:['FB','WG','WG','CE','FE','HB','PR','HK','LK'], used=new Set();
+  const spots=ko?[[34,45],[22,39],[46,39],[34,35],[10,30],[58,30],[34,27],[22,17],[46,17],[34,11]]:[[34,40],[14,32],[54,32],[24,22],[44,22],[10,14],[58,14],[26,12],[34,12],[42,12]];
+  const ord=ko?['FB','PR','LK','SR','WG','WG','CE','FE','HB','HK']:['FB','WG','WG','CE','FE','HB','PR','HK','LK','SR'], used=new Set();
   ord.forEach((pos,i)=>{ const p=R.find(q=>q.pos===pos&&!used.has(q))||R.find(q=>!used.has(q)); if(!p) return; used.add(p); p.x=spots[i][0]; p.y=clampY(y+d*(spots[i][1]+deep)); });
   const b=G.ball; b.st='tee'; b.h=null; b.x=x; b.y=y; b.z=.2; b.kick=null; b.pass=null; b.fg=null;
   G.restart={type,kt,x,y,kicker,t:0};
@@ -1897,7 +1910,7 @@ function startSet(team,x,y,o={}){
   // the full line-speed picker comes up the first time they get a set each half (and in golden point); after that the bar at the bottom does the job
   if(team===1&&G.lsHalf!==G.half){ G.lsHalf=G.half; openLS(x,y,go); } else go();
 }
-const isFwd=pos=>pos==='PR'||pos==='HK'||pos==='LK';
+const isFwd=pos=>pos==='PR'||pos==='HK'||pos==='LK'||pos==='SR';
 const capDef=(y,d)=>d>0?Math.min(y,100):Math.max(y,0);
 function interchange(t,skip){
   if(!G.bench||!G.bench[t]) return; const hurtP=G.P[t].find(p=>p.hurt&&!p.off&&!skip.includes(p)); if(G.ic[t]>=8&&!hurtP) return;
@@ -1935,7 +1948,7 @@ function beginPTB(x,y,tackled,o={}){
   const ly=capDef(y+d*10,d);
   const fbD=D.find(p=>p.pos==='FB'&&!p.off)||D.find(p=>p.pos==='WG'&&!p.off), mk=o.tap?null:(o.tackler&&o.tackler.team===1-a&&!o.tackler.off?o.tackler:null)||D.find(p=>p.pos==='PR'&&!p.off)||D.find(p=>!p.off&&p!==fbD); // the man who made the tackle stands at marker
   G.marker=mk; if(mk){ mk.mark=dh; mk.tx=x; mk.ty=capDef(y+d*1.5,d); }
-  const pairs={HK:'PR',LK:'LK',HB:'HB',FE:'FE',CE:'CE'};
+  const pairs={HK:'PR',LK:'LK',SR:'SR',HB:'HB',FE:'FE',CE:'CE'};
   const dW=D.filter(p=>p.pos==='WG').sort((p,q)=>p.x-q.x), aW=A.filter(p=>p.pos==='WG').sort((p,q)=>p.lane-q.lane);
   const taken=new Set();
   for(const p of D){ if(p===fbD||p===mk||p.off) continue;
@@ -1965,9 +1978,9 @@ function attackShape(x,y,d,dh,tackled,mode){
   const open=(FW-x)>=x?1:-1, ow=open>0?FW-2.5-x:x-2.5, bw=open>0?x-2.5:FW-2.5-x;
   // [lateral distance to the open side (negative = blind), depth, run: 0 shape, 1 hit-up, 2 front door, 3 back door]
   let slot;
-  if(mode==='early') slot={PR:[3.5,2.6,1],LK:[bw>=5?-Math.min(3.5,bw*.6):7,2.6,1],HK:[5.5,2.8,1],HB:[Math.max(8,ow*.24),5.2,0],FE:[Math.max(13,ow*.44),6,0],FB:[Math.max(16,ow*.6),6.8,0],CE:[Math.max(20,ow*.76),5.6,0]};
-  else if(mode==='shape') slot={HB:[4.5,4,0],PR:[8.5,3,2],FE:[10.5,6.2,3],LK:[bw>=5?-Math.min(3.5,bw*.6):2.5,2.8,1],HK:[bw>=5?2.5:-2.5,2.8,1],FB:[Math.max(15,ow*.55),7,0],CE:[Math.max(19,ow*.74),5.6,0]};
-  else slot={HB:[4.5,4,0],PR:[Math.max(9,ow*.2),3,1],LK:[bw>=5?-Math.min(3.5,bw*.6):6.5,2.8,1],HK:[2.5,2.8,1],FE:[Math.max(12,ow*.4),5.2,0],FB:[Math.max(16,ow*.58),6.4,0],CE:[Math.max(20,ow*.74),5.4,0]};
+  if(mode==='early') slot={PR:[3.5,2.6,1],LK:[bw>=5?-Math.min(3.5,bw*.6):7,2.6,1],HK:[5.5,2.8,1],HB:[Math.max(8,ow*.24),5.2,0],FE:[Math.max(13,ow*.44),6,0],FB:[Math.max(16,ow*.6),6.8,0],CE:[Math.max(20,ow*.76),5.6,0],SR:[Math.max(10.5,ow*.33),2.9,1]};
+  else if(mode==='shape') slot={HB:[4.5,4,0],PR:[8.5,3,2],FE:[10.5,6.2,3],LK:[bw>=5?-Math.min(3.5,bw*.6):2.5,2.8,1],HK:[bw>=5?2.5:-2.5,2.8,1],FB:[Math.max(15,ow*.55),7,0],CE:[Math.max(19,ow*.74),5.6,0],SR:[Math.max(13,ow*.4),3,1]};
+  else slot={HB:[4.5,4,0],PR:[Math.max(9,ow*.2),3,1],LK:[bw>=5?-Math.min(3.5,bw*.6):6.5,2.8,1],HK:[2.5,2.8,1],FE:[Math.max(12,ow*.4),5.2,0],FB:[Math.max(16,ow*.58),6.4,0],CE:[Math.max(20,ow*.74),5.4,0],SR:[Math.max(14,ow*.5),3.2,1]};
   G.pods=[];
   for(const p of A){ p.pod=-1; }
   if(mode==='shape'){ shapePods(x,y,d,dh,tackled,A,open,ow,bw); dh.run=0; dh.front=dh.back=false;
@@ -2015,19 +2028,19 @@ function shapePods(x,y,d,dh,tackled,A,open,ow,bw){
   let avail=A.filter(p=>p!==dh&&p!==tackled&&!p.off);
   const take=prefs=>{ for(const pr of prefs){ const p=avail.find(q=>q.pos===pr); if(p){ avail=avail.filter(q=>q!==p); return p; } } return avail.shift()||null; };
   if(blindW&&avail.includes(blindW)&&bw>=8){ avail=avail.filter(q=>q!==blindW); place(blindW,-(bw-.5),3.5,0,-1); }
-  const pm=take(['HB','FE','HK','FB','CE','LK','PR','WG']);
-  const f1=take(['PR','LK','HK','CE','FE','FB','WG','HB']);
-  const b1=take(['FE','FB','CE','HB','WG','LK','PR','HK']);
+  const pm=take(['HB','FE','HK','FB','CE','LK','SR','PR','WG']);
+  const f1=take(['PR','SR','LK','HK','CE','FE','FB','WG','HB']);
+  const b1=take(['FE','FB','CE','HB','WG','SR','LK','PR','HK']);
   const dbl=ow>=26&&avail.length>=3;
   let f2=null, b2=null;
-  if(dbl){ f2=take(['LK','PR','HK','CE','FB','WG','FE','HB']); b2=take(['FB','CE','WG','FE','HB','LK','PR','HK']); }
+  if(dbl){ f2=take(['SR','LK','PR','HK','CE','FB','WG','FE','HB']); b2=take(['FB','CE','WG','FE','HB','SR','LK','PR','HK']); }
   place(pm,4.5,4,0,0); place(f1,8.5,3,2,0); place(b1,10.5,6.2,3,0);
   if(dbl){ place(f2,16,3,2,1); place(b2,18.5,6.6,3,1); }
   G.pods=[{pm,front:f1,back:b1}]; if(dbl) G.pods.push({pm:b1,front:f2,back:b2});
   const wide=dbl?Math.max(23,ow*.8):Math.max(15,ow*.6); let k=0;
   for(const p of avail){
     if(p.pos==='WG'){ place(p,p===blindW?ow-7:ow-.5,3.5,0,-1); continue; }
-    if(['PR','LK','HK'].includes(p.pos)){ place(p,bw>=5?-Math.min(3.5,bw*.6):2.5,2.8,1,-1); continue; }
+    if(isFwd(p.pos)){ place(p,bw>=5?-Math.min(3.5,bw*.6):2.5,2.8,1,-1); continue; }
     place(p,Math.min(ow-4,wide+k*4),5.5,0,-1); k++; }
   G.shapeOpen=open;
 }
@@ -2043,10 +2056,11 @@ function beginScrum(x,y){
   for(const p of G.all){ p.down=0; p.bite=0; p.offside=false; p.drop=0; p.mHold=0; p.run=0; p.front=p.back=false; p.pod=-1; p.scrum=false; p.vx=p.vy=0; p.rejoin=0; }
   G.pods=[]; G.shapeActive=false; G.queued=null;
   const get=(T,pos)=>T.find(p=>p.pos===pos);
-  const pack=(T,sgn)=>{ const hk=get(T,'HK'), pr=get(T,'PR'), lk=get(T,'LK');
-    hk.x=x; pr.x=x-1.05; lk.x=x+1.05; for(const p of [hk,pr,lk]){ p.y=y+sgn*.7; p.scrum=true; p.tx=p.x; p.ty=p.y; p.mark=null; } };
+  const pack=(T,sgn)=>{ const hk=get(T,'HK'), pr=get(T,'PR'), lk=get(T,'LK'), sr=get(T,'SR');
+    hk.x=x; pr.x=x-1.05; lk.x=x+1.05; for(const p of [hk,pr,lk]){ p.y=y+sgn*.7; p.scrum=true; p.tx=p.x; p.ty=p.y; p.mark=null; }
+    if(sr){ sr.x=x; sr.y=y+sgn*1.75; sr.scrum=true; sr.tx=sr.x; sr.ty=sr.y; sr.mark=null; } };
   pack(A,-d); pack(D,d);
-  returnFromBin(); let hb=get(A,'HB'); if(hb.off) hb=A.find(p=>!p.off&&!['PR','HK','LK'].includes(p.pos))||A.find(p=>!p.off); hb.x=x-2.3; hb.y=y;
+  returnFromBin(); let hb=get(A,'HB'); if(hb.off) hb=A.find(p=>!p.off&&!isFwd(p.pos))||A.find(p=>!p.off); hb.x=x-2.3; hb.y=y;
   const open=(FW-x)>=x?1:-1, ow=open>0?FW-2.5-x:x-2.5;
   const setL=(p,lx,dep)=>{ p.lane=clamp(lx,2,FW-2); p.depth=dep; p.depth0=dep; p.x=p.lane; p.y=clampY(y-d*dep); };
   setL(get(A,'FE'),x+open*Math.max(7,ow*.3),5); setL(get(A,'CE'),x+open*Math.max(14,ow*.62),5.5); setL(get(A,'FB'),x+open*Math.max(10,ow*.45),7.5);
@@ -2613,7 +2627,7 @@ function userRun(p,dt){
   if(G.contact){ vx*=.12; vy=d*driveSp(p,G.contact); }
   accel(p,vx,vy,dt,16);
 }
-function isBumper(c){ return c.r.str>=.66||(['PR','LK','HK'].includes(c.pos)&&c.r.str>=.55)||(c.pos==='CE'&&c.r.str>c.r.spd); }
+function isBumper(c){ return c.r.str>=.66||(isFwd(c.pos)&&c.r.str>=.55)||(c.pos==='CE'&&c.r.str>c.r.spd); }
 function knock(q,c,v){ const dx=q.x-c.x, dy=q.y-c.y, L=hyp(dx,dy)||1; q.vx=dx/L*v; q.vy=dy/L*v; q.down=.95; }
 function impact(x,y){ G.fx.push({x,y,t:.32}); dust(x,y,5,2.2); }
 // looks only: a short pose a player holds (dive, wrap, stumble, fall, try dive, kick), dust puffs, screen shake and a tiny freeze on big hits
@@ -2891,6 +2905,7 @@ function drawPosts(yl,t){
 const BUILD={
   PR:{tw:10,th:5,lh:2,lw:3,sw:8,hw:4},  // wide, heavy, short legs
   LK:{tw:9,th:6,lh:3,lw:2,sw:7,hw:3},   // big and tall
+  SR:{tw:8,th:6,lh:3,lw:2,sw:7,hw:3},   // tall and rangy
   HK:{tw:8,th:4,lh:2,lw:2,sw:6,hw:3},   // compact and stocky
   CE:{tw:8,th:5,lh:3,lw:2,sw:6,hw:3},   // broad, athletic
   FB:{tw:7,th:5,lh:4,lw:2,sw:5,hw:3},   // tall, athletic
@@ -3351,7 +3366,7 @@ $('bkRestore').onclick=async()=>{ bkMsg(''); try{ bkPending=await readCode($('bk
 $('bkNo').onclick=()=>{ bkPending=null; $('bkConfirm').hidden=true; };
 $('bkYes').onclick=()=>{ const d=bkPending; if(!d) return; bkPending=null; $('bkConfirm').hidden=true;
   LEAGUE=d.league; const st=d.settings||{}; if(st.diff){ DIFF=st.diff; store.set('diff',DIFF); } if(st.adapt!=null){ ADAPT=st.adapt; store.set('adapt',ADAPT); } if(st.len){ len=st.len; store.set('len',len); } if(st.you!=null){ youI=st.you; store.set('you',youI); }
-  ensureStars(LEAGUE); ensureLegends(LEAGUE); ensureKits(LEAGUE); ensurePotential(LEAGUE); ensureAway(LEAGUE); ensureNats(LEAGUE); ensureOrigins(LEAGUE); ensureReal(LEAGUE); ensureQuick(LEAGUE); ensureRealLegends(LEAGUE); saveLeague(); clearMatchSave(); syncMenu(); syncDiff(); drawHomeKits();
+  ensureStars(LEAGUE); ensureLegends(LEAGUE); ensureKits(LEAGUE); ensurePotential(LEAGUE); ensureAway(LEAGUE); ensureNats(LEAGUE); ensureOrigins(LEAGUE); ensureReal(LEAGUE); ensureQuick(LEAGUE); ensureRealLegends(LEAGUE); ensureSR(LEAGUE); saveLeague(); clearMatchSave(); syncMenu(); syncDiff(); drawHomeKits();
   const c=LEAGUE.career; bkMsg('Restored. '+(c?'Your career with '+LEAGUE.clubs[c.club].name+' (season '+c.season+') is ready under CAREER.':'Your clubs and players are back.')); openBackupOut(); };
 async function openBackupOut(){ try{ $('bkOut').value=await makeCode(); }catch(e){} }
 function syncTutBtn(){ const done=store.get('tutDone',false); const b=$('hTut'); b.className='pxbtn '+(done?'ghost':'big'); b.innerHTML=done?'TUTORIAL':'TUTORIAL<small>ABOUT 4 MIN</small>'; }
@@ -3395,7 +3410,7 @@ function startMatch(sA,sB,len,opts){
 let qRes=null, qsView='me', qsSwap=null;
 function curOpp(){ return qRes?(qRes.rep?REP_TEAMS[qRes.rep]:qClub(qRes.i)):oppObj(); }
 function qRepIds(key){ const all=store.get('qRepSel',{}), pool=new Set(eligibleFor(key).map(x=>x.p.id)); let ids=all[key];
-  if(!ids||ids.length!==13||ids.some(id=>!id||!pool.has(id))){ ids=autoPickIds(key); all[key]=ids; store.set('qRepSel',all); } return ids; }
+  if(!ids||ids.length!==NSQ||ids.some(id=>!id||!pool.has(id))){ ids=autoPickIds(key); all[key]=ids; store.set('qRepSel',all); } return ids; }
 function qSides(){ const [ky,ko]=quickKits(curOpp());
   const me=youRep?repSide(youRep,false,qRepIds(youRep)):sideFromClub(qClub(youI),ky), them=qRes.rep?repSide(qRes.rep,false):sideFromClub(qClub(qRes.i),ko);
   return [me,them]; }
@@ -3416,7 +3431,7 @@ function renderQs(){
   if(mine){ const used=new Set(rows.map(r=>r.p.id));
     const rest=youRep?eligibleFor(youRep).map(x=>x.p).filter(p=>!used.has(p.id)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,10):qClub(youI).players.filter(p=>!used.has(p.id)).sort((a,b)=>(a.inj?1:0)-(b.inj?1:0)||ovr(b)-ovr(a));
     rows.push(...rest.map(p=>({p,lab:p.inj?'INJ':'RES'}))); }
-  rows.forEach(({p,lab,slot},idx)=>{ const tr=document.createElement('tr'); if(qsSwap===p.id) tr.className='me'; if(idx===9||idx===13) tr.style.borderTop='2px solid #000';
+  rows.forEach(({p,lab,slot},idx)=>{ const tr=document.createElement('tr'); if(qsSwap===p.id) tr.className='me'; if(idx===NST||idx===NSQ) tr.style.borderTop='2px solid #000';
     const oop=slot&&!fitsAt(p,lab);
     const qown=mine&&!youRep&&!p.pad;
     tr.innerHTML=`<td>${lab}</td><td class="pcell">${qown?'<button type="button" class="pname" title="Edit his name and look"></button>':'<span class="pname ro"></span>'}${roleChips(mine&&!youRep?qClub(youI):null,p)}<div class="psub"><span class="${oop?'oop':'ppos'}">${posLab(p)}${oop?' · OUT OF POSITION':''}</span><span class="stars">${rateHtml(p)}</span></div></td><td></td>`;
@@ -3434,7 +3449,7 @@ function qsDoSwap(a,b){ qsSwap=null; qsMsg('');
   if(!pa||!pb){ renderQs(); return; }
   if((ia<0&&pa.inj)||(ib<0&&pb.inj)){ qsMsg('Injured players can\'t be picked to start.'); renderQs(); return; }
   if(ia>=0&&ib>=0){ ids[ia]=b; ids[ib]=a; } else if(ia>=0) ids[ia]=b; else if(ib>=0) ids[ib]=a;
-  else { qsMsg('Swap with one of your starting nine. The bench picks itself from everyone else.'); renderQs(); return; }
+  else { qsMsg('Swap with one of your starting ten. The bench picks itself from everyone else.'); renderQs(); return; }
   cl.lineup=ids; saveLeague(); renderQs(); }
 document.querySelectorAll('#qsView button').forEach(b=>b.onclick=()=>{ qsView=b.dataset.v; qsSwap=null; qsMsg(''); renderQs(); });
 $('qNext').onclick=()=>{ audio(); SFX.blip(); let o=oppI, oR=oppRep;
@@ -3512,7 +3527,7 @@ function renderCE(){
   const t=$('ceTable'); t.innerHTML='<tr><th>POS</th><th>NAME</th><th>AGE</th>'+keys.map(k=>'<th>'+k[1]+'</th>').join('')+'<th>OVR</th></tr>';
   const st=lineupOf(cl), order=[...st,...cl.players.filter(p=>!st.includes(p))];
   order.forEach((p,idx)=>{ const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${idx<9?posLab(p):'INT<small class="ppos" title="'+POSNAME[p.pos]+'">'+p.pos+'/'+pos2Of(p)+'</small>'}</td><td><input class="tx nm" maxlength="22" autocomplete="off" aria-label="Player name"></td><td>${p.age}</td>`+keys.map(k=>{ const v=Math.round(p.r[k[0]]*99); return `<td class="${v>=75?'hi':v<50?'lo':''}">${v}</td>`; }).join('')+`<td class="stars" title="${ovr(p)} overall">${rateHtml(p)}${badge(p)?' <span class="tag2 hot">'+badge(p)+'</span>':''}</td>`;
+    tr.innerHTML=`<td>${idx<NST?posLab(p):'INT<small class="ppos" title="'+POSNAME[p.pos]+'">'+p.pos+'/'+pos2Of(p)+'</small>'}</td><td><input class="tx nm" maxlength="22" autocomplete="off" aria-label="Player name"></td><td>${p.age}</td>`+keys.map(k=>{ const v=Math.round(p.r[k[0]]*99); return `<td class="${v>=75?'hi':v<50?'lo':''}">${v}</td>`; }).join('')+`<td class="stars" title="${ovr(p)} overall">${rateHtml(p)}${badge(p)?' <span class="tag2 hot">'+badge(p)+'</span>':''}</td>`;
     const inp=tr.querySelector('input'); inp.value=p.name; inp.title=POSNAME[p.pos];
     inp.addEventListener('change',()=>{ const v=inp.value.trim().replace(/\s+/g,' ').slice(0,22); if(v){ p.name=v; saveLeague(); } else inp.value=p.name; });
     t.appendChild(tr); });
@@ -3536,7 +3551,7 @@ $('ceYes').onclick=()=>{ if(ceAction==='real'){ clubs().forEach((cl,i)=>{ if(PRE
 syncMenu(); syncSound(); syncDiff(); syncFull(); syncTutBtn(); drawHomeKits(); syncSaveNote(); syncResume(); initCloud();
 
 // ================================================================ CAREER
-const SEASON_LEN=17, SQUAD_MIN=13, SQUAD_MAX=16;
+const SEASON_LEN=17, SQUAD_MIN=14, SQUAD_MAX=17;
 function C(){ return LEAGUE.career; }
 function esc(v){ return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function payroll(cl){ let s=cl.players.reduce((s,p)=>s+(p.con&&!p.junior?p.con.sal:0),0); const c=LEAGUE&&LEAGUE.career; if(c&&c.dead&&LEAGUE.clubs[c.club]===cl) s+=c.dead.reduce((a,d)=>a+d.sal,0); return s; }
@@ -3882,7 +3897,7 @@ function ladder(){
 function poisson(l){ const L=Math.exp(-l); let k=0,p=1; do{ k++; p*=rnd(); }while(p>L); return k-1; }
 function boostOf(ci){ const c=C(); if(!c||ci!==c.club) return null; return {han:.025*(c.staff.att-1),def:.025*(c.staff.def-1),kick:.025*(c.staff.att-1)}; }
 function simStrength(ci){ const c=C(); let s=teamOvr(clubs()[ci]); if(c&&ci===c.club) s+=1.2*(c.staff.att+c.staff.def-2); return s; }
-function scorerPick(cl){ const st=lineupOf(cl); const W={WG:3,CE:2.4,FB:2.4,FE:1.4,HB:1.2,LK:1,HK:.8,PR:.6}; const tot=st.reduce((s,p)=>s+(W[p.pos]||1)*p.r.spd,0); let r=rnd()*tot; for(const p of st){ r-=(W[p.pos]||1)*p.r.spd; if(r<=0) return p; } return st[0]; }
+function scorerPick(cl){ const st=lineupOf(cl); const W={WG:3,CE:2.4,FB:2.4,FE:1.4,HB:1.2,SR:1.3,LK:1,HK:.8,PR:.6}; const tot=st.reduce((s,p)=>s+(W[p.pos]||1)*p.r.spd,0); let r=rnd()*tot; for(const p of st){ r-=(W[p.pos]||1)*p.r.spd; if(r<=0) return p; } return st[0]; }
 // simulated games are scaled to the match length you play: SHORT half, STANDARD 1x, LONG 1.67x
 const LEN_F={short:.5,std:1,long:1.67};
 function lenF(){ return LEN_F[len]||1; }
@@ -3896,7 +3911,7 @@ function simSide(cl,tries){
     if(rnd()<.72){ const pool=makers.filter(p=>p!==sc); if(pool.length) line(pool[Math.floor(rnd()*pool.length)]).ta++; }
     if(rnd()<.45+.35*kicker.r.kick){ line(kicker).g++; total+=2; } }
   if(rnd()<.3*f){ line(kicker).g++; total+=2; }
-  const RUN={PR:[5,6],LK:[4.5,6.5],HK:[2.5,5.5],FB:[4,8],WG:[3.5,8],CE:[3.5,7.5],FE:[2.5,6.5],HB:[2,5.5]};
+  const RUN={PR:[5,6],LK:[4.5,6.5],SR:[4,7],HK:[2.5,5.5],FB:[4,8],WG:[3.5,8],CE:[3.5,7.5],FE:[2.5,6.5],HB:[2,5.5]};
   for(const p of [...st,...bench]){ const sc=(bench.includes(p)?.5:1)*f, rr=RUN[p.pos]||[5,8], s=line(p);
     s.run=Math.max(0,Math.round((rr[0]+(rnd()-.5)*3)*sc)); s.m=Math.max(0,Math.round(s.run*(rr[1]+p.r.spd*2+(rnd()-.5)*2)));
     s.tk=Math.max(0,Math.round(((isFwd(p.pos)?8:4)+(rnd()-.5)*4)*sc*(.7+p.r.def*.5))); s.mt=poisson(Math.max(.05,(1.1-p.r.def)*sc));
@@ -4037,7 +4052,7 @@ function ageAndProgress(){
       else if(p.con) p.con.yrs--; p.st=blankSt(); p.inj=0; p.yrsAt=(p.yrsAt||0)+1; } }
   return retired;
 }
-function genRookie(){ const pos=pick(['FB','WG','WG','CE','FE','HB','PR','PR','HK','LK','LK']); const p=mkPlayerRec(pos,.44+rnd()*.12,null,pick(['QLD','NSW']),[18,20]); p.pot=+(.05+rnd()*.27).toFixed(3); setPot(p,1); p.con={yrs:3,sal:0}; p.con.sal=askSalary(p); p.st=blankSt(); p.inj=0; return p; }
+function genRookie(){ const pos=pick(['FB','WG','WG','CE','FE','HB','PR','PR','HK','LK','SR','SR']); const p=mkPlayerRec(pos,.44+rnd()*.12,null,pick(['QLD','NSW']),[18,20]); p.pot=+(.05+rnd()*.27).toFixed(3); setPot(p,1); p.con={yrs:3,sal:0}; p.con.sal=askSalary(p); p.st=blankSt(); p.inj=0; return p; }
 function aiContracts(){
   const c=C(), fa=[];
   clubs().forEach((cl,ci)=>{ if(ci===c.club) return;
@@ -4045,7 +4060,7 @@ function aiContracts(){
   return fa;
 }
 function mkt(){ const c=C(); c.market=c.market||[]; return c.market; }
-function genFA(){ const p=mkPlayerRec(pick(['WG','CE','PR','LK','HK','FE','HB','FB']),.5+rnd()*.12,null,null,[22,31]); setPot(p); p.con={yrs:0,sal:0}; p.con.sal=askSalary(p); p.st=blankSt(); p.inj=0; return p; }
+function genFA(){ const p=mkPlayerRec(pick(['WG','CE','PR','LK','SR','HK','FE','HB','FB']),.5+rnd()*.12,null,null,[22,31]); setPot(p); p.con={yrs:0,sal:0}; p.con.sal=askSalary(p); p.st=blankSt(); p.inj=0; return p; }
 function marketOpen(){ const c=C(); return (c.phase==='season'&&c.round<10)||(c.phase==='offseason'&&c.off&&c.off.step==='fa'); }
 function aiMarket(){ // other clubs sign from the open market when a player is a clear upgrade they can afford
   const c=C(), M=mkt();
@@ -4055,7 +4070,7 @@ function aiMarket(){ // other clubs sign from the open market when a player is a
     if(ovr(p)>=72) newsAdd(p.name+' ('+POSNAME[p.pos]+') signed with '+cl.name+' off the open market.'); }
 }
 function aiTrim(cl){ while(cl.players.length>SQUAD_MAX||(payroll(cl)>C().cap*1.04&&cl.players.length>SQUAD_MIN)){ const w=[...cl.players].sort((a,b)=>playerValue(a)/Math.max(1,a.con.sal)*100-playerValue(b)/Math.max(1,b.con.sal)*100)[0]; cl.players.splice(cl.players.indexOf(w),1); w.con={yrs:0,sal:askSalary(w)}; mkt().push(w); } }
-function aiFill(cl){ const M=mkt(); while(cl.players.length<SQUAD_MIN){ const need=['FB','WG','CE','FE','HB','PR','HK','LK'].find(pos=>cl.players.filter(p=>p.pos===pos).length<(pos==='WG'||pos==='PR'||pos==='LK'?2:1));
+function aiFill(cl){ const M=mkt(); while(cl.players.length<SQUAD_MIN){ const need=['FB','WG','CE','FE','HB','PR','HK','LK','SR'].find(pos=>cl.players.filter(p=>p.pos===pos).length<(pos==='WG'||pos==='PR'||pos==='LK'?2:1));
     let cand=M.filter(p=>!need||p.pos===need).sort((a,b)=>ovr(b)-ovr(a))[0]||[...M].sort((a,b)=>ovr(b)-ovr(a))[0];
     if(!cand){ cand=genRookie(); } else M.splice(M.indexOf(cand),1);
     cand.con={yrs:1+Math.floor(rnd()*4),sal:askSalary(cand)}; cl.players.push(cand); } }
@@ -4076,10 +4091,10 @@ function offNext(){
 function runDraft(){ const c=C(), D=c.off.draft; while(D.pick<D.order.length&&D.pool.length){ const ci=D.order[D.pick]; if(ci===c.club) return; const cl=clubs()[ci];
     // other clubs' scouts rarely rate a raw legend prospect, so he often slides
     const seen=D.pool.filter(q=>!q.prospect||rnd()<.15), src=seen.length?seen:D.pool;
-    const need=['FB','WG','CE','FE','HB','PR','HK','LK'].find(pos=>!cl.players.some(p=>p.pos===pos)); let p=(need&&src.find(q=>q.pos===need))||src[0];
+    const need=['FB','WG','CE','FE','HB','PR','HK','LK','SR'].find(pos=>!cl.players.some(p=>p.pos===pos)); let p=(need&&src.find(q=>q.pos===need))||src[0];
     D.pool.splice(D.pool.indexOf(p),1); cl.players.push(p); (D.made=D.made||[]).push({n:D.pick+1,ci,name:p.name,b:badge(p)}); D.pick++; } }
 function draftPick(id){ const c=C(), D=c.off.draft; if(D.order[D.pick]!==c.club) return; const mine=myClub();
-  if(mine.players.length>=SQUAD_MAX){ hubMsg('Your squad is full (16). Release someone in CONTRACTS first, or pass.',true); return; }
+  if(mine.players.length>=SQUAD_MAX){ hubMsg('Your squad is full ('+SQUAD_MAX+'). Release someone in CONTRACTS first, or pass.',true); return; }
   const p=D.pool.find(q=>q.id===id); if(!p) return; D.pool.splice(D.pool.indexOf(p),1); p.hg=true; mine.players.push(p); (D.made=D.made||[]).push({n:D.pick+1,ci:c.club,name:p.name,b:badge(p)}); newsAdd('Drafted '+p.name+' ('+POSNAME[p.pos]+', '+p.age+').'); D.pick++; runDraft(); saveLeague(); renderHub(); }
 function draftPass(){ const c=C(), D=c.off.draft; if(D.order[D.pick]!==c.club) return; D.pick++; runDraft(); saveLeague(); renderHub(); }
 function newSeason(){
@@ -4273,7 +4288,7 @@ function trainWait(p){ return p.trainedW==null?0:Math.max(0,2-(trainWeek()-p.tra
 function trainCost(p){ return Math.max(3,3+Math.floor((ovr(p)-60)/7)); }
 let swapSel=null;
 function hubSquad(B){
-  // same layout as Clubs & Kits: the nine starters by position, then the interchange (INT), then reserves
+  // same layout as Clubs & Kits: the ten starters by position, then the interchange (INT), then reserves
   const c=C(), cl=myClub(), st=lineupOf(cl), bench=benchOf(cl,st);
   B.appendChild(roleBar(cl,st,bench,renderHub));
   B.appendChild(el('<p class="lbl">SWAP TWO PLAYERS TO CHANGE WHO STARTS · TAP A NAME TO CHANGE HIS NAME OR LOOK</p>'));
@@ -4282,7 +4297,7 @@ function hubSquad(B){
   const rest=cl.players.filter(p=>!st.includes(p)&&!bench.includes(p)).sort((a,b)=>(a.inj?1:0)-(b.inj?1:0)||ovr(b)-ovr(a));
   const rows=[...st.map((p,k)=>({p,lab:ORDER[k][0],slot:true})),...bench.map(p=>({p,lab:'INT'})),...rest.map(p=>({p,lab:p.inj?'INJ':'RES'}))];
   rows.forEach(({p,lab,slot},idx)=>{ const tr=document.createElement('tr'); if(swapSel===p.id) tr.className='me';
-    if(idx===9||idx===13) tr.style.borderTop='2px solid #000';
+    if(idx===NST||idx===NSQ) tr.style.borderTop='2px solid #000';
     const posH=slot&&!fitsAt(p,lab)?`<span class="oop" title="Out of position: plays ${POSNAME[p.pos]} or ${POSNAME[pos2Of(p)]}">${p.pos}/${pos2Of(p)} · OUT OF POSITION</span>`:`<span class="ppos" title="${POSNAME[p.pos]} or ${POSNAME[pos2Of(p)]}">${p.pos}/${pos2Of(p)}</span>`;
     tr.innerHTML=`<td title="${slot?POSNAME[lab]:lab==='INT'?'Interchange':lab==='INJ'?'Injured':'Reserve'}">${lab}</td><td class="pcell"><button type="button" class="pname" title="Tap to rename"></button>${roleChips(cl,p)}<div class="psub">${posH}<span class="stars" title="${ovr(p)} overall">${rateHtml(p)}</span>${badge(p)?'<span class="tag2 hot">'+badge(p)+'</span>':''}${!p.grow&&ovr(p)<potOf(p)?'<span class="xpbar" title="Form XP: '+Math.floor(p.xp||0)+'/'+XP_LV+' to the next +1"><i style="width:'+Math.round(clamp((p.xp||0)/XP_LV,0,1)*100)+'%"></i></span>':''}${p.inj?'<span class="tag2 inj">'+p.inj+'W</span>':''}</div></td><td>${p.age}</td>`+keys.map(k=>{ const v=Math.round(p.r[k[0]]*99); return `<td class="${v>=75?'hi':v<50?'lo':''}">${v}</td>`; }).join('')+`<td></td><td></td>`;
     const nb=tr.querySelector('.pname'); nb.textContent=p.name; nb.title='Edit his name and look'; nb.onclick=()=>openLook(p,cl,renderHub);
@@ -4310,7 +4325,7 @@ function drawHair(U,hx,hy,hw,cut,col){ const cx=hx+Math.floor((hw-1)/2), cw=hw%2
   else if(cut==='dreads'){ U(hx-1,hy,1,4,col); U(hx+hw,hy,1,4,col); U(hx,hy-1,hw,1,col); } }
 const LOOK_SKIN=['#f1c7a1','#e8b98e','#d9a066','#b97b4c','#a86b43','#8d5a36','#7a4a2b','#5a3520'];
 const LOOK_HAIR=['#111111','#1b1410','#2b1d12','#3a2614','#6b4a22','#9c4a1e','#d8b25a','#e8e0d0','#9a9a9a'];
-const LOOK_BUILD=[['HB','SMALL'],['WG','LEAN'],['FE','SLIM'],['FB','ATHLETIC'],['CE','BROAD'],['HK','STOCKY'],['LK','TALL'],['PR','BIG']];
+const LOOK_BUILD=[['HB','SMALL'],['WG','LEAN'],['FE','SLIM'],['FB','ATHLETIC'],['CE','BROAD'],['HK','STOCKY'],['SR','RANGY'],['LK','TALL'],['PR','BIG']];
 function drawLook(c2d,lk,kit,ox,oy,sc){ const B=BUILD[lk.build]||BUILD.FE, R=(x,y,w,h,col)=>{ c2d.fillStyle=col; c2d.fillRect(ox+x*sc,oy+y*sc,w*sc,h*sc); };
   const L=-Math.floor(B.tw/2), Rt=L+B.tw-1, SL=-Math.floor(B.sw/2), legT=-B.lh-1, shY=legT-2, tY=shY-B.th, aw=B.tw>=9?2:1;
   R(SL,legT,B.lw,B.lh+1,kit.c2); R(SL+B.sw-B.lw,legT,B.lw,B.lh+1,kit.c2); R(SL,legT,B.lw,1,lk.skin); R(SL+B.sw-B.lw,legT,B.lw,1,lk.skin);
@@ -4368,7 +4383,7 @@ function doSwap(a,b){
   if(ia>=0&&ib>=0){ ids[ia]=b; ids[ib]=a; }
   else if(ia>=0) ids[ia]=b;
   else if(ib>=0) ids[ib]=a;
-  else { hubMsg('Swap with one of your starting nine. The bench picks itself from everyone else.',true); return; }
+  else { hubMsg('Swap with one of your starting ten. The bench picks itself from everyone else.',true); return; }
   cl.lineup=ids; saveLeague(); renderHub();
 }
 const FAC={train:['TRAINING CENTRE','Every game earns your players more form XP, so they reach their potential sooner.'],med:['MEDICAL CENTRE','Fewer injuries, and players come back sooner.'],stad:['STADIUM','More coaching credits from home games.']};
@@ -4599,17 +4614,17 @@ function autoPickIds(key){
 }
 function repSide(key,useSel,force){
   const c=C(), byId={}; for(const {p} of repPool()) byId[p.id]=p;
-  let ids=force&&force.length===13?force:(useSel&&c&&c.repSel&&c.repSel[key]&&c.repSel[key].length===13)?c.repSel[key]:autoPickIds(key);
-  const used=new Set(); const recs=ids.map((id,i)=>{ let p=id&&byId[id]; if(p&&(used.has(p.id)||p.inj)) p=null; if(p){ used.add(p.id); return p; } const pos=i<9?ORDER[i][0]:BENCH[i-9]; return padPlayer(key,pos,i); });
-  const T=REP_TEAMS[key], starters=recs.slice(0,9), bench=recs.slice(9,13);
+  let ids=force&&force.length===NSQ?force:(useSel&&c&&c.repSel&&c.repSel[key]&&c.repSel[key].length===NSQ)?c.repSel[key]:autoPickIds(key);
+  const used=new Set(); const recs=ids.map((id,i)=>{ let p=id&&byId[id]; if(p&&(used.has(p.id)||p.inj)) p=null; if(p){ used.add(p.id); return p; } const pos=i<NST?ORDER[i][0]:BENCH[i-NST]; return padPlayer(key,pos,i); });
+  const T=REP_TEAMS[key], starters=recs.slice(0,NST), bench=recs.slice(NST,NSQ);
   // each nation starts at its rung's strength, then rises and falls point for point with its players (up to 10 either way):
   // young stars coming through lift it, retirements and injuries drag it down
-  let lvl=0; if(NATION_TIER[key]){ const o=starters.reduce((s,p)=>s+ovr(p),0)/9, tg=TIER_STR[NATION_TIER[key]], L=LEAGUE;
+  let lvl=0; if(NATION_TIER[key]){ const o=starters.reduce((s,p)=>s+ovr(p),0)/starters.length, tg=TIER_STR[NATION_TIER[key]], L=LEAGUE;
     const NB=!L?null:POOL_Q&&quickOn()?(L.quick.natBase=L.quick.natBase||{}):(L.natBase=L.natBase||{}); if(NB&&NB[key]==null) NB[key]=+o.toFixed(1);
     const base=NB?NB[key]:o; lvl=+(((tg+clamp(o-base,-10,10))-o)/100).toFixed(3); }
   return {id:key,name:T.name,abbr:T.abbr,c1:T.c1,c2:T.c2,c3:T.c3,pat:T.pat,style:T.style,rating:.6,starters,bench,lvl};
 }
-function sideOvr(sd){ return sd.starters.reduce((s,p)=>s+ovr(p),0)/9+(sd.lvl||0)*100; }
+function sideOvr(sd){ return sd.starters.reduce((s,p)=>s+ovr(p),0)/sd.starters.length+(sd.lvl||0)*100; }
 function simRep(kA,kB,userKey){
   const A=repSide(kA,kA===userKey), B=repSide(kB,kB===userKey); let d=sideOvr(A)-sideOvr(B);
   const c=C(); if(userKey===kA) d+=1.2*(c.staff.att+c.staff.def-2); if(userKey===kB) d-=1.2*(c.staff.att+c.staff.def-2);
@@ -4765,14 +4780,14 @@ function hubRep(B){
 }
 function renderRepPicker(B,key){
   const c=C(), pool=eligibleFor(key), byId={}; for(const x of pool) byId[x.p.id]=x;
-  if(!c.repSel[key]||c.repSel[key].length!==13) c.repSel[key]=autoPickIds(key);
+  if(!c.repSel[key]||c.repSel[key].length!==NSQ) c.repSel[key]=autoPickIds(key);
   const sel=c.repSel[key];
-  B.appendChild(el(`<p class="lbl" style="margin-top:10px">${esc(REP_TEAMS[key].name.toUpperCase())} · ${pool.length} ELIGIBLE PLAYERS${pool.length<13?' · GAPS ARE FILLED BY PLAYERS FROM OVERSEAS LEAGUES':''}</p>`));
+  B.appendChild(el(`<p class="lbl" style="margin-top:10px">${esc(REP_TEAMS[key].name.toUpperCase())} · ${pool.length} ELIGIBLE PLAYERS${pool.length<NSQ?' · GAPS ARE FILLED BY PLAYERS FROM OVERSEAS LEAGUES':''}</p>`));
   const row=el('<div class="row" style="margin-top:0"></div>'); const ab=document.createElement('button'); ab.type='button'; ab.className='pxbtn ghost sm'; ab.textContent='PICK THE BEST FOR ME'; ab.onclick=()=>{ c.repSel[key]=autoPickIds(key); saveLeague(); renderHub(); }; row.appendChild(ab); B.appendChild(row);
   const tb=document.createElement('table'); tb.className='repT';
   tb.innerHTML='<tr><th>SPOT</th><th class="l">PLAYER</th><th>CLUB</th><th>PLAYS</th><th>RATING</th><th>FORM</th><th></th></tr>';
-  REP_SLOTS.forEach((lab,k)=>{ const x=sel[k]&&byId[sel[k]], tr=document.createElement('tr'); if(k===9) tr.className='gap';
-    const want=k<9?ORDER[k][0]:null;
+  REP_SLOTS.forEach((lab,k)=>{ const x=sel[k]&&byId[sel[k]], tr=document.createElement('tr'); if(k===NST) tr.className='gap';
+    const want=k<NST?ORDER[k][0]:null;
     if(x){ const p=x.p, oop=want&&!fitsAt(p,want);
       tr.innerHTML=`<td class="spot">${lab.toUpperCase()}</td><td class="l nm"></td><td>${esc(abbrAt(x))}</td><td class="${oop?'oopT':''}">${POSNAME[p.pos].toUpperCase()}<small class="p2"> / ${POSNAME[pos2Of(p)].toUpperCase()}</small></td><td class="stars">${rateHtml(p)}</td><td class="form">${formStr(p)}</td><td></td>`;
       tr.querySelector('.nm').textContent=nameTag(p); }
@@ -4780,10 +4795,10 @@ function renderRepPicker(B,key){
     const bt=document.createElement('button'); bt.type='button'; bt.className='pxbtn sm'; bt.textContent='CHANGE'; bt.onclick=()=>openRepPick(key,k); tr.lastElementChild.appendChild(bt); tb.appendChild(tr); });
   const w=el('<div class="tblwrap"></div>'); w.appendChild(tb); B.appendChild(w);
 }
-const REP_SLOTS=['Fullback','Winger','Centre','Winger','Five-eighth','Halfback','Prop','Hooker','Lock','Bench forward','Bench forward','Bench forward','Bench back'];
+const REP_SLOTS=['Fullback','Winger','Centre','Winger','Five-eighth','Halfback','Prop','Hooker','Lock','Second row','Bench forward','Bench forward','Bench forward','Bench back'];
 function formStr(p){ const s=p.st&&p.st.gp!=null?p.st:null; if(!s||!s.gp) return '<span style="color:var(--muted)">no games</span>'; return `${s.gp} GP · ${s.t} T · ${s.m} M${s.v?' · '+s.v+' V':''}`; }
 function openRepPick(key,k){
-  const c=C(), sel=c.repSel[key], pool=eligibleFor(key), want=k<9?ORDER[k][0]:null, fwdSpot=k>=9&&k<12, backSpot=k===12;
+  const c=C(), sel=c.repSel[key], pool=eligibleFor(key), want=k<NST?ORDER[k][0]:null, fwdSpot=k>=NST&&k<NSQ-1, backSpot=k===NSQ-1;
   const fit=p=>want?fitsAt(p,want):fwdSpot?isFwd(p.pos):backSpot?!isFwd(p.pos):false;
   const list=[...pool].sort((a,b)=>fit(b.p)-fit(a.p)||ovr(b.p)-ovr(a.p));
   const ov=el(`<div class="overlay" id="repPick" style="z-index:60"><div class="panel"><div class="row" style="margin-top:0"><h2 style="margin:0">PICK ${esc(REP_SLOTS[k].toUpperCase())}</h2><span class="grow"></span><button class="pxbtn ghost sm" type="button" id="rpClose">CLOSE</button></div>
