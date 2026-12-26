@@ -1008,7 +1008,7 @@ function setOvr(p,t){ const w=OVR_W[p.pos]; let g=0;
   while(ovr(p)<t&&g++<300) for(const k in w) p.r[k]=+Math.min(.97,p.r[k]+.004).toFixed(3);
   g=0; while(ovr(p)>t&&g++<300) for(const k in w) p.r[k]=+Math.max(.2,p.r[k]-.004).toFixed(3); }
 // real second rowers: the squad lists have them as locks
-const SR27=new Set(["Jordan Riki","Shawn Blore","Brendan Piakura","Kulikefu Finefeuiaki","Connelly Lemuelu","Beau Fermor","Arama Hau","Heilum Luki","Jeremiah Nanai","Coen Hess","Eliesa Katoa","Kelma Tuilagi","Hudson Young","Noah Martin","Matty Nicholson","Zac Hosking","Dylan Lucas","Jermaine McEwen","Marata Niukore","Isaiah Papali'i","Liam Martin","Luke Garner","Luron Patea","Jaydn Su'A","Kitione Kautoga","Luca Moretti","Viliame Kikau","Jacob Preston","Sitili Tupouniua","Briton Nikora","Teig Wilton","Keaon Koloamatangi","Hamish Stewart","Haumole Olakau'atu","Caleb Navale","Ethan Bullemor","David Fifita","Tallis Duncan","Salesi Foketi","Siua Wong","Benaiah Ioelu","Egan Butcher","Kai Pearce-Paul","Fonua Pole","Tyson Frizell","Kurt Capewell","Scott Sorensen","Josh Curran","Siosifa Talakai","Junior Nsemba","Ben Currie","Sam Walters","Preston Riki","Ativalu Lisati","Thomas Cant","Elijah Salesa-Leaumoana","Tanner Stowers-Smith","Matt Doorey","Liam Le Blanc","Latrell Siegwalt","Felise Kaufusi"]);
+const SR27=new Set(["Jacob Laban","Trent Loiero","Ben Trbojevic","Nat Butcher","Samuela Fainu","Ryan Couchman","Myles Martin","Jordan Riki","Shawn Blore","Brendan Piakura","Kulikefu Finefeuiaki","Connelly Lemuelu","Beau Fermor","Arama Hau","Heilum Luki","Jeremiah Nanai","Coen Hess","Eliesa Katoa","Kelma Tuilagi","Hudson Young","Noah Martin","Matty Nicholson","Zac Hosking","Dylan Lucas","Jermaine McEwen","Marata Niukore","Isaiah Papali'i","Liam Martin","Luke Garner","Luron Patea","Jaydn Su'A","Kitione Kautoga","Luca Moretti","Viliame Kikau","Jacob Preston","Sitili Tupouniua","Briton Nikora","Teig Wilton","Keaon Koloamatangi","Hamish Stewart","Haumole Olakau'atu","Caleb Navale","Ethan Bullemor","David Fifita","Tallis Duncan","Salesi Foketi","Siua Wong","Benaiah Ioelu","Egan Butcher","Kai Pearce-Paul","Fonua Pole","Tyson Frizell","Kurt Capewell","Scott Sorensen","Josh Curran","Siosifa Talakai","Junior Nsemba","Ben Currie","Sam Walters","Preston Riki","Ativalu Lisati","Thomas Cant","Elijah Salesa-Leaumoana","Tanner Stowers-Smith","Matt Doorey","Liam Le Blanc","Latrell Siegwalt","Felise Kaufusi"]);
 function realRec(row){ let [name,club,pos,nat,origin,age,o]=row.split('|'); const t=+o; if(pos==='LK'&&SR27.has(name)) pos='SR';
   const p=mkPlayerRec(pos,clamp(t/100-.07,.35,.88),null,null,[+age,+age]);
   p.id='r_'+name.toLowerCase().replace(/[^a-z]/g,''); p.name=name; p.nat=nat; p.origin=origin||null; p.real=true; p.pos2=REAL2[name]||POS2_ALT[pos][0];
@@ -1510,7 +1510,7 @@ function genClub(i){
   const cl={id:i,name:c[0],abbr:c[1],c1:c[2],c2:c[3],c3:c[4],pat:c[5],style:c[6],rating:c[7],state:st,players,lineup:null}; setAway(cl,i);
   giveStars(cl,true); return cl;
 }
-function genLeague(){ const L={v:3,at:Date.now(),clubs:CLUBS.map((c,i)=>genClub(i)),career:null,stars5:true,kits2:true,nats2:true,orig2:true}; ensureLegends(L); ensureReal(L); L.realLeg=true; L.sr10=true; L.p2v=POS2_FIX_V; legendSweep(L); return L; }
+function genLeague(){ const L={v:3,at:Date.now(),clubs:CLUBS.map((c,i)=>genClub(i)),career:null,stars5:true,kits2:true,nats2:true,orig2:true}; ensureLegends(L); ensureReal(L); L.realLeg=true; L.sr10=true; L.srV=SR_V; L.p2v=POS2_FIX_V; legendSweep(L); return L; }
 // every club gets one or two five-star players (overall 84-89 for their position)
 function makeStar(p){ const w=OVR_W[p.pos], target=84+Math.floor(rnd()*6); let guard=0; while(ovr(p)<target&&guard++<70){ for(const k in w) p.r[k]=+Math.min(.97,p.r[k]+.01).toFixed(3); } }
 function giveStars(cl,resal){
@@ -1548,13 +1548,16 @@ function legendSweep(L){ if(!L||!L.clubs) return; const c=L.career, all=[...L.cl
   for(const p of all){ if(p.legend||p.grow||p.prospect) continue; if(ovr(p)>=LEGEND_OVR){ p.legend=true; if(c&&L.clubs[c.club]&&L.clubs[c.club].players.includes(p)) try{ newsAdd(p.name+' has reached '+ovr(p)+' overall: he\'s now a LEGEND.'); }catch(e){} } } }
 // a career started before real legends: the made-up legends go, and the real player who'd have had that spot takes it
 // ten a side: real second rowers become SR, and every club gets at least one player who can play there
-function ensureSR(L){ if(!L||L.sr10) return false; L.sr10=true; const c=L.career;
+const SR_V=2; // bump when more real second rowers are added to SR27
+function newsAdd2(c,t){ c.news=[{r:c.phase==='season'?'R'+(c.round+1):c.phase==='finals'?'FINALS':'OFF-SEASON',s:c.season,t},...(c.news||[])].slice(0,40); }
+function ensureSR(L){ if(!L||(L.sr10&&(L.srV||1)>=SR_V)) return false; const first=!L.sr10; L.sr10=true; L.srV=SR_V; const c=L.career, moved=[];
   const lists=[...L.clubs.map(cl=>cl.players),c&&c.market,L.overseas,c&&c.off&&c.off.draft&&c.off.draft.pool,...(L.quick&&L.quick.clubs?L.quick.clubs.map(q=>q.players):[]),L.quick&&L.quick.overseas].filter(Boolean);
-  let n=0; for(const arr of lists) for(const p of arr){ if(p.pos==='LK'&&p.real&&SR27.has(p.name)){ const o=ovr(p); p.pos='SR'; p.pos2='LK'; setOvr(p,o); n++; } }
+  let n=0; for(const arr of lists) for(const p of arr){ if(p.pos==='LK'&&p.real&&SR27.has(p.name)){ const o=ovr(p); p.pos='SR'; p.pos2='LK'; setOvr(p,o); n++; if(c&&L.clubs[c.club].players.includes(p)) moved.push(p.name); } }
   const cover=players=>{ if(players.some(p=>p.pos==='SR'||pos2Of(p)==='SR')) return;
     const lks=players.filter(p=>p.pos==='LK').sort((a,b)=>ovr(b)-ovr(a)), q=lks[1]||players.filter(p=>p.pos==='CE'||p.pos==='PR').sort((a,b)=>ovr(b)-ovr(a))[0]||lks[0];
     if(q) q.pos2='SR'; };
   for(const cl of L.clubs) cover(cl.players); if(L.quick&&L.quick.clubs) for(const q of L.quick.clubs) cover(q.players);
+  if(!first){ if(c&&n) newsAdd2(c,'More real second rowers have moved from lock to SR'+(moved.length?', including '+moved.join(' and ')+' at your club':'')+'.'); return n>0; }
   if(c){ c.repSel={}; const nw={r:'OFF-SEASON',s:c.season,t:'Ten a side: a second rower (SR) now starts in every team, and squads go up to 17 (minimum 14). Real second rowers like Hudson Young and Viliame Kikau have moved from lock to SR.'}; if(c.phase==='season') nw.r='R'+(c.round+1); c.news=[nw,...(c.news||[])].slice(0,40); }
   try{ clearMatchSave(); }catch(e){} return true; }
 // second positions fixed after launch: existing saves pick them up once
