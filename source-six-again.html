@@ -4221,7 +4221,8 @@ function completeFinalsWeek(userRes){
   if(F.alive.length===1){ F.champ=F.alive[0]; F.ties=null; const champ=clubs()[F.champ]; newsAdd(champ.name+' are the premiers!'); if(F.champ===c.club){ c.credits+=10; c.honours.push({s:c.season,y:c.year,t:'Premiers'}); } startTests(); }
   else if(!F.nrl) F.ties=finalsTies();
   if(c.last&&c.last.fin){ resultNotes(c,null,null); NEWS_TAP=null; const n=c.last.notes;
-    if(F.champ===c.club) n.unshift('PREMIERS! +10 bonus credits'); else if(F.alive&&F.alive.includes(c.club)&&F.champ==null) n.unshift('Through to the '+FIN_NAMES[Math.min(3,F.week)].toLowerCase()); else n.unshift('Your season is over'); }
+    if(F.champ===c.club) n.unshift('PREMIERS! +10 bonus credits'); else if(F.alive&&F.alive.includes(c.club)&&F.champ==null) n.unshift('Through to the '+FIN_NAMES[Math.min(3,F.week)].toLowerCase()); else n.unshift('Your season is over');
+    if(F.champ!=null){ const pl=premLine(); if(F.champ!==c.club&&pl) n.push(pl); const tl=autoTests(); if(tl) n.push(tl); } }
   else NEWS_TAP=null;
   saveLeague();
 }
@@ -4400,11 +4401,11 @@ function offerPop(){ const c=C(), old=$('offPop'); if(old) old.remove(); if(!c||
   const tip=document.createElement('p'); tip.className='lbl'; tip.style.marginTop='8px'; tip.textContent='You can come back to this any time in FRONT OFFICE · REP FOOTY.'; box.appendChild(tip);
   $('stage').appendChild(ov); }
 function resultCard(){ const c=C(), L=c&&c.last; const old=$('resPop'); if(old) old.remove(); if(!L||!L.fresh) return;
-  const me=myClub(), op=L.opp!=null?clubs()[L.opp]:null, word=L.bye?'BYE':L.res==='W'?'WIN':L.res==='L'?'LOSS':'DRAW';
+  const me=myClub(), op=L.opp!=null?clubs()[L.opp]:null, word=L.word!=null?L.word:L.bye?'BYE':L.res==='W'?'WIN':L.res==='L'?'LOSS':'DRAW';
   const tm=(cl,sc)=>`<div class="rcT"><span class="rcK" style="background:${cl.c1};box-shadow:inset 0 -3px 0 ${cl.c2}"></span><b>${esc(cl.abbr)}</b><i>${sc}</i></div>`;
-  const ov=el(`<div class="overlay" id="resPop" style="z-index:70"><div class="panel rcP ${L.res||'B'}"><p class="rcL">${esc(L.lab||'')} · <span>${word}</span></p>
+  const ov=el(`<div class="overlay" id="resPop" style="z-index:70"><div class="panel rcP ${L.res||'B'}"><p class="rcL">${esc(L.lab||'')}${word?' · <span>'+word+'</span>':''}</p>
     ${op?`<div class="rcS">${L.home?tm(me,L.us)+'<span class="rcV">–</span>'+tm(op,L.them):tm(op,L.them)+'<span class="rcV">–</span>'+tm(me,L.us)}</div>`:`<p class="rcB">${esc(L.t)}</p>`}
-    <p class="rcC">+${L.k||0} COACHING CREDIT${(L.k||0)===1?'':'S'}</p>${L.motm?`<p class="rcM"><span class="lbl">MAN OF THE MATCH</span> ${esc(L.motm)}</p>`:''}
+    ${L.sum?'':`<p class="rcC">+${L.k||0} COACHING CREDIT${(L.k||0)===1?'':'S'}</p>`}${L.motm?`<p class="rcM"><span class="lbl">MAN OF THE MATCH</span> ${esc(L.motm)}</p>`:''}
     ${(L.notes||[]).length?'<ul class="rcN">'+L.notes.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':''}
     <div class="row" style="justify-content:center"><button type="button" class="pxbtn" id="rcGo">CONTINUE</button></div></div></div>`);
   const close=()=>{ L.fresh=false; saveLeague(); ov.remove(); offerPop(); }; ov.querySelector('#rcGo').onclick=close; ov.onclick=e=>{ if(e.target===ov) close(); };
@@ -4517,8 +4518,8 @@ function hubNext(B){
   if(c.last){ B.appendChild(el(`<div class="msg">${esc(c.last.t)}${c.last.k?' · +'+c.last.k+' credits':''}${c.last.motm?'<br><span class="lbl">MAN OF THE MATCH · '+esc(c.last.motm)+'</span>':''}</div>`)); }
   if(!pair){
     const txt=c.phase==='season'?'Bye this round. The other clubs play and your squad gets a rest.':(c.finals.alive.includes(c.club)?'You won your qualifying final, so you get the week off and go straight into the preliminary final.':'Your season is over. The finals go on without you.');
-    const card=el(`<div class="card2"><p class="big2">${c.phase==='season'?'BYE WEEK':FIN_NAMES[Math.min(3,c.finals.week)]}</p><p>${esc(txt)}</p><div class="row"><span class="grow"></span><button class="pxbtn" type="button" id="nxSim">${c.phase==='season'?'CONTINUE':'SIM THIS WEEK'}</button></div></div>`);
-    B.appendChild(card); $('nxSim').onclick=()=>{ if(c.phase==='season') completeRound(null); else completeFinalsWeek(null); if(c.last&&c.last.fresh) hubTab='home'; renderHub(); };
+    const card=el(`<div class="card2"><p class="big2">${c.phase==='season'?'BYE WEEK':FIN_NAMES[Math.min(3,c.finals.week)]}</p><p>${esc(txt)}</p><div class="row"><span class="grow"></span><button class="pxbtn" type="button" id="nxSim">${c.phase==='season'?'CONTINUE':c.finals.alive.includes(c.club)?'SIM THIS WEEK':'SIM TO END OF SEASON'}</button></div></div>`);
+    B.appendChild(card); $('nxSim').onclick=()=>{ if(c.phase==='season') completeRound(null); else if(c.finals.alive.includes(c.club)) completeFinalsWeek(null); else simToEnd(); if(c.last&&c.last.fresh) hubTab='home'; renderHub(); };
   } else {
     const [h,a]=pair, home=h===c.club, opp=clubs()[home?a:h], me=myClub();
     const card=el(`<div class="card2"><p class="lbl" style="text-align:center">${c.phase==='season'?'ROUND '+(c.round+1):finName(c.finals.week,c.club)} · ${home?'HOME':'AWAY'}</p>
@@ -5170,7 +5171,23 @@ function finishTests(userRes){
     if(ch===mine){ c.rep=clamp(c.rep+12,0,100); c.credits+=8; c.honours.push({s:c.season,y:c.year,t:'World Cup winners with '+REP_TEAMS[mine].name}); } }
   startOffseason();
 }
-function hubTests(B){
+// internationals you're not coaching in play themselves; stops at a test you do coach
+function myTie(){ const c=C(), mine=c.roles.nation; return c.phase==='tests'&&mine?curTies().find(t=>t.includes(mine)):null; }
+function autoTests(){ const c=C(); if(c.phase!=='tests') return null; let guard=0; const start=(c.tests.results||[]).length;
+  while(c.phase==='tests'&&!myTie()&&guard++<5) finishTests(null);
+  const T=c.tests, rs=(T&&T.results||[]).slice(start); if(!rs.length) return null;
+  const line=rs.filter(r=>!T.wc||r.r===2||rs.length<=4).map(r=>REP_TEAMS[r.a].abbr+' '+r.sa+'–'+r.sb+' '+REP_TEAMS[r.b].abbr).join(', ');
+  return T.wc&&T.champ?REP_TEAMS[T.champ].name+' are world champions'+(line?' (final '+line+')':''):(T.wc?'World Cup: ':'Internationals: ')+line; }
+function premLine(){ const F=C().finals; if(!F||F.champ==null) return null; const gf=F.games.find(g=>g.w===3)||F.games[F.games.length-1], ch=clubs()[F.champ];
+  if(!gf) return ch.name+' are the premiers'; const lo=clubs()[gf.h===F.champ?gf.a:gf.h], w=Math.max(gf.sh,gf.sa), l=Math.min(gf.sh,gf.sa);
+  return ch.name+' are the premiers, beating '+lo.name+' '+w+'–'+l+' in the grand final'; }
+// out of the finals: play out the rest of the season in one go and show a summary on the home screen
+function simToEnd(){ const c=C(); let guard=0; NEWS_TAP=null;
+  while(c.phase==='finals'&&guard++<6) completeFinalsWeek(null);
+  const tl=autoTests(), n=[]; const pl=premLine(); if(pl) n.push(pl); if(tl) n.push(tl);
+  if(c.phase==='tests') n.push('You coach '+REP_TEAMS[c.roles.nation].name+': your test is next');
+  c.last={lab:'END OF SEASON',word:'',t:c.phase==='tests'?'The finals are over.':'The '+c.year+' season is over.',k:0,notes:n,fresh:true,sum:true}; saveLeague(); }
+function hubTests(B){ if(autoTests()){ saveLeague(); }
   const c=C(), T=c.tests, mine=c.roles.nation, ties=curTies(), tie=mine&&ties.find(t=>t.includes(mine)), wc=T&&T.wc;
   const prev=wc?T.results.map(r=>`${WC_ROUNDS[r.r]==='FINAL'?'Final':WC_ROUNDS[r.r]==='SEMI-FINALS'?'SF':'QF'}: ${esc(REP_TEAMS[r.a].abbr)} ${r.sa} – ${r.sb} ${esc(REP_TEAMS[r.b].abbr)}`).join(' · '):'';
   const out=wc&&mine&&!tie&&T.results.some(r=>r.a===mine||r.b===mine);
