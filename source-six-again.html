@@ -2402,7 +2402,7 @@ function passBall(p,q,o={}){
   // dummy-half passes from the base of the ruck are routine: the marker barely affects them
   const atRuck=!!(G.ptb&&p===G.ptb.dh&&hyp(p.x-G.ptb.x,p.y-G.ptb.y)<3.5);
   const opp=nearOpp(p,false), pr=(opp<2.5?1:opp<4?.5:0)*(atRuck?.25:1);
-  const errS=(.12+(1-p.r.han)*.8+pr*.45+(1-p.stam)*.45+(o.cut?.3:0)+(o.off?.5:0))*(p.team===1?D3(1.3,1,.8):1);
+  const errS=(.12+(1-p.r.han)*.8+pr*.45+(1-p.stam)*.45+(o.cut?.3:0)+(o.off?.5:0)); // the same at every difficulty
   const g=(rnd()+rnd()+rnd()-1.5)*errS; const L=hyp(tx-p.x,ty-p.y)||1; const px=-(ty-p.y)/L, py=(tx-p.x)/L;
   let ox=px*g, oy=py*g*.6; if(oy*d>0){ ox=-ox; oy=-oy; } tx+=ox; ty+=oy;
   // a loose pass can drift forward: more likely off the ground, under pressure, flat, long or tired
@@ -2422,7 +2422,7 @@ function updPass(dt){
   if(u>.12&&u<.92){
     for(const q of G.P[1-P.team]){ if(q.down>0||q.offside||P.chk.has(q)) continue;
       if(hyp(q.x-b.x,q.y-b.y)<1.1&&b.z<2.4){ P.chk.add(q); const defT=q.team, ls=LS[G.lineSpeed[defT]], cm=counterMod(defT);
-        const pi=lerp(.22,.07,P.fl!=null?P.fl:(P.flat?1:0))*(.6+.8*q.r.def)*ls.intc*cm.intc*(P.cut?1.3:1)*(q.team===1?D3(.6,1,1.4):D3(1.3,1,.8));
+        const pi=lerp(.22,.07,P.fl!=null?P.fl:(P.flat?1:0))*(.6+.8*q.r.def)*ls.intc*cm.intc*(P.cut?1.3:1); // the same at every difficulty
         if(rnd()<pi){ markError(P.team); bump(P.passer,'err'); SFX.error(); changePossession(q.team,q,'INTERCEPT!'); return; } } }
   }
   if(u<1) return;
