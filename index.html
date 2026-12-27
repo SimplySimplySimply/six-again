@@ -125,17 +125,19 @@ table td.pcell,table th.pcell{min-width:160px;text-align:left!important} td.pcel
 .lookCv{width:120px;height:120px;image-rendering:pixelated;border:2px solid #000;flex:none}
 .portCv{image-rendering:pixelated;display:block;width:100%;height:auto}
 .lookPort{width:120px;flex:none;border:2px solid #000;margin-top:6px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:8px}
+.pcards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
 .pcard{position:relative;background:#e8e0d0;border:2px solid #000;box-shadow:0 3px 0 #000;padding:2px;cursor:pointer;text-align:center;font:inherit;color:inherit}
 .pcard .pc-pos{position:absolute;left:6px;top:4px;font-family:var(--display);font-size:15px;color:#fff;text-shadow:2px 2px 0 #000}
 .pcard .pc-chips{position:absolute;right:5px;top:4px;display:flex;gap:2px}
-.pcard .pc-body{background:#383838;color:#fff;padding:5px 3px 6px}
-.pcard .pc-name{font-family:var(--display);font-size:12px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pcard .stars{display:block;margin-top:3px}
-.pcard .pc-tag{display:block;font-size:10px;letter-spacing:.06em;margin-top:3px;color:var(--amber)}
+.pcard .pc-body{background:#383838;color:#fff;padding:3px 2px 4px}
+.pcard .pc-name{font-family:var(--display);font-size:11px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .stars{font-size:11px}.pcard .stars .sg{font-size:9px;letter-spacing:-1px}
+@container (max-width:620px){ .pcard .pc-name{font-size:10px} .pcard .pc-pos{font-size:12px} .pcard .pc-tag{font-size:9px} }
+.pcard .stars{display:block;margin-top:2px;white-space:nowrap}
+.pcard .pc-tag{display:block;font-size:10px;letter-spacing:.04em;margin-top:2px;color:var(--amber);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pcard.inj{opacity:.7}.pcard.inj .pc-tag{color:var(--alert)}
 .pcard.res .pc-pos{color:#ddd}
-.cardsHead{font-family:var(--display);font-size:11px;letter-spacing:.12em;color:var(--muted);margin:14px 0 0}
+.cardsHead{font-family:var(--display);font-size:11px;letter-spacing:.12em;color:var(--muted);margin:10px 0 0}
 .lookSide{flex:1;min-width:200px}
 .lookSide .lbl{margin:8px 0 4px}
 .swRow{display:flex;flex-wrap:wrap;gap:5px}
@@ -4366,10 +4368,10 @@ let swapSel=null;
 // Retro Bowl style squad cards: big portrait, position, name, stars. Tap one to change his name or look
 function squadCards(B,cl,st,bench){ const kit=kitOf(cl,'home');
   const rest=cl.players.filter(p=>!st.includes(p)&&!bench.includes(p)).sort((a,b)=>(a.inj?1:0)-(b.inj?1:0)||ovr(b)-ovr(a));
-  const group=(title,list,lab)=>{ if(!list.length) return; B.appendChild(el(`<p class="cardsHead">${title}</p>`)); const g=el('<div class="cards"></div>');
+  const group=(title,list,lab)=>{ if(!list.length) return; B.appendChild(el(`<p class="cardsHead">${title}</p>`)); const g=el('<div class="pcards"></div>');
     list.forEach((p,i)=>{ const L=lab(p,i), b=document.createElement('button'); b.type='button'; b.className='pcard'+(p.inj?' inj':'')+(L==='RES'||L==='INJ'?' res':'');
       b.setAttribute('aria-label',p.name+', '+POSNAME[p.pos]+', '+ovr(p)+' overall');
-      b.appendChild(portraitCanvas(lookOf(p),kit,UNIT_BG[p.pos]||'#2c6fb0'));
+      b.appendChild(portraitCanvas(lookOf(p),kit,UNIT_BG[p.pos]||'#2c6fb0',true));
       b.appendChild(el(`<span class="pc-pos">${L}</span>`)); const ch=roleChips(cl,p); if(ch) b.appendChild(el(`<span class="pc-chips">${ch}</span>`));
       const tag=p.inj?'INJURED '+p.inj+'W':(L!==p.pos&&L!=='INT'&&L!=='RES'&&!fitsAt(p,L))?'OUT OF POSITION':posLab(p);
       b.appendChild(el(`<div class="pc-body"><div class="pc-name">${esc(nameTag(p))}</div><span class="stars">${rateHtml(p)}</span><span class="pc-tag">${tag}</span></div>`));
@@ -4441,9 +4443,9 @@ function drawPortrait(c2d,lk,kit,ox,oy,sc){
   else { R(hx-1,hy-3,16,5,hair); R(hx-1,hy+2,2,3,hair); R(hx+13,hy+2,2,3,hD); R(hx+2,hy-3,5,1,hL); }
   if(lk.cap){ const band=kit.c2===kit.c1?kit.c3:kit.c2, k='#1b1b1b'; R(hx-2,hy-4,18,7,k); R(hx-1,hy-5,16,1,k); R(hx-2,hy+1,18,2,band); R(hx-3,hy+3,4,9,k); R(hx+13,hy+3,4,9,k); R(hx-2,hy+12,2,4,'#2a2a2a'); R(hx+14,hy+12,2,4,'#2a2a2a'); R(hx+2,hy-4,4,1,'#3d3d3d'); }
 }
-function portraitCanvas(lk,kit,bg){ const cv=document.createElement('canvas'); cv.width=48; cv.height=46; cv.className='portCv'; const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false;
-  c2.fillStyle=bg; c2.fillRect(0,0,48,46); c2.fillStyle='rgba(255,255,255,.08)'; for(let k=-46;k<48;k+=10){ c2.beginPath(); c2.moveTo(k,46); c2.lineTo(k+5,46); c2.lineTo(k+51,0); c2.lineTo(k+46,0); c2.closePath(); c2.fill(); }
-  drawPortrait(c2,lk,kit,24,46,1); return cv; }
+function portraitCanvas(lk,kit,bg,short){ const cv=document.createElement('canvas'); cv.width=48; cv.height=short?38:46; cv.className='portCv'; const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false;
+  const H=cv.height; c2.fillStyle=bg; c2.fillRect(0,0,48,H); c2.fillStyle='rgba(255,255,255,.08)'; for(let k=-H;k<48;k+=10){ c2.beginPath(); c2.moveTo(k,H); c2.lineTo(k+5,H); c2.lineTo(k+5+H,0); c2.lineTo(k+H,0); c2.closePath(); c2.fill(); }
+  drawPortrait(c2,lk,kit,24,short?42:46,1); return cv; }
 const UNIT_BG={FB:'#2c6fb0',WG:'#2c6fb0',CE:'#2c6fb0',FE:'#c96a12',HB:'#c96a12',HK:'#c96a12',PR:'#a3302c',LK:'#a3302c',SR:'#a3302c'};
 // ---------------------------------------------------------------- player look editor: name, skin, hair, build
 const HAIRCUTS=[['short','SHORT'],['buzz','BUZZ'],['mullet','MULLET'],['mohawk','MOHAWK'],['afro','AFRO'],['long','LONG'],['bun','BUN'],['dreads','DREADS']];
