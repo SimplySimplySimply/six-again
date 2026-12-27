@@ -1702,6 +1702,7 @@ function mkSquad(side,ti){
   const sq=ORDER.map(([pos,num],k)=>{ const rec=side.starters[k], p=mk(rec,pos,num); if(rec.pos&&!fitsAt(rec,pos)) for(const s in p.r) p.r[s]=+(p.r[s]*OOP_F).toFixed(3); return p; });
   if(side.boost) for(const p of sq) for(const k in side.boost) p.r[k]=clamp(p.r[k]+side.boost[k],.2,.99);
   if(side.lvl) for(const p of sq) for(const k in p.r) p.r[k]=clamp(p.r[k]+side.lvl,.2,.99);
+  if(ti===1){ G.lift=oppLift(); if(G.lift) for(const p of sq) for(const k in p.r) p.r[k]=clamp(p.r[k]+G.lift,.2,.99); }
   return sq;
 }
 // difficulty: AMATEUR 0, PRO 1, ELITE 2. ADAPTIVE drifts with your results and nudges with the scoreline.
@@ -1710,12 +1711,15 @@ let DIFF=store.get('diff','adaptive'), ADAPT=store.get('adapt',.4); // new playe
 function diffL(){
   if(G.opts&&G.opts.tutorial) return 0;
   if(DIFF==='amateur') return 0; if(DIFF==='elite') return 2; if(DIFF!=='adaptive') return 1;
-  const live=G.t&&G.t[0]?clamp((G.score[0]-G.score[1])/40,-.3,.3):0; return clamp(ADAPT+live,0,3);
+  const live=G.t&&G.t[0]?clamp((G.score[0]-G.score[1])/40,-.3,.3):0; return clamp(ADAPT+live,0,ADAPT_MAX);
 }
-function D3(a,p,e){ const L=diffL(); return L<1?lerp(a,p,L):L<=2?lerp(p,e,L-1):e+(e-p)*(L-2)*.7; } // past Elite (adaptive only) it keeps going, a bit gentler
+const ADAPT_MAX=4;
+function D3(a,p,e){ const L=diffL(); return L<1?lerp(a,p,L):L<=2?lerp(p,e,L-1):L<=3?e+(e-p)*(L-2)*.7:e+(e-p)*(.7+(L-3)*.4); } // past Elite (adaptive only) it keeps going, a bit gentler
+// past Elite the opposition also lifts: every rating of theirs goes up a little (about +3 at LEGEND, +6 at the very top)
+function oppLift(){ const L=diffL(); return L>2?+((L-2)*.03).toFixed(3):0; }
 function adaptAfter(){ if(DIFF!=='adaptive'||!G.t[0]) return; const m=G.score[0]-G.score[1], lb=G.stats[0].lb;
-  ADAPT=clamp(ADAPT+clamp(m/40,-.3,.3)+(lb>=5?.06:0),0,3); store.set('adapt',+ADAPT.toFixed(3)); }
-function adaptLabel(){ const L=clamp(ADAPT,0,3); return L<.5?'AMATEUR':L<.85?'AMATEUR+':L<1.15?'PRO':L<1.5?'PRO+':L<1.85?'ELITE':L<2.3?'ELITE+':L<2.7?'LEGEND':'LEGEND+'; }
+  ADAPT=clamp(ADAPT+clamp(m/40,-.3,.3)+(lb>=5?.06:0),0,ADAPT_MAX); store.set('adapt',+ADAPT.toFixed(3)); }
+function adaptLabel(){ const L=clamp(ADAPT,0,ADAPT_MAX); return L<.5?'AMATEUR':L<.85?'AMATEUR+':L<1.15?'PRO':L<1.5?'PRO+':L<1.85?'ELITE':L<2.3?'ELITE+':L<2.7?'LEGEND':L<3.1?'LEGEND+':L<3.55?'MYTHIC':'MYTHIC+'; }
 const maxSp=p=>(4.4+3.6*p.r.spd)*(.64+.36*p.stam)*(p.team===1?D3(.93,1,1.06):1);
 function counterMod(defT){
   const st=G.t[1-defT].style, ls=G.lineSpeed[defT]; const m={brk:0,intc:1,fb:0};
@@ -1948,7 +1952,7 @@ function interchange(t,skip){
   const offSt=tired.stam; const rec=on.rec;
   { const side=tired.x<FW/2?-2.5:FW+2.5, ghost={team:t,pos:tired.pos,num:tired.num,hcut:tired.hcut,body:tired.body,skin:tired.skin,hair:tired.hair,legend:tired.legend,rec:null,r:{...tired.r},stam:.5,x:tired.x,y:tired.y,vx:0,vy:0,anim:0,down:0,move:null,pose:null,sideX:side};
     (G.subOut=G.subOut||[]).push(ghost); ghost.sp=Math.max(7,Math.abs(side-ghost.x)/2.4); tired.x=side<0?.4:FW-.4; tired.vx=tired.vy=0; tired.subWait=Math.abs(side-ghost.x)/ghost.sp*.85+.2; }
-  tired.name=rec.name; tired.short=rec.name.split(' ').slice(-1)[0]; tired.r={...rec.r}; if(rec.pos&&!fitsAt(rec,tired.pos)) for(const s in tired.r) tired.r[s]=+(tired.r[s]*OOP_F).toFixed(3); if(G.sides[t].boost) for(const k in G.sides[t].boost) tired.r[k]=clamp(tired.r[k]+G.sides[t].boost[k],.2,.99); if(G.sides[t].lvl) for(const k in tired.r) tired.r[k]=clamp(tired.r[k]+G.sides[t].lvl,.2,.99);
+  tired.name=rec.name; tired.short=rec.name.split(' ').slice(-1)[0]; tired.r={...rec.r}; if(rec.pos&&!fitsAt(rec,tired.pos)) for(const s in tired.r) tired.r[s]=+(tired.r[s]*OOP_F).toFixed(3); if(G.sides[t].boost) for(const k in G.sides[t].boost) tired.r[k]=clamp(tired.r[k]+G.sides[t].boost[k],.2,.99); if(G.sides[t].lvl) for(const k in tired.r) tired.r[k]=clamp(tired.r[k]+G.sides[t].lvl,.2,.99); if(t===1&&G.lift) for(const k in tired.r) tired.r[k]=clamp(tired.r[k]+G.lift,.2,.99);
   tired.rec=rec.id; tired.hcut=cutOf(rec); tired.body=rec.build||rec.pos||tired.pos; tired.skin=rec.skin; tired.hair=rec.hair; tired.stam=1; tired.hurt=false; tired.legend=!!rec.legend;
   on.rec=offRec; on.stam=offSt; G.ic[t]++; floatTxt('INTERCHANGE',tired);
 }
@@ -3934,7 +3938,7 @@ function ladder(){
 }
 function poisson(l){ const L=Math.exp(-l); let k=0,p=1; do{ k++; p*=rnd(); }while(p>L); return k-1; }
 function boostOf(ci){ const c=C(); if(!c||ci!==c.club) return null; return {han:.025*(c.staff.att-1),def:.025*(c.staff.def-1),kick:.025*(c.staff.att-1)}; }
-function simStrength(ci){ const c=C(); let s=teamOvr(clubs()[ci]); if(c&&ci===c.club) s+=1.2*(c.staff.att+c.staff.def-2); return s; }
+function simStrength(ci){ const c=C(); let s=teamOvr(clubs()[ci]); if(c&&ci===c.club){ s+=1.2*(c.staff.att+c.staff.def-2); if(DIFF==='adaptive'&&ADAPT>2) s-=(ADAPT-2)*2.5; } return s; }
 function scorerPick(cl){ const st=lineupOf(cl); const W={WG:3,CE:2.4,FB:2.4,FE:1.4,HB:1.2,SR:1.3,LK:1,HK:.8,PR:.6}; const tot=st.reduce((s,p)=>s+(W[p.pos]||1)*p.r.spd,0); let r=rnd()*tot; for(const p of st){ r-=(W[p.pos]||1)*p.r.spd; if(r<=0) return p; } return st[0]; }
 // simulated games are scaled to the match length you play: SHORT half, STANDARD 1x, LONG 1.67x
 const LEN_F={short:.5,std:1,long:1.67};
