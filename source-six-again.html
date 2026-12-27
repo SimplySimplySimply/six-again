@@ -2600,12 +2600,14 @@ function defAI(p,dt,f,a,d){
   const isFB=p.pos==='FB', ahead=(p.y-f.y)*d, dd=hyp(p.x-f.x,p.y-f.y);
   // defenders sprint too: chasing the ball (and running a beaten runner down from behind) they find an extra gear while they have the legs
   const spr=p.stam>.2?1:.5;
-  const fbK=isFB&&p.team===1?Math.max(1,D3(1,1,1.3)):1;
-  if(G.chasers.includes(p)||dd<4.5||ahead<-.5||(G.lbShown&&dd<24)||(isFB&&(dd<(Math.abs(f.x-34)>13?15:11)*fbK||G.lbShown))){
+  const fbK=isFB&&p.team===1?Math.min(1.3,Math.max(1,D3(1,1,1.3))):1;
+  // the fullback is the last line: he only comes up once the line is beaten, the runner is right on him, or nobody is left in front of the runner
+  const fbCover=isFB&&G.P[p.team].some(q=>q!==p&&!q.off&&q.down<=0&&(q.y-f.y)*d>.3&&(q.y-f.y)*d<7&&Math.abs(q.x-f.x)<4.5);
+  if(G.chasers.includes(p)||(!isFB&&dd<4.5)||ahead<-.5||(G.lbShown&&dd<24)||(isFB&&(G.lbShown||dd<4.5||(dd<9*fbK&&!fbCover)))){
     const s2=mx*(1+(ahead<-.5?.15:.12)*spr)*(1+(fbK-1)*.25), I=dd<2.5?{x:f.x+f.vx*.15,y:f.y+f.vy*.15}:icpt(p,f,s2); steer(p,I.x,I.y,s2,dt,6); return; }
   if(p.drop&&!G.lbShown){ steer(p,p.dropX,capDef(f.y+d*p.drop,d),mx*.9,dt,4.5); return; }
   if(isFB){ const wide=clamp((Math.abs(f.x-34)-8)/14,0,1), toTry=Math.abs(ownTry(p.team)-f.y);
-    const kickWatch=G.tackles>=G.maxT-1&&!G.lastRun; let dep=kickWatch?Math.max(28,fbDepth(p.team)):fbDepth(p.team)/fbK; if(wide>0&&!kickWatch) dep=lerp(dep,Math.min(dep,Math.max(6,toTry*.45)),wide);
+    const kickWatch=G.tackles>=G.maxT-1&&!G.lastRun; let dep=kickWatch?Math.max(28,fbDepth(p.team)):fbDepth(p.team); if(wide>0&&!kickWatch) dep=lerp(dep,Math.min(dep,Math.max(6,toTry*.45)),wide);
     steer(p,34+(f.x-34)*Math.min(.95,lerp(.6,.92,wide)+(fbK-1)*.5),capDef(f.y+d*dep,d),mx*(.9+wide*.1)*(1+(fbK-1)*.2),dt,4.5+wide*1.5+(fbK-1)*3); return; }
   if(G.slider===p){ // inside man sliding across to help the edge
     const t=clamp(dd/(mx+.1),0,.5); steer(p,f.x+f.vx*t-Math.sign(f.x-34)*1.2,capDef(f.y+f.vy*t+d*1.2,d),mx*(1+.08*spr),dt,5.5); return; }
