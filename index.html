@@ -309,6 +309,7 @@ input[type=color]{width:38px;height:28px;border:2px solid #000;padding:0;backgro
 .hLad{flex:1.4;cursor:pointer;min-width:0}.hLad table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
 .hLad td{padding:2px 4px;text-align:right;white-space:nowrap}.hLad td.l{text-align:left;overflow:hidden;text-overflow:ellipsis;max-width:0;width:60%}
 .hLad tr.me td{color:var(--amber);font-weight:bold}
+.ofP{max-width:560px;max-height:calc(100% - 16px);overflow-y:auto}.ofP .card2{border:0;padding:0;background:none}
 .rcP{max-width:340px;text-align:center;padding:14px 18px}.rcL{letter-spacing:2px;font-size:12px;opacity:.85;margin:0 0 8px}.rcP.W .rcL span{color:#5fd068}.rcP.L .rcL span{color:#ff6b5b}.rcP.D .rcL span{color:var(--amber)}
 .rcS{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 8px}.rcT{display:flex;align-items:center;gap:6px;font-size:18px}.rcT i{font-style:normal;font-size:30px;color:#fff;font-variant-numeric:tabular-nums}.rcK{width:12px;height:16px;display:inline-block}.rcV{opacity:.5;font-size:22px}
 .rcB{font-size:16px;margin:6px 0}.rcC{color:var(--amber);font-size:12px;letter-spacing:1px;margin:2px 0}.rcM{font-size:13px;margin:6px 0 2px}.rcN{list-style:none;padding:0;margin:6px 0 10px;font-size:12px;line-height:1.45;opacity:.9}
@@ -4392,7 +4393,7 @@ function formResults(){ const c=C(), out=myResults(), F=c.finals; if(F&&F.games&
     out.push({r:'F',us,th,res:us>th?'W':us<th?'L':'D',opp:g.h===c.club?g.a:g.h,home:g.h===c.club,fin:finName(g.w,g.h)}); } return out; }
 function tickerItems(){ const c=C(), mine=myClub(), out=[];
   for(const o of c.tradeOffers||[]){ const my=mine.players.find(p=>p.id===o.want), f=findPlayer(o.give); if(my&&f) out.push({t:'TRADE OFFER: '+clubs()[o.ci].name+' want '+my.name+' for '+f.p.name,go:'contracts'}); }
-  if(c.offers&&c.offers.length) out.push({t:'A REP JOB OFFER IS WAITING',go:'next'});
+  if((c.offers||[]).some(o=>o.k!=='club')&&c.offerAsked!==offerSig(c)) out.push({t:'A REP JOB OFFER IS WAITING',go:'rep'});
   for(const p of mine.players) if(p.agreed&&p.agreed.ci!==c.club) out.push({t:p.name+' has agreed to join '+clubs()[p.agreed.ci].name+' next season',go:'contracts'});
   for(const cl of clubs()) for(const p of cl.players) if(p.agreed&&p.agreed.ci===c.club&&cl!==mine) out.push({t:p.name+' joins you next season',go:'market'});
   const exp=mine.players.filter(p=>p.con&&p.con.yrs<=1&&!p.agreed&&!p.junior).sort((a,b)=>ovr(b)-ovr(a));
@@ -4401,6 +4402,16 @@ function tickerItems(){ const c=C(), mine=myClub(), out=[];
     keen.sort((a,b)=>ovr(b[1])-ovr(a[1])).slice(0,3).forEach(([v,p,cl])=>out.push({t:p.name+' ('+cl.abbr+', '+p.pos+' '+ovr(p)+') would listen to an offer for next season',go:'market'})); }catch(e){} }
   for(const n of (c.news||[]).slice(0,4)) out.push({t:n.t,go:'news'});
   return out; }
+function offerSig(c){ return c.season+':'+(c.offers||[]).filter(o=>o.k!=='club').map(o=>o.v).join(','); }
+// a rep job offered during the season is asked about once, in a pop-up; after that it waits in REP FOOTY
+function offerPop(){ const c=C(), old=$('offPop'); if(old) old.remove(); if(!c||c.phase!=='season'||$('resPop')) return;
+  if(!(c.offers||[]).some(o=>o.k!=='club')||c.offerAsked===offerSig(c)) return;
+  const ov=el('<div class="overlay" id="offPop" style="z-index:70"><div class="panel ofP"></div></div>'), pn=ov.querySelector('.panel');
+  const box=renderOffers(pn); if(!box){ return; } box.style.marginTop='0';
+  const later=document.createElement('button'); later.type='button'; later.className='pxbtn ghost'; later.textContent='DECIDE LATER';
+  later.onclick=()=>{ c.offerAsked=offerSig(c); saveLeague(); ov.remove(); renderHub(); }; box.querySelector('#ofBtns').appendChild(later);
+  const tip=document.createElement('p'); tip.className='lbl'; tip.style.marginTop='8px'; tip.textContent='You can come back to this any time in FRONT OFFICE · REP FOOTY.'; box.appendChild(tip);
+  $('stage').appendChild(ov); }
 function resultCard(){ const c=C(), L=c&&c.last; const old=$('resPop'); if(old) old.remove(); if(!L||!L.fresh) return;
   const me=myClub(), op=L.opp!=null?clubs()[L.opp]:null, word=L.bye?'BYE':L.res==='W'?'WIN':L.res==='L'?'LOSS':'DRAW';
   const tm=(cl,sc)=>`<div class="rcT"><span class="rcK" style="background:${cl.c1};box-shadow:inset 0 -3px 0 ${cl.c2}"></span><b>${esc(cl.abbr)}</b><i>${sc}</i></div>`;
@@ -4409,9 +4420,9 @@ function resultCard(){ const c=C(), L=c&&c.last; const old=$('resPop'); if(old) 
     <p class="rcC">+${L.k||0} COACHING CREDIT${(L.k||0)===1?'':'S'}</p>${L.motm?`<p class="rcM"><span class="lbl">MAN OF THE MATCH</span> ${esc(L.motm)}</p>`:''}
     ${(L.notes||[]).length?'<ul class="rcN">'+L.notes.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':''}
     <div class="row" style="justify-content:center"><button type="button" class="pxbtn" id="rcGo">CONTINUE</button></div></div></div>`);
-  const close=()=>{ L.fresh=false; saveLeague(); ov.remove(); }; ov.querySelector('#rcGo').onclick=close; ov.onclick=e=>{ if(e.target===ov) close(); };
+  const close=()=>{ L.fresh=false; saveLeague(); ov.remove(); offerPop(); }; ov.querySelector('#rcGo').onclick=close; ov.onclick=e=>{ if(e.target===ov) close(); };
   $('stage').appendChild(ov); }
-function hubHome(B){ resultCard(); const c=C(), cl=myClub(), lad=ladder(), me=lad.findIndex(r=>r.i===c.club), res=myResults();
+function hubHome(B){ resultCard(); offerPop(); const c=C(), cl=myClub(), lad=ladder(), me=lad.findIndex(r=>r.i===c.club), res=myResults();
   // season strip
   const strip=el('<div class="hStrip"></div>'), N=c.fixtures.length;
   let head='';
@@ -4421,7 +4432,7 @@ function hubHome(B){ resultCard(); const c=C(), cl=myClub(), lad=ladder(), me=la
   // rep footy: which sides you coach, and anything waiting
   const roles=[c.roles.origin&&REP_TEAMS[c.roles.origin].abbr,c.roles.nation&&REP_TEAMS[c.roles.nation].name.toUpperCase()].filter(Boolean);
   const repWait=(c.offers||[]).some(o=>o.k!=='club'), repTxt=repWait?'REP OFFER WAITING ▶':roles.length?'REP: '+roles.join(' · ')+' ▶':'REP FOOTY ▶';
-  const hd=el(`<div class="hHeadRow"><p class="hHead">${head}</p><button type="button" class="hRep${repWait?' wait':''}">${esc(repTxt)}</button></div>`); hd.querySelector('.hRep').onclick=()=>{ hubTab=repWait&&c.phase==='season'?'next':'rep'; hubNote=null; renderHub(); };
+  const hd=el(`<div class="hHeadRow"><p class="hHead">${head}</p><button type="button" class="hRep${repWait?' wait':''}">${esc(repTxt)}</button></div>`); hd.querySelector('.hRep').onclick=()=>{ hubTab='rep'; hubNote=null; renderHub(); };
   strip.appendChild(hd);
   const dots=el('<div class="hDots" role="button" tabindex="0" title="Rep footy calendar: tap for Rep Footy"></div>'); dots.onclick=()=>{ hubTab='rep'; hubNote=null; renderHub(); };
   const og=(c.origin&&c.origin.games)||[], oMark=i=>{ const g=og[i], qw=g&&g.q>g.n; dots.appendChild(el(`<span class="hDot hRepD"><i class="soo${g?(qw?' qld':' nsw'):''}" title="State of Origin game ${i+1}${g?': QLD '+g.q+'-'+g.n+' NSW':''}"></i><small>${g?(qw?'QLD':'NSW'):'SOO'+(i+1)}</small></span>`)); };
@@ -4451,7 +4462,7 @@ function hubHome(B){ resultCard(); const c=C(), cl=myClub(), lad=ladder(), me=la
   const nb=el('<div class="hBtns"></div>'), lab=c.phase==='offseason'?'OFF-SEASON':c.phase==='finals'?'FINALS':c.phase==='tests'?'INTERNATIONALS':'NEXT MATCH';
   for(const [g,t] of [['office','FRONT OFFICE'],['squad','SQUAD'],['fame','HALL OF FAME'],['next',lab+' ▶']]){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn'+(g==='next'?'':' ghost')+' hBtn'; b.textContent=t; b.onclick=()=>{ hubTab=HUB_GROUPS[g][0][0]; hubNote=null; renderHub(); }; nb.appendChild(b); }
   B.appendChild(nb); }
-function renderHub(){ if(hubTab!=='home'){ const o=$('resPop'); if(o) o.remove(); }
+function renderHub(){ if(hubTab!=='home'){ for(const id of ['resPop','offPop']){ const o=$(id); if(o) o.remove(); } }
   const c=C(); if(!c){ renderNewCareer(); return; } $('chNew').hidden=false; ensureCareer(); pruneMatchSave();
   const cl=myClub(); $('chClub').textContent=cl.name.toUpperCase();
   const lad=ladder(), pos=lad.findIndex(r=>r.i===c.club)+1, row=lad.find(r=>r.i===c.club);
@@ -4512,7 +4523,6 @@ function hubNext(B){
   const c=C();
   if(c.phase==='offseason') return hubOff(B);
   if(c.phase==='tests') return hubTests(B);
-  if(c.phase==='season'&&c.offers&&c.offers.some(o=>o.k!=='club')) renderOffers(B);
   if(originPending()) return hubOrigin(B);
   let pair=null, isFinal=false;
   if(c.phase==='season') pair=userFixture(); else { pair=userTie(); isFinal=true; }
@@ -5216,8 +5226,8 @@ function renderOffers(B){
   const box=el('<div class="card2" style="margin-top:10px"><p class="big2">REP JOBS</p><p>Coach a state or national side alongside your club job. For Origin, pick the side you want; switching sides later makes you a turncoat. National jobs go up a ladder: Cook Islands, then Fiji or PNG, then Samoa, Tonga or England, then New Zealand or Australia.</p><div class="row" id="ofBtns"></div></div>'); B.appendChild(box);
   for(const o of repO){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn'; b.textContent=(o.sw?'SWITCH TO ':'COACH ')+REP_TEAMS[o.v].name.toUpperCase()+(o.k==='nation'&&c.roles.nation?' (LEAVE '+REP_TEAMS[c.roles.nation].abbr+')':'')+(o.k==='origin'&&o.sw?' (LEAVE '+REP_TEAMS[c.roles.origin].abbr+')':'');
     b.onclick=()=>{ if(o.k==='origin'){ c.originPast=c.originPast||[]; if(c.roles.origin&&!c.originPast.includes(c.roles.origin)) c.originPast.push(c.roles.origin); const turn=c.originPast.some(x=>x!==o.v); c.roles.origin=o.v; if(!c.originPast.includes(o.v)) c.originPast.push(o.v); if(turn){ newsAdd('Turncoat! You\'ve crossed the border to coach '+REP_TEAMS[o.v].name+'.'); achAward('turn',1); } } else { c.roles.nation=o.v; c.natBest=Math.max(c.natBest||0,NATION_TIER[o.v]); } unlockRep(o.v); c.offers=c.offers.filter(x=>x.k!==o.k); c.honours.push({s:c.season,y:c.year,t:'Appointed '+REP_TEAMS[o.v].name+' coach'}); newsAdd('Appointed '+REP_TEAMS[o.v].name+' coach.'); saveLeague(); renderHub(); };
-    $('ofBtns').appendChild(b); }
-  const d=document.createElement('button'); d.type='button'; d.className='pxbtn ghost'; d.textContent='NO REP JOB THIS YEAR'; d.onclick=()=>{ c.offers=c.offers.filter(x=>x.k==='club'); saveLeague(); renderHub(); }; $('ofBtns').appendChild(d);
+    box.querySelector('#ofBtns').appendChild(b); }
+  const d=document.createElement('button'); d.type='button'; d.className='pxbtn ghost'; d.textContent='NO REP JOB THIS YEAR'; d.onclick=()=>{ c.offers=c.offers.filter(x=>x.k==='club'); saveLeague(); renderHub(); }; box.querySelector('#ofBtns').appendChild(d); return box;
 }
 function clubFacLevel(rk){ return rk<=4?3:rk<=8?2:1; }
 function switchClub(ci){ const c=C(), old=myClub(), to=clubs()[ci], o=c.offers.find(x=>x.k==='club'&&x.v===ci), lv=clubFacLevel(o?o.rk:9);
@@ -5231,7 +5241,7 @@ function hubRep(B){
   B.appendChild(el(`<div class="card2"><p class="lbl">COACHING REPUTATION · ${Math.round(c.rep)}/100</p><div class="repbar"><i style="width:${c.rep}%"></i>${marks.map(([t,v])=>`<span style="left:${v}%">${t}</span>`).join('')}</div>
     
     <p><b>Origin:</b> ${c.roles.origin?esc(REP_TEAMS[c.roles.origin].name):'not coaching'} · <b>International:</b> ${c.roles.nation?esc(REP_TEAMS[c.roles.nation].name):'not coaching'}</p><p><b>World Cup:</b> ${isWCYear(c.year)&&c.phase!=='offseason'?'this year, after the finals':'next in '+nextWC(c.year+(c.phase==='offseason'?1:0))}${(c.wcHist||[]).length?' · Past winners: '+c.wcHist.map(w=>REP_TEAMS[w.champ].abbr+' '+w.y).join(', '):''}</p></div>`));
-  if(c.phase==='offseason') renderOffers(B);
+  if(c.phase==='offseason'||(c.offers||[]).some(o=>o.k!=='club')) renderOffers(B);
   const g=c.origin.games; const og=el('<div class="card2" style="margin-top:10px"><p class="lbl">ORIGIN SERIES '+c.year+' · AFTER ROUNDS '+ORIGIN_ROUNDS.map(r=>r).join(', ')+'</p><ul class="news" id="orList"></ul></div>'); B.appendChild(og);
   if(!g.length) $('orList').appendChild(el('<li>No games played yet this year.</li>'));
   g.forEach((x,i)=>{ const li=document.createElement('li'); li.textContent='Game '+(i+1)+': Queensland '+x.q+' – '+x.n+' New South Wales'; $('orList').appendChild(li); });
