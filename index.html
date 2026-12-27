@@ -4181,8 +4181,13 @@ function completeRound(userRes){
   if(c.phase==='season') aiTradeOffers();
   if(c.round===5&&!c.roles.nation&&!(c.natBest>0)&&c.cookOff!==c.season){ c.cookOff=c.season; c.offers=(c.offers||[]).filter(o=>o.k!=='nation'); c.offers.push({k:'nation',v:'COK'}); newsAdd('The Cook Islands want you as their coach for this year\'s internationals, alongside your club. The offer is on the Next Match tab.'); }
   if(c.round>=c.fixtures.length) startFinals();
+  const og=autoOrigin(); if(og&&c.last){ c.last.notes=c.last.notes||[]; c.last.notes.push(og); }
   saveLeague();
 }
+// Origin game when you don't coach a state: it plays itself, no extra tap
+function autoOrigin(){ const c=C(); if(!originPending()||c.roles.origin) return null;
+  const [q,n]=simRep('QLD','NSW',null); recordOrigin(q,n,null); const s=originSeries(), gi=c.origin.games.length;
+  return 'Origin game '+gi+': Queensland '+q+' – '+n+' New South Wales (series '+s.q+'–'+s.n+')'; }
 function startFinals(){
   const c=C(), lad=ladder(); c.phase='finals';
   const seeds=lad.slice(0,8).map(r=>r.i);
@@ -4523,7 +4528,7 @@ function hubNext(B){
   const c=C();
   if(c.phase==='offseason') return hubOff(B);
   if(c.phase==='tests') return hubTests(B);
-  if(originPending()) return hubOrigin(B);
+  autoOrigin(); if(originPending()) return hubOrigin(B);
   let pair=null, isFinal=false;
   if(c.phase==='season') pair=userFixture(); else { pair=userTie(); isFinal=true; }
   if(c.medal&&c.medal.s===c.season&&c.phase==='finals'&&c.finals&&c.finals.week===0) B.appendChild(el(`<div class="msg"><b>SIX AGAIN MEDAL:</b> ${esc(c.medal.name)} (${esc(c.medal.club)}) with ${c.medal.votes} votes.${c.medal.mine?' One of yours! +3 credits.':''}</div>`));
