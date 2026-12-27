@@ -1340,6 +1340,7 @@ function mkStats(){return {tries:0,goals:0,fg:0,lb:0,errors:0,pens:0,missed:0,se
 // ---------------------------------------------------------------- canvas
 const stage=$('stage'), cv=$('pitch'), ctx=cv.getContext('2d');
 let IW=480, IH=216, kx=1, ky=1, cssW=1, cssH=1;
+const RES=3; // the canvas is drawn at 3x so players can use a 1.5x pixel grid (one fine pixel = 2 canvas pixels)
 let TURNED=false, STAGE_TOP=0;
 const EDGE_PX=[0,30,46], EDGE_LAB=['OFF','SMALL','BIG']; let edgeGap=0; try{ edgeGap=+(localStorage.getItem('sixagain.edgeGap')||0)||0; }catch(e){}
 function safeInsets(){ let d=document.getElementById('safeProbe'); if(!d){ d=document.createElement('div'); d.id='safeProbe'; d.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(d); }
@@ -1357,7 +1358,7 @@ function fitStage(){
 function resize(){
   fitStage(); cssW=Math.max(1,stage.clientWidth); cssH=Math.max(1,stage.clientHeight);
   IH=216; IW=Math.max(240,Math.round(IH*cssW/cssH));
-  cv.width=IW; cv.height=IH; kx=IW/(FW+3); ky=IH/V; ctx.imageSmoothingEnabled=false;
+  cv.width=IW*RES; cv.height=IH*RES; kx=IW/(FW+3); ky=IH/V; ctx.imageSmoothingEnabled=false;
 }
 window.addEventListener('resize',resize); window.addEventListener('orientationchange',()=>setTimeout(resize,250)); resize();
 const sx=x=>Math.round((x+1.5)*kx);
@@ -1692,7 +1693,7 @@ function mkTeam(side){ const ids=[...(side.starters||[]),...(side.bench||[])].ma
   return {id:side.id,name:side.name,abbr:side.abbr,c1:side.c1,c2:side.c2,c3:side.c3,pat:side.pat,style:side.style,rating:side.rating,
     kickRec:has(side.kicker)?side.kicker:null, captRec:has(side.capt)?side.capt:autoCapt(side.starters)}; }
 function mkSquad(side,ti){
-  const mk=(rec,pos,num)=>({team:ti,pos,num,hcut:cutOf(rec),cap:gearOf(rec),body:rec.build||rec.pos||pos,legend:!!rec.legend,name:rec.name,short:rec.name.split(' ').slice(-1)[0],r:{...rec.r},rec:rec.id,x:34,y:50,vx:0,vy:0,stam:1,down:0,anim:rnd()*4,skin:rec.skin,hair:rec.hair,
+  const mk=(rec,pos,num)=>({team:ti,pos,num,hcut:cutOf(rec),cap:gearOf(rec),beard:beardOf(rec),body:rec.build||rec.pos||pos,legend:!!rec.legend,name:rec.name,short:rec.name.split(' ').slice(-1)[0],r:{...rec.r},rec:rec.id,x:34,y:50,vx:0,vy:0,stam:1,down:0,anim:rnd()*4,skin:rec.skin,hair:rec.hair,
     lane:34,depth:3,hot:!!(rec.tr&&rec.tr.includes('hot')),mark:null,bite:0,biteX:0,step:0,stepDir:1,stepT:0,burst:0,hold:0,rejoin:0,tx:34,ty:50,decT:0,dhDone:false,passTried:false,gapX:34,gapT:0,gapScore:0,cd:0});
   const sq=ORDER.map(([pos,num],k)=>{ const rec=side.starters[k], p=mk(rec,pos,num); if(rec.pos&&!fitsAt(rec,pos)) for(const s in p.r) p.r[s]=+(p.r[s]*OOP_F).toFixed(3); return p; });
   if(side.boost) for(const p of sq) for(const k in side.boost) p.r[k]=clamp(p.r[k]+side.boost[k],.2,.99);
@@ -1947,10 +1948,10 @@ function interchange(t,skip){
   const f=isFwd(tired.pos); const opts=G.bench[t].filter(b=>isFwd(b.rec.pos)===f&&b.stam>(tired.hurt?.3:.75)&&!G.hurt.includes(b.rec.id)); if(!opts.length) return;
   const on=opts.sort((a,b)=>ovr(b.rec)-ovr(a.rec))[0]; const offRec=G.sides[t].starters.find(r=>r.id===tired.rec)||{id:tired.rec,name:tired.name,r:tired.r,pos:tired.pos,skin:tired.skin,hair:tired.hair};
   const offSt=tired.stam; const rec=on.rec;
-  { const side=tired.x<FW/2?-2.5:FW+2.5, ghost={team:t,pos:tired.pos,num:tired.num,hcut:tired.hcut,cap:tired.cap,body:tired.body,skin:tired.skin,hair:tired.hair,legend:tired.legend,rec:null,r:{...tired.r},stam:.5,x:tired.x,y:tired.y,vx:0,vy:0,anim:0,down:0,move:null,pose:null,sideX:side};
+  { const side=tired.x<FW/2?-2.5:FW+2.5, ghost={team:t,pos:tired.pos,num:tired.num,hcut:tired.hcut,cap:tired.cap,beard:tired.beard,body:tired.body,skin:tired.skin,hair:tired.hair,legend:tired.legend,rec:null,r:{...tired.r},stam:.5,x:tired.x,y:tired.y,vx:0,vy:0,anim:0,down:0,move:null,pose:null,sideX:side};
     (G.subOut=G.subOut||[]).push(ghost); ghost.sp=Math.max(7,Math.abs(side-ghost.x)/2.4); tired.x=side<0?.4:FW-.4; tired.vx=tired.vy=0; tired.subWait=Math.abs(side-ghost.x)/ghost.sp*.85+.2; }
   tired.name=rec.name; tired.short=rec.name.split(' ').slice(-1)[0]; tired.r={...rec.r}; if(rec.pos&&!fitsAt(rec,tired.pos)) for(const s in tired.r) tired.r[s]=+(tired.r[s]*OOP_F).toFixed(3); if(G.sides[t].boost) for(const k in G.sides[t].boost) tired.r[k]=clamp(tired.r[k]+G.sides[t].boost[k],.2,.99); if(G.sides[t].lvl) for(const k in tired.r) tired.r[k]=clamp(tired.r[k]+G.sides[t].lvl,.2,.99); if(t===1&&G.lift) for(const k in tired.r) tired.r[k]=clamp(tired.r[k]+G.lift,.2,.99);
-  tired.rec=rec.id; tired.hcut=cutOf(rec); tired.cap=gearOf(rec); tired.body=rec.build||rec.pos||tired.pos; tired.skin=rec.skin; tired.hair=rec.hair; tired.stam=1; tired.hurt=false; tired.legend=!!rec.legend;
+  tired.rec=rec.id; tired.hcut=cutOf(rec); tired.cap=gearOf(rec); tired.beard=beardOf(rec); tired.body=rec.build||rec.pos||tired.pos; tired.skin=rec.skin; tired.hair=rec.hair; tired.stam=1; tired.hurt=false; tired.legend=!!rec.legend;
   on.rec=offRec; on.stam=offSt; G.ic[t]++; floatTxt('INTERCHANGE',tired);
 }
 function beginPTB(x,y,tackled,o={}){
@@ -2935,6 +2936,7 @@ function drawPosts(yl,t){
   ctx.fillStyle=t?t.c1:'#c00'; ctx.fillRect(l-2,by-5,4,5); ctx.fillRect(r-2,by-5,4,5);
   ctx.fillStyle=t?t.c2:'#fff'; ctx.fillRect(l-2,by-3,4,1); ctx.fillRect(r-2,by-3,4,1);
 }
+const FP=2/3; // one fine pixel, in logical pixels
 const BUILD={
   PR:{tw:10,th:5,lh:2,lw:3,sw:8,hw:4},  // wide, heavy, short legs
   LK:{tw:9,th:6,lh:3,lw:2,sw:7,hw:3},   // big and tall
@@ -2947,7 +2949,9 @@ const BUILD={
   HB:{tw:6,th:4,lh:2,lw:2,sw:5,hw:3}    // smallest on the field
 };
 function drawPlayer(p,X,Y,s=1,ghost=false){
-  const t=G.t[p.team]; const R=(x,y,w,h,c)=>{ ctx.fillStyle=c; ctx.fillRect(X+x*s,Y+y*s,w*s,h*s); };
+  const t=G.t[p.team], fine=s===1, q=v=>Math.round(v*1.5);
+  const R=fine?(x,y,w,h,c)=>{ const x0=q(x), y0=q(y); ctx.fillStyle=c; ctx.fillRect(X+x0*FP,Y+y0*FP,(q(x+w)-x0)*FP,(q(y+h)-y0)*FP); }:(x,y,w,h,c)=>{ ctx.fillStyle=c; ctx.fillRect(X+x*s,Y+y*s,w*s,h*s); };
+  const F=(x,y,w,h,c)=>{ ctx.fillStyle=c; ctx.fillRect(X+x*FP,Y+y*FP,w*FP,h*FP); };
   const B=BUILD[p.body||p.pos]||BUILD.FE, mv=s===1&&p.move&&p.move.t>0?p.move:null;
   const L=-Math.floor(B.tw/2), Rt=L+B.tw-1, SL=-Math.floor(B.sw/2);
   if(!ghost) R(SL-1,-1,B.sw+2,2,'rgba(0,0,0,.3)');
@@ -2990,9 +2994,16 @@ function drawPlayer(p,X,Y,s=1,ghost=false){
   R(lx,sockTop-la,B.lw,B.lh,t.c2); R(rx,sockTop-lb,B.lw,B.lh,t.c2);
   R(lx,knee-la,B.lw,1,p.skin); R(rx,knee-lb,B.lw,1,p.skin);
   R(SL,shortsY,B.sw,2,t.c3);
+  if(fine){ for(const [x,l] of [[lx,la],[rx,lb]]){ const x0=q(x), w=q(x+B.lw)-x0, top=q(sockTop-l); F(x0,top+1,w,1,t.c3); F(x0,q(-1-l)-1,w+(x===lx?-0:0),1,'#141414'); F(x0+w-1,top,1,q(-1-l)-1-top,shadeHex(t.c2,.8)); }
+    const s0=q(SL), s1=q(SL+B.sw), sy0=q(shortsY); F(s0,sy0,1,3,t.c2); F(s1-1,sy0,1,3,t.c2); F(q(0)-1,sy0+2,1,1,shadeHex(t.c3,.7)); }
   const U=(x,y,w,h,c)=>R(x+ux,y+uy,w,h,c);
   U(L,torsoY,B.tw,B.th,t.c1);
-  if(t.pat==='band') U(L,torsoY+2,B.tw,1,t.c2);
+  if(fine){ const fx0=q(L+ux), fx1=q(L+B.tw+ux), fy0=q(torsoY+uy), fy1=q(torsoY+B.th+uy), cx=q(ux), W=fx1-fx0;
+    if(t.pat==='band') F(fx0,fy0+3,W,2,t.c2);
+    else if(t.pat==='hoops'){ F(fx0,fy0+2,W,1,t.c2); F(fx0,fy0+5,W,1,t.c2); }
+    else if(t.pat==='v'){ for(let i=0;i<3;i++){ F(cx-2-i,fy0+1+i,1,1,t.c2); F(cx+1+i,fy0+1+i,1,1,t.c2); F(cx-3-i,fy0+1+i,1,1,t.c2); F(cx+2+i,fy0+1+i,1,1,t.c2); } }
+    F(fx1-1,fy0+1,1,fy1-fy0-1,shadeHex(t.c1,.72)); F(fx0,fy0+1,1,fy1-fy0-1,shadeHex(t.c1,1.22)); F(cx-1,fy0,2,1,'#f2f2f2'); }
+  else if(t.pat==='band') U(L,torsoY+2,B.tw,1,t.c2);
   else if(t.pat==='hoops'){ U(L,torsoY+1,B.tw,1,t.c2); U(L,torsoY+3,B.tw,1,t.c2); }
   else if(t.pat==='v'){ U(-2,torsoY,1,1,t.c2); U(-1,torsoY+1,1,1,t.c2); U(0,torsoY+2,1,1,t.c2); U(1,torsoY+1,1,1,t.c2); U(2,torsoY,1,1,t.c2); }
   const armL=Math.max(2,B.th-2), aw=B.tw>=9?2:1;
@@ -3013,7 +3024,8 @@ function drawPlayer(p,X,Y,s=1,ghost=false){
   else if(armMode==='knees'){ U(L-aw,torsoY+1,aw,armL,p.skin); U(Rt+1,torsoY+1,aw,armL,p.skin); }
   else { U(L-aw,torsoY+1,aw,armL+armA,p.skin); U(Rt+1,torsoY+1,aw,armL+armB,p.skin); }
   if(s===1&&!ghost&&G.t[p.team]&&G.t[p.team].captRec&&G.t[p.team].captRec===p.rec&&armMode!=='out') U(L-aw,torsoY+1,aw,1,'#ffd400');
-  const hx=-Math.floor(B.hw/2)+(mv&&mv.k==='hit'?(p.team===0?1:-1):0), hy=headY+hd+(mv&&mv.k==='hit'?1:0); U(hx,hy,B.hw,3,p.skin); drawHair(U,hx,hy,B.hw,p.hcut||'short',p.hair); if(p.cap) drawCap(U,hx,hy,B.hw,t.c2===t.c1?t.c3:t.c2); if(B.hw>=3){ const ey='#1d140e'; U(hx,hy+1,1,1,ey); U(hx+B.hw-1,hy+1,1,1,ey); }
+  const hx=-Math.floor(B.hw/2)+(mv&&mv.k==='hit'?(p.team===0?1:-1):0), hy=headY+hd+(mv&&mv.k==='hit'?1:0); if(fine){ const HW=B.hw>=4?6:5; drawHead15(F,Math.round((hx+ux)*1.5+(B.hw*1.5-HW)/2),q(torsoY+uy)-5+(hd?2:0)+(mv&&mv.k==='hit'?2:0),HW,p,t); }
+  else { U(hx,hy,B.hw,3,p.skin); drawHair(U,hx,hy,B.hw,p.hcut||'short',p.hair); if(p.cap) drawCap(U,hx,hy,B.hw,t.c2===t.c1?t.c3:t.c2); if(B.hw>=3){ const ey='#1d140e'; U(hx,hy+1,1,1,ey); U(hx+B.hw-1,hy+1,1,1,ey); } }
 }
 function fireworkBurst(team){
   const T=G.t[team], lum=c=>{ const v=hexRGB(c); return v[0]*.3+v[1]*.59+v[2]*.11; }, cols=[T.c1,T.c2,'#ffffff','#ffd400',T.c2].map(c=>lum(c)<70?'#ffffff':c), x=IW*(.14+rnd()*.72), y=IH*(.1+rnd()*.32), n=26+Math.floor(rnd()*10), sp=26+rnd()*20;
@@ -3037,6 +3049,7 @@ function drawBallAt(X,Y,spin){ const D='#8a4b1c', Lc='#c27a3a', f=spin?Math.floo
   else if(f===2){ F(-1,-3,2,4,D); F(-1,-2,1,2,Lc); F(0,-1,1,1,'#fff'); }
   else { const m=f===1?1:-1; F(-1-m,0,2,1,D); F(-1,-1,2,1,D); F(-1+m,-2,2,1,D); F(-1,-1,1,1,Lc); } }
 function render(){
+  ctx.setTransform(RES,0,0,RES,0,0); ctx.imageSmoothingEnabled=false;
   const sh=G.shake>0&&G.phase!=='menu'&&G.phase!=='goal';
   if(sh){ ctx.fillStyle='#0b1a12'; ctx.fillRect(0,0,IW,IH); const a=G.shakeA||1; ctx.save(); ctx.translate(Math.round((rnd()*2-1)*a),Math.round((rnd()*2-1)*a)); }
   try{ renderInner(); } finally { if(sh) ctx.restore(); }
@@ -4422,6 +4435,20 @@ function gearOf(p){ if(p.cap!=null) return !!p.cap; const k=String(p.id||p.rec||
 function drawCap(U,hx,hy,hw,band){ const c='#1b1b1b'; U(hx,hy-1,hw,1,c); U(hx-1,hy,hw+2,1,band||'#e8e8e8'); U(hx-1,hy+1,1,2,c); U(hx+hw,hy+1,1,2,c); }
 function cutOf(p){ if(p.hcut) return p.hcut; const k=String(p.id||p.rec||p.name||''); let h=7; for(let i=0;i<k.length;i++) h=(h*31+k.charCodeAt(i))>>>0; let r=h%100; for(const [c,w] of HAIR_W){ if(r<w) return c; r-=w; } return 'short'; }
 // hair on a head whose top-left is (hx,hy), hw wide, 3 tall
+// the 1.5x head: face, ears, eyes, mouth, beard, hair and headgear in fine pixels. (hl,ht) is its top-left
+function drawHead15(F,hl,ht,HW,p,t){ const sk=p.skin||'#d9a066', skD=shadeHex(sk,.78), h=p.hair||'#1b1410', hD=shadeHex(h,.7), hL=shadeHex(h,1.4), ey='#1d140e', cut=p.hcut||'short';
+  F(hl,ht,HW,5,sk); F(hl+HW-1,ht+1,1,4,skD); F(hl-1,ht+2,1,1,sk); F(hl+HW,ht+2,1,1,skD);
+  F(hl+1,ht+2,1,1,ey); F(hl+HW-2,ht+2,1,1,ey); F(hl+1,ht+4,HW-2,1,shadeHex(sk,.62));
+  if(p.beard){ const b=p.beard==='stubble'?mixHex(h,shadeHex(sk,.62),.45):h; F(hl,ht+3,1,2,b); F(hl+HW-1,ht+3,1,2,b); F(hl+1,ht+4,HW-2,1,b); }
+  if(cut==='buzz') F(hl,ht,HW,1,shadeHex(h,1.1));
+  else if(cut==='afro'){ F(hl-2,ht-3,HW+4,4,h); F(hl-1,ht-4,HW+2,1,h); F(hl-2,ht+1,1,2,h); F(hl+HW+1,ht+1,1,2,h); F(hl,ht-3,1,1,hL); }
+  else if(cut==='mohawk'){ F(hl+Math.floor(HW/2),ht-2,1,3,h); }
+  else if(cut==='long'){ F(hl-1,ht-1,HW+2,2,h); F(hl-1,ht,1,6,h); F(hl+HW,ht,1,6,hD); }
+  else if(cut==='mullet'){ F(hl,ht-1,HW,2,h); F(hl,ht-1,1,1,hL); F(hl-1,ht+2,1,5,h); F(hl+HW,ht+2,1,5,hD); }
+  else if(cut==='dreads'){ F(hl-1,ht-1,HW+2,2,h); for(let i=0;i<3;i++){ F(hl-1-(i%2),ht+1+i*2,1,2,h); F(hl+HW+(i%2),ht+1+i*2,1,2,hD); } }
+  else if(cut==='bun'){ F(hl,ht-1,HW,2,h); F(hl+Math.floor(HW/2)-1,ht-3,2,2,h); }
+  else { F(hl,ht-1,HW,2,h); F(hl-1,ht,1,1,h); F(hl+HW,ht,1,1,hD); F(hl+1,ht-1,1,1,hL); }
+  if(p.cap){ const band=t&&(t.c2===t.c1?t.c3:t.c2)||'#e8e8e8', k='#1b1b1b'; F(hl-1,ht-2,HW+2,3,k); F(hl-1,ht,HW+2,1,band); F(hl-1,ht+1,1,3,k); F(hl+HW,ht+1,1,3,k); } }
 function drawHair(U,hx,hy,hw,cut,col){ const cx=hx+Math.floor((hw-1)/2), cw=hw%2?1:2;
   if(cut==='buzz') return;
   if(cut==='mohawk'){ U(cx,hy-1,cw,2,col); return; }
