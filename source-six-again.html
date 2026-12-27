@@ -1836,7 +1836,8 @@ function diffL(){
 const ADAPT_MAX=4;
 function D3(a,p,e){ const L=diffL(); return L<1?lerp(a,p,L):L<=2?lerp(p,e,L-1):L<=3?e+(e-p)*(L-2)*.7:e+(e-p)*(.7+(L-3)*.4); } // past Elite (adaptive only) it keeps going, a bit gentler
 // past Elite the opposition also lifts: every rating of theirs goes up a little (about +3 at LEGEND, +6 at the very top)
-function oppLift(){ const L=diffL(); return L>2?+((L-2)*.03).toFixed(3):0; }
+// a flat rating boost for the opposition at each level past Elite (0.01 = one rating point): Elite+ +0.5, Legend +1, Legend+ +2, GOAT +2.5, GOAT+ +3
+function oppLift(){ const L=diffL(); return L<1.85?0:L<2.3?.005:L<2.7?.01:L<3.1?.02:L<3.55?.025:.03; }
 function adaptAfter(){ if(DIFF!=='adaptive'||!G.t[0]) return; const m=G.score[0]-G.score[1], lb=G.stats[0].lb;
   ADAPT=clamp(ADAPT+clamp(m/40,-.3,.3)+(lb>=5?.06:0),0,ADAPT_MAX); store.set('adapt',+ADAPT.toFixed(3)); }
 function adaptLabel(){ const L=clamp(ADAPT,0,ADAPT_MAX); return L<.5?'AMATEUR':L<.85?'AMATEUR+':L<1.15?'PRO':L<1.5?'PRO+':L<1.85?'ELITE':L<2.3?'ELITE+':L<2.7?'LEGEND':L<3.1?'LEGEND+':L<3.55?'GOAT':'GOAT+'; }
