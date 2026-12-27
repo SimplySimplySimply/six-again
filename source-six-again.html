@@ -1701,7 +1701,7 @@ function D3(a,p,e){ const L=diffL(); return L<1?lerp(a,p,L):L<=2?lerp(p,e,L-1):L
 function oppLift(){ const L=diffL(); return L>2?+((L-2)*.03).toFixed(3):0; }
 function adaptAfter(){ if(DIFF!=='adaptive'||!G.t[0]) return; const m=G.score[0]-G.score[1], lb=G.stats[0].lb;
   ADAPT=clamp(ADAPT+clamp(m/40,-.3,.3)+(lb>=5?.06:0),0,ADAPT_MAX); store.set('adapt',+ADAPT.toFixed(3)); }
-function adaptLabel(){ const L=clamp(ADAPT,0,ADAPT_MAX); return L<.5?'AMATEUR':L<.85?'AMATEUR+':L<1.15?'PRO':L<1.5?'PRO+':L<1.85?'ELITE':L<2.3?'ELITE+':L<2.7?'LEGEND':L<3.1?'LEGEND+':L<3.55?'MYTHIC':'MYTHIC+'; }
+function adaptLabel(){ const L=clamp(ADAPT,0,ADAPT_MAX); return L<.5?'AMATEUR':L<.85?'AMATEUR+':L<1.15?'PRO':L<1.5?'PRO+':L<1.85?'ELITE':L<2.3?'ELITE+':L<2.7?'LEGEND':L<3.1?'LEGEND+':L<3.55?'GOAT':'GOAT+'; }
 const maxSp=p=>(4.4+3.6*p.r.spd)*(.64+.36*p.stam)*(p.team===1?D3(.93,1,1.06):1);
 function counterMod(defT){
   const st=G.t[1-defT].style, ls=G.lineSpeed[defT]; const m={brk:0,intc:1,fb:0};
