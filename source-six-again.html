@@ -4355,6 +4355,9 @@ function sideScores(){ // attack and defence for every club from its starting te
 function isFwdPos(pos){ return pos==='PR'||pos==='HK'||pos==='LK'||pos==='SR'; }
 function halfStars(x){ const f=Math.floor(x), h=x-f>=.5; return '★'.repeat(f)+(h?'<span class="half">★</span>':'')+'<span class="dim">'+'★'.repeat(5-f-(h?1:0))+'</span>'; }
 function myResults(){ const c=C(); return (c.results||[]).filter(r=>r.h===c.club||r.a===c.club).map(r=>{ const us=r.h===c.club?r.sh:r.sa, th=r.h===c.club?r.sa:r.sh; return {r:r.r,us,th,res:us>th?'W':us<th?'L':'D',opp:r.h===c.club?r.a:r.h,home:r.h===c.club}; }); }
+// form: the season's results with any finals games added on the end
+function formResults(){ const c=C(), out=myResults(), F=c.finals; if(F&&F.games&&c.phase!=='season') for(const g of F.games){ if(g.h!==c.club&&g.a!==c.club) continue; const us=g.h===c.club?g.sh:g.sa, th=g.h===c.club?g.sa:g.sh;
+    out.push({r:'F',us,th,res:us>th?'W':us<th?'L':'D',opp:g.h===c.club?g.a:g.h,home:g.h===c.club,fin:finName(g.w,g.h)}); } return out; }
 function tickerItems(){ const c=C(), mine=myClub(), out=[];
   for(const o of c.tradeOffers||[]){ const my=mine.players.find(p=>p.id===o.want), f=findPlayer(o.give); if(my&&f) out.push({t:'TRADE OFFER: '+clubs()[o.ci].name+' want '+my.name+' for '+f.p.name,go:'contracts'}); }
   if(c.offers&&c.offers.length) out.push({t:'A REP JOB OFFER IS WAITING',go:'next'});
@@ -4394,7 +4397,7 @@ function hubHome(B){ const c=C(), cl=myClub(), lad=ladder(), me=lad.findIndex(r=
   for(const k of show){ const r=lad[k]; if(!r) continue; const pts=2*r.w+r.d+2*(r.b||0); tb.appendChild(el(`<tr class="${r.i===c.club?'me':''}"><td>${k+1}</td><td class="l">${esc(clubs()[r.i].name)}</td><td>${r.w}-${r.l}${r.d?'-'+r.d:''}</td><td><b>${pts}</b></td></tr>`)); }
   lt.onclick=()=>{ hubTab='ladder'; hubNote=null; renderHub(); }; row.appendChild(lt);
   const S=sideScores(), side=el('<div class="hSide"></div>');
-  const last5=res.slice(-5); side.appendChild(el(`<div class="hBox"><p class="hT">FORM</p><div class="hForm">${last5.length?last5.map(m=>`<span class="${m.res}" title="${m.us}-${m.th} v ${esc(clubs()[m.opp].abbr)}">${m.res}</span>`).join(''):'<em>NO GAMES YET</em>'}</div></div>`));
+  const last5=formResults().slice(-5); side.appendChild(el(`<div class="hBox"><p class="hT">FORM</p><div class="hForm">${last5.length?last5.map(m=>`<span class="${m.res}" title="${m.fin?esc(m.fin)+' · ':''}${m.us}-${m.th} v ${esc(clubs()[m.opp].abbr)}">${m.res}</span>`).join(''):'<em>NO GAMES YET</em>'}</div></div>`));
   side.appendChild(el(`<div class="hBox"><p class="hT">ATTACK</p><p class="hStars">${halfStars(S.A[c.club])}</p><p class="hRk">${ordinal(S.ra[c.club])} OF ${clubs().length}</p></div>`));
   side.appendChild(el(`<div class="hBox"><p class="hT">DEFENCE</p><p class="hStars">${halfStars(S.D[c.club])}</p><p class="hRk">${ordinal(S.rd[c.club])} OF ${clubs().length}</p></div>`));
   row.appendChild(side); B.appendChild(row);
