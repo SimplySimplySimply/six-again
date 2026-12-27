@@ -1351,7 +1351,8 @@ function fitStage(){
   const W=window.innerWidth, H=window.innerHeight; TURNED=H>W;
   const st=stage.style, S=safeInsets(), g=EDGE_PX[edgeGap]||0;
   // the game's left and right edges stay clear of the phone's camera/notch (worked out by the phone, plus an optional extra gap)
-  if(TURNED){ const Lg=Math.round(Math.max(S.t,g)), Rg=Math.round(Math.max(S.b,g)); STAGE_TOP=Lg; st.position='fixed'; st.top=Lg+'px'; st.left=W+'px'; st.width=(H-Lg-Rg)+'px'; st.height=W+'px'; st.transformOrigin='0 0'; st.transform='rotate(90deg)'; }
+  // turned a quarter anticlockwise, so the top of the phone (the camera) is on the game's right
+  if(TURNED){ const Rg=Math.round(Math.max(S.t,g)), Lg=Math.round(Math.max(S.b,g)); STAGE_TOP=H-Lg; st.position='fixed'; st.top=(H-Lg)+'px'; st.left='0px'; st.width=(H-Lg-Rg)+'px'; st.height=W+'px'; st.transformOrigin='0 0'; st.transform='rotate(-90deg)'; }
   else { const Lg=Math.round(Math.max(S.l,g)), Rg=Math.round(Math.max(S.r,g)); STAGE_TOP=0; st.transformOrigin=''; st.transform='';
     if(Lg||Rg){ st.position='fixed'; st.top='0'; st.left=Lg+'px'; st.width=(W-Lg-Rg)+'px'; st.height=H+'px'; } else { st.position=''; st.top=''; st.left=''; st.width=''; st.height=''; } }
   const w=stage.clientWidth, h=stage.clientHeight;
@@ -2779,7 +2780,7 @@ function endGesture(g){
   if(G.poss===0&&(G.phase==='ptb'||G.phase==='scrum'||(G.phase==='dead'&&G.ball.st==='ptb'))&&!cl.dummy){ G.queued=cl; floatTxt('PASS '+(cl.side<0?'LEFT':'RIGHT')+' CALLED',G.phase==='ptb'||G.phase==='scrum'?G.ptb.dh:G.ball.h); SFX.blip(); return; }
   userPass(cl);
 }
-function local(e){ if(TURNED) return {x:e.clientY-STAGE_TOP,y:window.innerWidth-e.clientX,t:performance.now()}; const r=stage.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top,t:performance.now()}; }
+function local(e){ if(TURNED) return {x:STAGE_TOP-e.clientY,y:e.clientX,t:performance.now()}; const r=stage.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top,t:performance.now()}; }
 stage.addEventListener('pointerdown',e=>{
   if(e.target.closest('button,.overlay,#defBar')) return;
   audio();
