@@ -3753,16 +3753,18 @@ function offerFA(p,sal,yrs){ const c=C(), mine=myClub(), fc=faCommit();
   if(v<NO_CHANCE){ hubMsg(p.name+' isn\'t interested in '+mine.name+' right now. More money might change his mind.',true); return; }
   c.pending.push({id:p.id,kind:'fa',sal,yrs}); newsAdd('Offered '+p.name+' '+yrs+' year'+(yrs>1?'s':'')+' at '+money(sal)+'. He\'s thinking it over.'); saveLeague();
   hubMsg(p.name+' is thinking it over. '+(c.phase==='season'?'He\'ll decide after the next round, and other clubs may bid.':'He\'ll decide when you press WAIT A WEEK or start the season. Other clubs may bid.')); }
+// how hard his own club fights to keep him: starters get a raise, stars get a bigger push
+function keepScore(p,f,R){ const st=wouldStart(p,f.cl), sal=Math.round(askFor(p,2)*(st?1.15:1)/5)*5; let s=interestIn(p,f.ci,sal,2,{ranks:R,own:true}); if(st) s+=6; if(ovr(p)>=85) s+=6; return s; }
 function approachNext(p,sal,yrs){ const c=C(), f=findPlayer(p.id); if(!f) return; const ns=nextSeason();
   if(ns.n>=SQUAD_MAX){ hubMsg('Your squad for next season is already full.',true); return; }
   if(ns.pay+sal>ns.cap){ hubMsg('That would put you over next season\'s cap of '+money(ns.cap)+'.',true); return; }
-  const R=clubRanks(), v=interestIn(p,c.club,sal,yrs,{ranks:R,contracted:true}), stay=interestIn(p,f.ci,askFor(p,2),2,{ranks:R,own:true});
-  if(v>=KEEN+5&&v>stay+10){ p.agreed={ci:c.club,sal,yrs}; newsAdd(p.name+' ('+f.cl.name+') has agreed to join you next season: '+yrs+' year'+(yrs>1?'s':'')+' at '+money(sal)+'.'); saveLeague(); hubMsg(p.name+' jumped at it. He joins you next season.'); return; }
+  const R=clubRanks(), v=interestIn(p,c.club,sal,yrs,{ranks:R,contracted:true}), stay=keepScore(p,f,R);
+  if(v>=KEEN+10&&v>stay+20&&!(wouldStart(p,f.cl)&&ovr(p)>=82)){ p.agreed={ci:c.club,sal,yrs}; newsAdd(p.name+' ('+f.cl.name+') has agreed to join you next season: '+yrs+' year'+(yrs>1?'s':'')+' at '+money(sal)+'.'); saveLeague(); hubMsg(p.name+' jumped at it. He joins you next season.'); return; }
   if(v<NO_CHANCE){ hubMsg(p.name+' isn\'t interested in leaving '+f.cl.name+' for you.',true); return; }
   c.pending.push({id:p.id,kind:'next',sal,yrs}); newsAdd('Approached '+p.name+' ('+f.cl.name+') about next season.'); saveLeague();
-  hubMsg(p.name+' will talk to '+f.cl.name+' and decide after the next round.'); }
-function resolvePending(){ const c=C(), M=mkt(), R=clubRanks();
-  for(const o of c.pending||[]){
+  hubMsg(p.name+' will talk to '+f.cl.name+' and decide after the next game.'); }
+function resolvePending(onlyNext){ const c=C(), M=mkt(), R=clubRanks(), keep=[];
+  for(const o of c.pending||[]){ if(onlyNext&&o.kind!=='next'){ keep.push(o); continue; }
     if(o.kind==='fa'){ const p=M.find(q=>q.id===o.id); if(!p) continue;
       const me={ci:c.club,sal:o.sal,yrs:o.yrs,v:interestIn(p,c.club,o.sal,o.yrs,{ranks:R})}, bids=aiBidsFor(p,R,-1), best=[me,...bids].sort((a,b)=>b.v-a.v)[0];
       if(best.v<MIN_YES){ newsAdd(p.name+' turned down your offer'+(bids.length?' and every other one':'')+'.'); continue; }
@@ -3770,10 +3772,12 @@ function resolvePending(){ const c=C(), M=mkt(), R=clubRanks();
       signTo(p,best.ci,best.sal,best.yrs);
       newsAdd(best===me?p.name+' ('+POSNAME[p.pos]+') said yes. Signed for '+o.yrs+' year'+(o.yrs>1?'s':'')+' at '+money(o.sal)+'.':p.name+' chose '+clubs()[best.ci].name+' over you.'); }
     else { const f=findPlayer(o.id); if(!f||f.p.agreed||f.p.con.yrs!==1) continue; const p=f.p;
-      const v=interestIn(p,c.club,o.sal,o.yrs,{ranks:R,contracted:true}), stay=interestIn(p,f.ci,askFor(p,2),2,{ranks:R,own:true});
-      if(v>=MIN_YES+5&&v>stay){ p.agreed={ci:c.club,sal:o.sal,yrs:o.yrs}; newsAdd(p.name+' ('+f.cl.name+') has agreed to join you next season.'); }
-      else newsAdd(p.name+(stay>=v?' is staying at '+f.cl.name+'.':' turned down your approach.')); } }
-  c.pending=[]; }
+      const v=interestIn(p,c.club,o.sal,o.yrs,{ranks:R,contracted:true}), stay=keepScore(p,f,R), rival=aiBidsFor(p,R,f.ci).sort((a,b)=>b.v-a.v)[0];
+      // he weighs you against staying and against any rival bid; even a good offer isn't a sure thing
+      if(rival&&rival.v>v&&rival.v>stay&&rival.v>=MIN_YES){ newsAdd(p.name+' ('+f.cl.name+') turned you down. '+clubs()[rival.ci].name+' made him a better offer.'); continue; }
+      if(v>=MIN_YES+8&&v>stay&&rnd()<clamp(.2+(v-stay)/40,0,.85)){ p.agreed={ci:c.club,sal:o.sal,yrs:o.yrs}; newsAdd(p.name+' ('+f.cl.name+') has agreed to join you next season.'); }
+      else newsAdd(p.name+(stay>=v-4?' is staying at '+f.cl.name+'. They matched your offer.':' turned down your approach.')); } }
+  c.pending=keep; }
 // rival clubs chase your players in the last year of their deals; you get two rounds to extend them
 function aiApproaches(open){ const c=C(), mine=myClub(), R=clubRanks();
   for(const p of mine.players){
@@ -3989,7 +3993,7 @@ function completeRound(userRes){
       newsAdd('Round '+(r+1)+': '+c.last.t+'. +'+k+' coaching credit'+(k>1?'s':'')+'.'+repTag(rd)); if(top[0]){ c.last.motm=top[0].name+' ('+clubs().find(cl=>cl.players.includes(top[0])).abbr+')'; newsAdd('Man of the match: '+c.last.motm+'.'); } }
   }
   if(!c.fixtures[r].some(p=>p.includes(c.club))){ c.credits+=1; c.last={t:'Bye week. The squad recovered.',k:1}; newsAdd('Round '+(r+1)+': bye. +1 coaching credit.'); }
-  if(c.round<10) resolvePending();
+  if(c.round<10) resolvePending(); else resolvePending(true);
   aiApproaches(c.round<12);
   if(c.round<10) aiMarket();
   c.round++;
@@ -4028,7 +4032,7 @@ function repGame(us,them,opp,final){ const c=C(); let d=us>them?2:us===them?.5:-
   c.rep=clamp(c.rep+d,0,100); return d; }
 function repTag(d){ return ' Reputation '+(d>=0?'+':'')+(Math.round(d*10)/10)+'.'; }
 function completeFinalsWeek(userRes){
-  const c=C(), F=c.finals; tickInjuries();
+  const c=C(), F=c.finals; tickInjuries(); resolvePending(true);
   const winners=[], losers=[];
   for(const [h,a] of F.ties){ const res=(userRes&&userRes.h===h&&userRes.a===a)?userRes:simMatch(h,a,true); applyMatch(res,false);
     F.games.push({w:F.week,h,a,sh:res.sh,sa:res.sa}); const win=res.sh>res.sa?h:a; winners.push(win); losers.push(win===h?a:h);
@@ -4499,8 +4503,8 @@ function marketTable(B){
   const w=el('<div class="tblwrap"></div>'); w.appendChild(tb); B.appendChild(w);
 }
 function nextYearTable(B){
-  const c=C(), R=clubRanks(), open=c.phase==='season'&&c.round<10, ns=nextSeason();
-  B.appendChild(el(`<div class="card2" style="margin-top:12px"><p class="big2">LAST YEAR OF THEIR DEAL</p><p>Players at other clubs who are off contract at the end of the season. Agree terms now and they join you next season. Their club gets a chance to keep them.</p><p class="lbl">NEXT SEASON · ${ns.n} OF ${SQUAD_MAX} SIGNED · ${money(ns.pay)} OF ${money(ns.cap)} COMMITTED</p>${open?'':'<p><b>Approaches are open until round 10.</b></p>'}</div>`));
+  const c=C(), R=clubRanks(), open=c.phase==='season'||c.phase==='finals', ns=nextSeason();
+  B.appendChild(el(`<div class="card2" style="margin-top:12px"><p class="big2">LAST YEAR OF THEIR DEAL</p><p>Players at other clubs who are off contract at the end of the season. Agree terms now and they join you next season. Their club gets a chance to keep them.</p><p class="lbl">NEXT SEASON · ${ns.n} OF ${SQUAD_MAX} SIGNED · ${money(ns.pay)} OF ${money(ns.cap)} COMMITTED</p>${open?'<p>You can approach them any time in the season. They decide after the next game, and their club will fight to keep their best players.</p>':''}</div>`));
   const tb=document.createElement('table'); tb.className='lad'; tb.innerHTML='<tr><th class="l">PLAYER</th><th>CLUB</th><th>POS</th><th>AGE</th><th>OVR</th></tr>';
   const list=[]; clubs().forEach((cl,ci)=>{ if(ci===c.club) return; for(const p of cl.players) if(p.con.yrs===1&&!(p.agreed&&p.agreed.ci!==c.club)) list.push({p,ci}); });
   list.sort((a,b)=>ovr(b.p)-ovr(a.p));
@@ -4522,7 +4526,7 @@ function hubMarket(B){
     ${mine.players.length>=SQUAD_MAX?'<p style="color:var(--alert)">Your squad is full. Release someone in CONTRACTS to make room.</p>':''}</div>`));
   if(c.phase==='offseason'){ waitWeekBtn(B); juniorBtn(B); }
   marketTable(B);
-  if(c.phase==='season') nextYearTable(B);
+  if(c.phase==='season'||c.phase==='finals') nextYearTable(B);
 }
 function hubNews(B){ const c=C(); const ul=el('<ul class="news"></ul>'); for(const n of c.news){ const li=document.createElement('li'); li.innerHTML=`<span>S${n.s} ${esc(n.r)}</span>`; li.appendChild(document.createTextNode(n.t)); ul.appendChild(li); } B.appendChild(ul); }
 function hubOff(B){
