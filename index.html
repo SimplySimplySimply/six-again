@@ -309,6 +309,12 @@ input[type=color]{width:38px;height:28px;border:2px solid #000;padding:0;backgro
 .hLad{flex:1.4;cursor:pointer;min-width:0}.hLad table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
 .hLad td{padding:2px 4px;text-align:right;white-space:nowrap}.hLad td.l{text-align:left;overflow:hidden;text-overflow:ellipsis;max-width:0;width:60%}
 .hLad tr.me td{color:var(--amber);font-weight:bold}
+.mBrk{display:flex;gap:3px;align-items:stretch;min-width:0}.mCol{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-around;gap:3px}
+.mT{font-size:9px;letter-spacing:.5px;opacity:.7;text-align:center;white-space:nowrap;overflow:hidden}
+.mM{border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);padding:1px 3px}.mM.mine{border-color:var(--amber)}.mM.next{box-shadow:0 0 0 1px rgba(255,212,0,.35) inset}
+.mR{display:flex;justify-content:space-between;gap:2px;font-size:11px;line-height:13px;white-space:nowrap}.mR b{font-weight:normal}.mR i{font-style:normal;font-variant-numeric:tabular-nums}
+.mR.win b{color:#fff;font-weight:bold}.mR.lose{opacity:.5}.mR.me b{color:var(--amber)}.mR.tbd{opacity:.4;justify-content:center}
+.mCol.gf .mM{border-color:#ffd400}
 .hSide{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}.hSide .hBox:first-child{grid-column:1/3}
 .hForm{display:flex;gap:4px}.hForm span{font-family:var(--display);font-size:13px;width:24px;height:22px;display:flex;align-items:center;justify-content:center;border:2px solid #000;color:#000}
 .hForm span.W{background:var(--good)}.hForm span.L{background:var(--alert);color:#fff}.hForm span.D{background:#b9b9b9}.hForm em{font-size:11px;color:var(--muted);font-style:normal}
@@ -664,7 +670,7 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
           <label for="ceName">CLUB NAME <input class="tx" id="ceName" maxlength="16" autocomplete="off"></label>
           <label for="ceAbbr">SHORT NAME <input class="tx" id="ceAbbr" maxlength="3" size="4" autocomplete="off"></label>
           <div class="row" style="margin:0"><span class="lbl">EDITING</span><div class="seg" id="ceSide"><button type="button" data-s="home" class="on">HOME KIT</button><button type="button" data-s="away">AWAY KIT</button></div></div>
-          <div class="row" style="margin:0"><span class="lbl">PATTERN</span><div class="seg" id="cePat"><button type="button" data-p="band">BAND</button><button type="button" data-p="v">V</button><button type="button" data-p="hoops">HOOPS</button><button type="button" data-p="plain">PLAIN</button></div></div>
+          <div class="row" style="margin:0"><span class="lbl">PATTERN</span><div class="seg" id="cePat"><button type="button" data-p="real">REAL</button><button type="button" data-p="band">BAND</button><button type="button" data-p="v">V</button><button type="button" data-p="hoops">HOOPS</button><button type="button" data-p="plain">PLAIN</button></div></div>
           <div class="sws"><label for="ceC1">JERSEY <input type="color" id="ceC1"></label><label for="ceC2">TRIM <input type="color" id="ceC2"></label><label for="ceC3">SHORTS <input type="color" id="ceC3"></label></div>
         </div>
       </div>
@@ -747,8 +753,62 @@ const AWAY=[
   ['#ffffff','#6f163d','#6f163d','band'],['#ffffff','#c8102e','#00573f','hoops'],['#ffffff','#0b2240','#e31837','v'],['#ffffff','#f47b20','#141414','hoops'],
   ['#ffffff','#0b1f4f','#5bb947','v'],
   ['#ffffff','#c8102e','#141414','band']];
-function setAway(cl,i){ const a=AWAY[i]||['#ffffff',cl.c1,cl.c3,cl.pat]; cl.a1=a[0]; cl.a2=a[1]; cl.a3=a[2]; cl.apat=a[3]; }
-function kitOf(cl,side){ return side==='away'&&cl.a1?{c1:cl.a1,c2:cl.a2,c3:cl.a3,pat:cl.apat}:{c1:cl.c1,c2:cl.c2,c3:cl.c3,pat:cl.pat}; }
+// real-life jersey designs (2026/27 kits), drawn in fine pixels. pat = design, x = extra colours
+const OLD_PAT=CLUBS.map(c=>c[5]), OLD_APAT=AWAY.map(a=>a[3]);
+const REAL_KIT=[
+  {pat:'bars2',x:['#ffffff'],ap:'plain2',ax:['#f7b12a']},                 // Broncos: two gold bars, white shoulder flashes (2000 tribute)
+  {pat:'chevT',x:[],ap:'chevT',ax:[]},                                     // Dolphins: tonal red chevrons, gold piping
+  {pat:'chev2',x:['#00264d'],ap:'chev2',ax:['#00264d']},                   // Titans: gold V, navy side panels
+  {pat:'chev2',x:['#ffffff'],ap:'chev2',ax:['#ffd200']},                   // Cowboys: 1995 tribute, gold V with white trim
+  {pat:'pin',x:['#0a1e3f'],ap:'chevS',ax:['#f0b323']},                     // Storm: navy shoulders, gold pinstripes; away shallow chevron
+  {pat:'yoke',x:['#ffffff'],ap:'yoke',ax:['#ffffff']},                     // Raiders: lime with navy shoulders and sides
+  {pat:'vstripe',x:['#ffffff'],ap:'vstripe',ax:['#e31b23']},               // Knights: vertical bars (1997 tribute)
+  {pat:'tri',x:['#e4002b','#ffd200','#00a651'],ap:'tri',ax:['#e4002b','#ffd200','#00a651']}, // Panthers: black with tri-colour chevron
+  {pat:'block',x:['#ffffff'],ap:'block',ax:['#ffffff']},                   // Eels: blue and gold blocks split by stripes (1986)
+  {pat:'vee',x:[],ap:'vee',x2:[],ax:[]},                                   // Bulldogs: white with the blue V
+  {pat:'band3',x:['#ffffff'],ap:'band3',ax:['#141414']},                   // Sharks: sky blue, black and white chest band (2016)
+  {pat:'vee',x:[],ap:'vee',ax:[]},                                         // Dragons: the Red V
+  {pat:'yokeR',x:['#ffffff','#e31b23','#0055a5'],ap:'yokeR',ax:['#6f163d','#e31b23','#0055a5']}, // Sea Eagles: maroon top, white body, red and blue line
+  {pat:'hoops2',x:[],ap:'hoops2',ax:[]},                                   // Rabbitohs: red and green hoops
+  {pat:'vee3',x:['#e31837','#ffffff','#e31837'],ap:'vee3',ax:['#e31837','#0b2240','#e31837']}, // Roosters: red, white and red V
+  {pat:'tiger',x:['#ffffff'],ap:'tiger',ax:['#f47b20']},                   // Wests Tigers: tiger stripes, black lower third
+  {pat:'vee3',x:['#5bb947','#ffffff','#d0202e'],ap:'vee3',ax:['#5bb947','#0b1f4f','#d0202e']}, // Warriors: 1995 chevron, green, white and red
+  {pat:'hoops2',x:[],ap:'vee3',ax:['#c8102e','#141414','#c8102e']}         // Bears: red and black hoops; away white with red and black V
+];
+const KIT_COARSE={bars2:'band',chevT:'v',chev2:'v',chevS:'v',vee:'v',vee3:'v',pin:'band',yoke:'band',yokeR:'band',vstripe:'plain',hoops2:'hoops',band3:'band',block:'band',tiger:'hoops',tri:'v',plain2:'plain'};
+function coarsePat(p){ return KIT_COARSE[p]||p; }
+function realKit(cl,i){ const r=REAL_KIT[i]; if(!r) return; cl.pat=r.pat; cl.x=r.x.slice(); cl.apat=r.ap; cl.ax=r.ax.slice(); }
+// one-off: clubs still wearing the old generic patterns get their real design (a kit you changed yourself is left alone)
+function ensureRealKits(L){ if(!L||L.kitV>=1) return false; L.clubs.forEach((cl,i)=>{ const r=REAL_KIT[i], c=CLUBS[i]; if(!r||!c||cl.name!==c[0]&&cl.abbr!==c[1]) return;
+    if(cl.pat===OLD_PAT[i]&&cl.c1===c[2]){ cl.pat=r.pat; cl.x=r.x.slice(); }
+    const a=AWAY[i]; if(a&&cl.apat===OLD_APAT[i]&&cl.a1===a[0]){ cl.apat=r.ap; cl.ax=r.ax.slice(); } }); L.kitV=1; return true; }
+// paints a jersey design into a torso W x H (in whatever pixel grid P draws). k: {c1,c2,c3,pat,x}
+function kitDraw(P,pat,x0,y0,W,H,k){ const c1=k.c1, c2=k.c2, x=k.x||[], X0=x[0]||'#ffffff', hw=W/2, big=W>=24;
+  const tk=v=>Math.max(1,Math.round(v));
+  const vee=(dep,bands)=>{ const sl=dep/hw; let off=0; const edges=bands.map(b=>{ const e=[off,off+b[1]]; off+=b[1]; return [e,b[0]]; });
+    return (xx,yy)=>{ const a=Math.abs(xx+.5-hw), v=yy+.5+a*sl-dep; for(const [[e0,e1],c] of edges) if(v>=e0&&v<e1) return c; return null; }; };
+  let fn=null;
+  if(pat==='vee'){ fn=vee(H*.62,[[c2,Math.max(1.4,H*.24)]]); }
+  else if(pat==='vee3'){ const t=Math.max(1,H*.11), s=x.length>=3?x:[c2,X0,c2]; fn=vee(H*.55,[[s[0],t],[s[1],t],[s[2],t]]); }
+  else if(pat==='chev2'){ const v=vee(H*.58,[[c2,Math.max(1.4,H*.22)]]), sp=Math.max(1,Math.round(W*.1)); fn=(xx,yy)=>v(xx,yy)||((xx<sp||xx>=W-sp)&&yy>=H*.3?X0:null); }
+  else if(pat==='chevS'){ fn=vee(H*.3,[[c2,Math.max(1,H*.16)]]); }
+  else if(pat==='chevT'){ const d=shadeHex(c1,.8), v=vee(H*.42,[[c2,1],[d,Math.max(1,H*.22)]]), v2=vee(H*.78,[[c2,1],[d,Math.max(1,H*.18)]]); fn=(xx,yy)=>v(xx,yy)||v2(xx,yy); }
+  else if(pat==='bars2'){ const bh=tk(H*.11), b1=Math.round(H*.24), b2=b1+bh+tk(H*.1); fn=(xx,yy)=>(yy>=b1&&yy<b1+bh)||(yy>=b2&&yy<b2+bh)?c2:(yy<tk(H*.12)&&Math.abs(xx+.5-hw)>W*.32?X0:null); }
+  else if(pat==='pin'){ const y1=Math.round(H*.3), y2=y1+tk(H*.16); fn=(xx,yy)=>yy<tk(H*.14)?X0:(yy===y1||yy===y2?c2:null); }
+  else if(pat==='yoke'){ const yb=Math.round(H*.3), sp=Math.max(1,Math.round(W*.1)); fn=(xx,yy)=>yy<yb?c2:yy===yb&&big?X0:(xx<sp||xx>=W-sp)?c2:null; }
+  else if(pat==='yokeR'){ const yb=Math.round(H*.36); fn=(xx,yy)=>yy<yb?null:yy===yb?(x[1]||c2):(big&&yy===yb+1)?(x[2]||c2):(x[0]||'#ffffff'); }
+  else if(pat==='vstripe'){ const sw=Math.max(1,Math.round(W/7)); fn=(xx,yy)=>{ const i=Math.floor(xx/sw); return i%2?(big&&xx%sw===0?X0:c2):null; }; }
+  else if(pat==='hoops2'){ const hh=Math.max(1,Math.round(H/4.5)); fn=(xx,yy)=>Math.floor(yy/hh)%2?c2:null; }
+  else if(pat==='band3'){ const y1=Math.round(H*.34), t=tk(H*.1); fn=(xx,yy)=>yy>=y1&&yy<y1+t?c2:yy>=y1+t&&yy<y1+2*t?X0:yy>=y1+2*t&&yy<y1+3*t?c2:null; }
+  else if(pat==='block'){ const yb=Math.round(H*.5); fn=(xx,yy)=>yy<yb?null:yy===yb?X0:(big&&yy===yb+1)?c1:c2; }
+  else if(pat==='tiger'){ const yb=Math.round(H*.68); fn=(xx,yy)=>{ if(yy>=yb) return c2; const a=Math.abs(xx+.5-hw); if(a<W*.18) return null; const m=(xx<hw?xx+yy:W-1-xx+yy)%(big?6:4); return m===0?c2:(big&&yy===0&&a<W*.3?X0:null); }; }
+  else if(pat==='tri'){ const t=Math.max(1,H*.1), s=x.length>=3?x:[c2,c2,c2]; fn=vee(H*.5,[[s[0],t],[s[1],t],[s[2],t]]); }
+  else if(pat==='plain2'){ fn=(xx,yy)=>yy===0&&(xx<W*.25||xx>=W*.75)?(x[0]||c2):null; }
+  if(!fn) return;
+  for(let yy=0;yy<H;yy++){ let run=null, rs=0; for(let xx=0;xx<=W;xx++){ const c=xx<W?fn(xx,yy):null; if(c!==run){ if(run) P(x0+rs,y0+yy,xx-rs,1,run); run=c; rs=xx; } } }
+}
+function setAway(cl,i){ const a=AWAY[i]||['#ffffff',cl.c1,cl.c3,cl.pat]; cl.a1=a[0]; cl.a2=a[1]; cl.a3=a[2]; cl.apat=a[3]; const r=REAL_KIT[i]; if(r&&AWAY[i]){ cl.apat=r.ap; cl.ax=r.ax.slice(); } }
+function kitOf(cl,side){ return side==='away'&&cl.a1?{c1:cl.a1,c2:cl.a2,c3:cl.a3,pat:cl.apat,x:cl.ax||[]}:{c1:cl.c1,c2:cl.c2,c3:cl.c3,pat:cl.pat,x:cl.x||[]}; }
 function hexRGB(h){ const n=parseInt((h||'#000').slice(1),16); return [n>>16&255,n>>8&255,n&255]; }
 function colD(a,b){ const x=hexRGB(a), y=hexRGB(b); return Math.sqrt((x[0]-y[0])**2*.3+(x[1]-y[1])**2*.59+(x[2]-y[2])**2*.11); }
 function kitClash(k1,k2){ return colD(k1.c1,k2.c1)<70; }
@@ -1393,10 +1453,20 @@ function updOfficials(dt){
     o.vx+=(vx-o.vx)*Math.min(1,dt*6); o.vy+=(vy-o.vy)*Math.min(1,dt*6); o.x+=o.vx*dt; o.y+=o.vy*dt; o.anim+=hyp(o.vx,o.vy)*dt*1.7; }
 }
 function drawOfficial(o){
-  const X=sx(o.x), Y=sy(o.y); if(Y<-20||Y>IH+20) return; const R=(x,y,w,h,c)=>{ ctx.fillStyle=c; ctx.fillRect(X+x,Y+y,w,h); };
-  const run=hyp(o.vx,o.vy)>.6, fr=run?Math.floor(o.anim)%2:0, shirt='#c8f031', skin='#e8b98f';
-  R(-3,-1,7,2,'rgba(0,0,0,.3)'); R(-2,-4-(fr?1:0),2,3,'#111'); R(1,-4-(fr?0:1),2,3,'#111'); R(-2,-7,5,2,'#111');
-  R(-3,-12,7,5,shirt); R(-3,-10,7,1,'#111'); R(-1,-15,3,3,skin); R(-1,-15,3,1,'#222');
+  const X=sx(o.x), Y=sy(o.y); if(Y<-20||Y>IH+20) return; const q=v=>Math.round(v*1.5);
+  // drawn on the same 1.5x grid as the players: R takes old units, F takes fine pixels
+  const R=(x,y,w,h,c)=>{ const x0=q(x), y0=q(y); ctx.fillStyle=c; ctx.fillRect(X+x0*FP,Y+y0*FP,(q(x+w)-x0)*FP,(q(y+h)-y0)*FP); };
+  const F=(x,y,w,h,c)=>{ ctx.fillStyle=c; ctx.fillRect(X+x*FP,Y+y*FP,w*FP,h*FP); };
+  const run=hyp(o.vx,o.vy)>.6, fr=run?Math.floor(o.anim)%2:0, shirt=o.k==='ref'?'#c8f031':'#f2e33a', skin=o.skin||'#e8b98f', shD=shadeHex(shirt,.72), hair=o.hair||'#3a2614';
+  R(-3,-1,7,2,'rgba(0,0,0,.3)');
+  const ly=fr?-1:0, ry=fr?0:-1;                       // legs: black socks with a shirt-colour top band, boots
+  for(const [lx,o2] of [[-2,ly],[2,ry]]){ F(lx,-7+o2*2,3,1,skin); F(lx,-6+o2*2,3,5,'#151515'); F(lx,-6+o2*2,3,1,shirt); F(lx,-2+o2*2,3,1,'#f2f2f2'); F(lx,-1+o2*2,3,1,'#0d0d0d'); }
+  F(-3,-11,8,4,'#151515'); F(-3,-8,8,1,'#2a2a2a');     // black shorts
+  F(-4,-18,10,7,shirt); F(4,-17,1,6,shD); F(-4,-17,1,6,shadeHex(shirt,1.15));   // shirt with shading
+  F(-4,-15,10,1,'#151515'); F(-1,-18,4,1,'#151515'); F(0,-17,2,1,'#151515');    // black chest stripe and collar
+  F(-3,-14,2,1,'#151515'); F(-3,-13,1,1,'#f2f2f2');  // badge
+  F(-1,-23,5,5,skin); F(3,-22,1,4,shadeHex(skin,.8)); F(-1,-24,5,2,hair); F(-1,-22,1,1,hair); F(3,-22,1,1,shadeHex(hair,.7));
+  F(0,-21,1,1,'#1d140e'); F(2,-21,1,1,'#1d140e'); F(0,-19,3,1,shadeHex(skin,.62));
   if(o.k==='ref'){ const sg=G.refSig&&G.refSig.t>0?G.refSig:null;
     if(sg&&sg.k==='try'){ R(4,-20,1,9,skin); R(-4,-11,1,3,skin); }
     else if(sg&&sg.k==='pen'){ const sd=sg.side; for(let i=0;i<4;i++) R(sd>0?4+i:-4-i,-11-i,1,1,skin); R(sd>0?-4:4,-11,1,3,skin); }
@@ -1409,7 +1479,7 @@ function drawOfficial(o){
 function mkStats(){return {tries:0,goals:0,fg:0,lb:0,errors:0,pens:0,missed:0,sets:0,bad:0,kicks:0};}
 
 // ---------------------------------------------------------------- canvas
-const stage=$('stage'), cv=$('pitch'), ctx=cv.getContext('2d');
+const stage=$('stage'), cv=$('pitch'); let ctx=cv.getContext('2d');
 let IW=480, IH=216, kx=1, ky=1, cssW=1, cssH=1;
 const RES=3; // the canvas is drawn at 3x so players can use a 1.5x pixel grid (one fine pixel = 2 canvas pixels)
 let TURNED=false, STAGE_TOP=0;
@@ -1612,10 +1682,10 @@ function setSalary(p){ p.con.sal=Math.round((40+Math.pow(Math.max(0,ovr(p)-40),1
 function genClub(i){
   const c=CLUBS[i], st=CLUB_STATE[c[0]]||'NSW', used=new Set();
   const players=[...ORDER.map(o=>o[0]),...BENCH].map(pos=>{ const p=mkPlayerRec(pos,c[7],used,st); setSalary(p); return p; });
-  const cl={id:i,name:c[0],abbr:c[1],c1:c[2],c2:c[3],c3:c[4],pat:c[5],style:c[6],rating:c[7],state:st,players,lineup:null}; setAway(cl,i);
+  const cl={id:i,name:c[0],abbr:c[1],c1:c[2],c2:c[3],c3:c[4],pat:c[5],style:c[6],rating:c[7],state:st,players,lineup:null}; setAway(cl,i); realKit(cl,i);
   giveStars(cl,true); return cl;
 }
-function genLeague(){ const L={v:3,at:Date.now(),clubs:CLUBS.map((c,i)=>genClub(i)),career:null,stars5:true,kits2:true,nats2:true,orig2:true}; ensureLegends(L); ensureReal(L); L.realLeg=true; L.sr10=true; L.srV=SR_V; L.p2v=POS2_FIX_V; legendSweep(L); return L; }
+function genLeague(){ const L={v:3,at:Date.now(),clubs:CLUBS.map((c,i)=>genClub(i)),career:null,stars5:true,kits2:true,nats2:true,orig2:true}; ensureLegends(L); ensureReal(L); L.realLeg=true; L.sr10=true; L.srV=SR_V; L.p2v=POS2_FIX_V; L.kitV=1; legendSweep(L); return L; }
 // every club gets one or two five-star players (overall 84-89 for their position)
 function makeStar(p){ const w=OVR_W[p.pos], target=84+Math.floor(rnd()*6); let guard=0; while(ovr(p)<target&&guard++<70){ for(const k in w) p.r[k]=+Math.min(.97,p.r[k]+.01).toFixed(3); } }
 function giveStars(cl,resal){
@@ -1703,9 +1773,9 @@ function lineupOf(cl){
 function benchOf(cl,starters){ const ids=new Set(starters.map(p=>p.id)); const rest=cl.players.filter(p=>!ids.has(p.id)&&!p.inj);
   const F=rest.filter(p=>isFwd(p.pos)).sort((a,b)=>ovr(b)-ovr(a)), B=rest.filter(p=>!isFwd(p.pos)).sort((a,b)=>ovr(b)-ovr(a));
   const bench=[...F.slice(0,3),...B.slice(0,1)]; for(const p of rest) if(bench.length<4&&!bench.includes(p)) bench.push(p); return bench.slice(0,4); }
-function sideFromClub(cl,kit){ const st=lineupOf(cl), K=kitOf(cl,kit); return {id:cl.id,name:cl.name,abbr:cl.abbr,c1:K.c1,c2:K.c2,c3:K.c3,pat:K.pat,kit:kit||'home',style:cl.style,rating:cl.rating,starters:st,bench:benchOf(cl,st),kicker:cl.kicker||null,capt:cl.capt||null}; }
+function sideFromClub(cl,kit){ const st=lineupOf(cl), K=kitOf(cl,kit); return {id:cl.id,name:cl.name,abbr:cl.abbr,c1:K.c1,c2:K.c2,c3:K.c3,pat:K.pat,x:K.x||[],kit:kit||'home',style:cl.style,rating:cl.rating,starters:st,bench:benchOf(cl,st),kicker:cl.kicker||null,capt:cl.capt||null}; }
 let LEAGUE=null; const SAVE={ref:null,t:0,cloud:false};
-function loadLeague(){ let L=store.get('league',null), fresh=false; if(!L||L.v!==3||!Array.isArray(L.clubs)||L.clubs.length!==CLUBS.length){ if(L&&L.v===2){ store.set('freshNote',1); clearMatchSave(); } L=genLeague(); fresh=true; } LEAGUE=L; const m1=ensureStars(L), m2=ensureLegends(L), m3=ensureKits(L), m4=ensurePotential(L), m5=ensureAway(L), m6=ensureNats(L), m7=ensureOrigins(L), m8=ensureReal(L), m9=ensureQuick(L), m10=ensureRealLegends(L), m11=ensureSR(L), m12=ensurePos2(L); if(m1||m2||m3||m4||m5||m6||m7||m8||m9||m10||m11||m12||fresh){ L.at=Date.now(); store.set('league',L); } }
+function loadLeague(){ let L=store.get('league',null), fresh=false; if(!L||L.v!==3||!Array.isArray(L.clubs)||L.clubs.length!==CLUBS.length){ if(L&&L.v===2){ store.set('freshNote',1); clearMatchSave(); } L=genLeague(); fresh=true; } LEAGUE=L; const m1=ensureStars(L), m2=ensureLegends(L), m3=ensureKits(L), m4=ensurePotential(L), m5=ensureAway(L), m6=ensureNats(L), m7=ensureOrigins(L), m8=ensureReal(L), m9=ensureQuick(L), m10=ensureRealLegends(L), m11=ensureSR(L), m12=ensurePos2(L), m13=ensureRealKits(L); if(m13||m1||m2||m3||m4||m5||m6||m7||m8||m9||m10||m11||m12||fresh){ L.at=Date.now(); store.set('league',L); } }
 function saveLeague(){
   try{ achSweep(); legendSweep(LEAGUE); }catch(e){ console.warn(e); }
   LEAGUE.at=Date.now(); store.set('league',LEAGUE);
@@ -1718,7 +1788,7 @@ async function initCloud(){
     const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]); if(!db||!user) return;
     const uid=await user.id(); if(!uid) return;
     const ref=db.doc('data/users/'+uid+'/league'); const snap=await ref.get(); SAVE.ref=ref; syncSaveNote();
-    if(snap.exists){ const d=snap.data(); if(d&&d.league&&d.league.v===3&&d.league.clubs&&d.league.clubs.length===CLUBS.length&&(d.at||0)>(LEAGUE.at||0)){ LEAGUE=JSON.parse(JSON.stringify(d.league)); const m1=ensureStars(LEAGUE), m2=ensureLegends(LEAGUE), m3=ensureKits(LEAGUE), m4=ensurePotential(LEAGUE), m5=ensureAway(LEAGUE), m6=ensureNats(LEAGUE), m7=ensureOrigins(LEAGUE), m8=ensureReal(LEAGUE), m9=ensureQuick(LEAGUE), m10=ensureRealLegends(LEAGUE), m11=ensureSR(LEAGUE), m12=ensurePos2(LEAGUE); if(m1||m2||m3||m4||m5||m6||m7||m8||m9||m10||m11||m12) saveLeague(); else store.set('league',LEAGUE); onLeagueChanged(); }
+    if(snap.exists){ const d=snap.data(); if(d&&d.league&&d.league.v===3&&d.league.clubs&&d.league.clubs.length===CLUBS.length&&(d.at||0)>(LEAGUE.at||0)){ LEAGUE=JSON.parse(JSON.stringify(d.league)); const m1=ensureStars(LEAGUE), m2=ensureLegends(LEAGUE), m3=ensureKits(LEAGUE), m4=ensurePotential(LEAGUE), m5=ensureAway(LEAGUE), m6=ensureNats(LEAGUE), m7=ensureOrigins(LEAGUE), m8=ensureReal(LEAGUE), m9=ensureQuick(LEAGUE), m10=ensureRealLegends(LEAGUE), m11=ensureSR(LEAGUE), m12=ensurePos2(LEAGUE); ensureRealKits(LEAGUE); if(m1||m2||m3||m4||m5||m6||m7||m8||m9||m10||m11||m12) saveLeague(); else store.set('league',LEAGUE); onLeagueChanged(); }
       else if((d.at||0)<(LEAGUE.at||0)) saveLeague(); }
     else saveLeague();
     const mref=db.doc('data/users/'+uid+'/match'); MSAVE.ref=mref; const ms=await mref.get();
@@ -1762,7 +1832,7 @@ function resumeMatch(S){
 function onLeagueChanged(){ if(typeof syncMenu==='function') syncMenu(); drawHomeKits(); }
 function autoCapt(st){ const s2=[...(st||[])].sort((a,b)=>ovr(b)+(b.age||25)*.4-ovr(a)-(a.age||25)*.4); return s2[0]?s2[0].id:null; }
 function mkTeam(side){ const ids=[...(side.starters||[]),...(side.bench||[])].map(r=>r.id), has=id=>id&&ids.includes(id);
-  return {id:side.id,name:side.name,abbr:side.abbr,c1:side.c1,c2:side.c2,c3:side.c3,pat:side.pat,style:side.style,rating:side.rating,
+  return {id:side.id,name:side.name,abbr:side.abbr,c1:side.c1,c2:side.c2,c3:side.c3,pat:side.pat,x:side.x||[],style:side.style,rating:side.rating,
     kickRec:has(side.kicker)?side.kicker:null, captRec:has(side.capt)?side.capt:autoCapt(side.starters)}; }
 function mkSquad(side,ti){
   const mk=(rec,pos,num)=>({team:ti,pos,num,hcut:cutOf(rec),cap:gearOf(rec),beard:beardOf(rec),body:rec.build||rec.pos||pos,legend:!!rec.legend,name:rec.name,short:rec.name.split(' ').slice(-1)[0],r:{...rec.r},rec:rec.id,x:34,y:50,vx:0,vy:0,stam:1,down:0,anim:rnd()*4,skin:rec.skin,hair:rec.hair,
@@ -2658,7 +2728,7 @@ function supportAI(p,dt,f,a,d){
     if(Math.abs(gap)<2.6) tx=f.x+(gap>=0?1:-1)*2.6;
   }
   if(b.st==='held'&&!atRuck){ // match the runner's pace: aim ahead by his speed so support doesn't trail behind its spot, and sprint if it's fallen behind
-    ty+=clamp(f.vy/3,-3,3); const lag=(f.y-p.y)*d-(sup?2:p.depth); if(lag>.6) cap=mx*(lag>1.5?1.45:1.15); }
+    ty+=clamp(f.vy/3,-3,3); const lag=(f.y-p.y)*d-(sup?2:p.depth); if(lag>.6) cap=mx*(lag>1.5?1.04:1); } // flat out at his OWN top speed: a slow team-mate can't keep up with a fast line-breaker
   if((ty-p.y)*d<0){ // never run back towards our own line: hold, only walk back if well in front of the ball
     const ahead=(p.y-f.y)*d;
     if(ahead>3){ ty=p.y-d*1; cap=Math.min(cap,1.5); } else ty=p.y;
@@ -3021,9 +3091,9 @@ const BUILD={
   HB:{tw:6,th:4,lh:2,lw:2,sw:5,hw:3}    // smallest on the field
 };
 function drawPlayer(p,X,Y,s=1,ghost=false){
-  const t=G.t[p.team], fine=s===1, q=v=>Math.round(v*1.5);
-  const R=fine?(x,y,w,h,c)=>{ const x0=q(x), y0=q(y); ctx.fillStyle=c; ctx.fillRect(X+x0*FP,Y+y0*FP,(q(x+w)-x0)*FP,(q(y+h)-y0)*FP); }:(x,y,w,h,c)=>{ ctx.fillStyle=c; ctx.fillRect(X+x*s,Y+y*s,w*s,h*s); };
-  const F=(x,y,w,h,c)=>{ ctx.fillStyle=c; ctx.fillRect(X+x*FP,Y+y*FP,w*FP,h*FP); };
+  const t=G.t[p.team], fine=s===1||s===2, q=v=>Math.round(v*1.5), fp=FP*s;   // 1.5x pixels at normal size and in the zoomed goal-kick view
+  const R=fine?(x,y,w,h,c)=>{ const x0=q(x), y0=q(y); ctx.fillStyle=c; ctx.fillRect(X+x0*fp,Y+y0*fp,(q(x+w)-x0)*fp,(q(y+h)-y0)*fp); }:(x,y,w,h,c)=>{ ctx.fillStyle=c; ctx.fillRect(X+x*s,Y+y*s,w*s,h*s); };
+  const F=(x,y,w,h,c)=>{ ctx.fillStyle=c; ctx.fillRect(X+x*fp,Y+y*fp,w*fp,h*fp); };
   const B=BUILD[p.body||p.pos]||BUILD.FE, mv=s===1&&p.move&&p.move.t>0?p.move:null;
   const L=-Math.floor(B.tw/2), Rt=L+B.tw-1, SL=-Math.floor(B.sw/2);
   if(!ghost) R(SL-1,-1,B.sw+2,2,'rgba(0,0,0,.3)');
@@ -3074,10 +3144,11 @@ function drawPlayer(p,X,Y,s=1,ghost=false){
     if(t.pat==='band') F(fx0,fy0+3,W,2,t.c2);
     else if(t.pat==='hoops'){ F(fx0,fy0+2,W,1,t.c2); F(fx0,fy0+5,W,1,t.c2); }
     else if(t.pat==='v'){ for(let i=0;i<3;i++){ F(cx-2-i,fy0+1+i,1,1,t.c2); F(cx+1+i,fy0+1+i,1,1,t.c2); F(cx-3-i,fy0+1+i,1,1,t.c2); F(cx+2+i,fy0+1+i,1,1,t.c2); } }
-    F(fx1-1,fy0+1,1,fy1-fy0-1,shadeHex(t.c1,.72)); F(fx0,fy0+1,1,fy1-fy0-1,shadeHex(t.c1,1.22)); F(cx-1,fy0,2,1,'#f2f2f2'); }
-  else if(t.pat==='band') U(L,torsoY+2,B.tw,1,t.c2);
-  else if(t.pat==='hoops'){ U(L,torsoY+1,B.tw,1,t.c2); U(L,torsoY+3,B.tw,1,t.c2); }
-  else if(t.pat==='v'){ U(-2,torsoY,1,1,t.c2); U(-1,torsoY+1,1,1,t.c2); U(0,torsoY+2,1,1,t.c2); U(1,torsoY+1,1,1,t.c2); U(2,torsoY,1,1,t.c2); }
+    else kitDraw(F,t.pat,fx0,fy0,W,fy1-fy0,t);
+    F(fx1-1,fy0+1,1,fy1-fy0-1,'rgba(0,0,0,.3)'); F(fx0,fy0+1,1,fy1-fy0-1,'rgba(255,255,255,.18)'); F(cx-1,fy0,2,1,'#f2f2f2'); }
+  else if(coarsePat(t.pat)==='band') U(L,torsoY+2,B.tw,1,t.c2);
+  else if(coarsePat(t.pat)==='hoops'){ U(L,torsoY+1,B.tw,1,t.c2); U(L,torsoY+3,B.tw,1,t.c2); }
+  else if(coarsePat(t.pat)==='v'){ U(-2,torsoY,1,1,t.c2); U(-1,torsoY+1,1,1,t.c2); U(0,torsoY+2,1,1,t.c2); U(1,torsoY+1,1,1,t.c2); U(2,torsoY,1,1,t.c2); }
   const armL=Math.max(2,B.th-2), aw=B.tw>=9?2:1;
   if(mv&&mv.k==='fend'){
     const dx=sx(mv.tx)-X, dy=sy(mv.ty)-(Y+torsoY+2), Ln=hyp(dx,dy)||1, side=dx>=0?1:-1, sxo=side>0?Rt:L;
@@ -3488,7 +3559,7 @@ $('bkRestore').onclick=async()=>{ bkMsg(''); try{ bkPending=await readCode($('bk
 $('bkNo').onclick=()=>{ bkPending=null; $('bkConfirm').hidden=true; };
 $('bkYes').onclick=()=>{ const d=bkPending; if(!d) return; bkPending=null; $('bkConfirm').hidden=true;
   LEAGUE=d.league; const st=d.settings||{}; if(st.diff){ DIFF=st.diff; store.set('diff',DIFF); } if(st.adapt!=null){ ADAPT=Math.max(st.adapt,ADAPT); store.set('adapt',ADAPT); } if(st.len){ len=st.len; store.set('len',len); } if(st.you!=null){ youI=st.you; store.set('you',youI); }
-  ensureStars(LEAGUE); ensureLegends(LEAGUE); ensureKits(LEAGUE); ensurePotential(LEAGUE); ensureAway(LEAGUE); ensureNats(LEAGUE); ensureOrigins(LEAGUE); ensureReal(LEAGUE); ensureQuick(LEAGUE); ensureRealLegends(LEAGUE); ensureSR(LEAGUE); ensurePos2(LEAGUE); saveLeague(); clearMatchSave(); syncMenu(); syncDiff(); drawHomeKits();
+  ensureStars(LEAGUE); ensureLegends(LEAGUE); ensureKits(LEAGUE); ensurePotential(LEAGUE); ensureAway(LEAGUE); ensureNats(LEAGUE); ensureOrigins(LEAGUE); ensureReal(LEAGUE); ensureQuick(LEAGUE); ensureRealLegends(LEAGUE); ensureSR(LEAGUE); ensurePos2(LEAGUE); ensureRealKits(LEAGUE); saveLeague(); clearMatchSave(); syncMenu(); syncDiff(); drawHomeKits();
   const c=LEAGUE.career; bkMsg('Restored. '+(c?'Your career with '+LEAGUE.clubs[c.club].name+' (season '+c.season+') is ready under CAREER.':'Your clubs and players are back.')); openBackupOut(); };
 async function openBackupOut(){ try{ $('bkOut').value=await makeCode(); }catch(e){} }
 function syncTutBtn(){ const done=store.get('tutDone',false); const b=$('hTut'); b.className='pxbtn '+(done?'ghost':'big'); b.innerHTML=done?'TUTORIAL':'TUTORIAL<small>ABOUT 4 MIN</small>'; }
@@ -3617,14 +3688,9 @@ function renderPresets(){
     b.appendChild(k); b.appendChild(t); b.onclick=()=>{ applyPreset(clubs()[ceSel],pr,ceSide); saveLeague(); renderCE(); }; g.appendChild(b); });
 }
 // kit drawing (shared by the home screen and the editor)
-function drawKit(c2d,cl,ox,oy,sc){
-  const R=(x,y,w,h,col)=>{ c2d.fillStyle=col; c2d.fillRect(ox+x*sc,oy+y*sc,w*sc,h*sc); };
-  R(-2,-4,2,3,cl.c2); R(1,-4,2,3,cl.c2); R(-2,-5,2,1,'#d9a066'); R(1,-5,2,1,'#d9a066'); R(-2,-7,5,2,cl.c3);
-  R(-3,-12,7,5,cl.c1);
-  if(cl.pat==='band') R(-3,-10,7,1,cl.c2); else if(cl.pat==='hoops'){ R(-3,-11,7,1,cl.c2); R(-3,-9,7,1,cl.c2); }
-  else if(cl.pat==='v'){ R(-2,-12,1,1,cl.c2); R(-1,-11,1,1,cl.c2); R(0,-10,1,1,cl.c2); R(1,-11,1,1,cl.c2); R(2,-12,1,1,cl.c2); }
-  R(-4,-11,1,3,'#d9a066'); R(4,-11,1,3,'#d9a066'); R(-1,-15,3,3,'#d9a066'); R(-1,-15,3,1,'#2b1d12'); R(-1,-14,1,1,'#1d140e'); R(1,-14,1,1,'#1d140e');
-}
+function drawKit(c2d,cl,ox,oy,sc){ const fpx=Math.max(1,Math.round(sc*2/3));   // one fine pixel = fpx canvas pixels
+  const k={c1:cl.c1,c2:cl.c2,c3:cl.c3,pat:cl.pat,x:cl.x||[]};
+  drawLook(c2d,{skin:'#d9a066',hair:'#2b1d12',cut:'short',cap:false,beard:'',build:'FE'},k,ox,oy,fpx*1.5); }
 function drawHomeKits(){
   const cv2=$('homeKits'); if(!cv2||!LEAGUE) return; const c2=cv2.getContext('2d'); c2.imageSmoothingEnabled=false;
   const n=clubs().length, sc=2, w=11*sc; cv2.width=n*w; cv2.height=17*sc; c2.clearRect(0,0,cv2.width,cv2.height);
@@ -3639,7 +3705,7 @@ function renderCE(){
     b.onclick=()=>{ ceSel=i; renderCE(); }; g.appendChild(b); });
   const cl=clubs()[ceSel];
   const K=kitOf(cl,ceSide); $('ceName').value=cl.name; $('ceAbbr').value=cl.abbr; $('ceC1').value=K.c1; $('ceC2').value=K.c2; $('ceC3').value=K.c3;
-  document.querySelectorAll('#cePat button').forEach(b=>b.classList.toggle('on',b.dataset.p===K.pat));
+  document.querySelectorAll('#cePat button').forEach(b=>b.classList.toggle('on',b.dataset.p===K.pat||b.dataset.p==='real'&&!!KIT_COARSE[K.pat]));
   document.querySelectorAll('#ceSide button').forEach(b=>b.classList.toggle('on',b.dataset.s===ceSide));
   const k=$('ceKit'), c2=k.getContext('2d'); c2.clearRect(0,0,k.width,k.height); drawKit(c2,K,5*3,16*3,3);
   $('cePresetLbl').textContent='TAP A KIT TO MAKE IT THIS CLUB\'S '+(ceSide==='away'?'AWAY':'HOME')+' KIT';
@@ -3658,7 +3724,8 @@ $('ceName').addEventListener('change',()=>{ const v=$('ceName').value.trim().sli
 $('ceAbbr').addEventListener('change',()=>{ const v=$('ceAbbr').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3); const cl=clubs()[ceSel]; if(v.length>=2){ cl.abbr=v; saveLeague(); } renderCE(); });
 for(const [id,key] of [['ceC1','c1'],['ceC2','c2'],['ceC3','c3']]) $(id).addEventListener('input',()=>{ clubs()[ceSel][KK(key)]=$(id).value; const k=$('ceKit'), c2=k.getContext('2d'); c2.clearRect(0,0,k.width,k.height); drawKit(c2,kitOf(clubs()[ceSel],ceSide),15,48,3); saveLeague(); });
 for(const [id] of [['ceC1'],['ceC2'],['ceC3']]) $(id).addEventListener('change',()=>renderCE());
-document.querySelectorAll('#cePat button').forEach(b=>b.onclick=()=>{ clubs()[ceSel][KK('pat')]=b.dataset.p; saveLeague(); renderCE(); });
+document.querySelectorAll('#cePat button').forEach(b=>b.onclick=()=>{ const cl=clubs()[ceSel];
+  if(b.dataset.p==='real'){ const r=REAL_KIT[ceSel]||REAL_KIT[0]; if(ceSide==='away'){ cl.apat=r.ap; cl.ax=r.ax.slice(); } else { cl.pat=r.pat; cl.x=r.x.slice(); } } else cl[KK('pat')]=b.dataset.p; saveLeague(); renderCE(); });
 document.querySelectorAll('#ceSide button').forEach(b=>b.onclick=()=>{ ceSide=b.dataset.s; renderCE(); });
 $('ceDone').onclick=()=>{ $('clubsModal').hidden=true; $('ceConfirm').hidden=true; showHome(); };
 $('ceReset').onclick=()=>{ ceAction='club'; $('ceConfirmTxt').textContent='Reset '+clubs()[ceSel].name+' to its original name, kit and a fresh squad?'; $('ceConfirm').hidden=false; };
@@ -3668,7 +3735,7 @@ let ceTab='kit';
 function syncCETab(){ document.querySelectorAll('#ceTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===ceTab)); $('ceTabKit').hidden=ceTab!=='kit'; $('ceTabPresets').hidden=ceTab!=='presets'; $('ceTabSquad').hidden=ceTab!=='squad'; }
 document.querySelectorAll('#ceTabs button').forEach(b=>b.onclick=()=>{ ceTab=b.dataset.t; syncCETab(); });
 $('ceNo').onclick=()=>{ $('ceConfirm').hidden=true; };
-$('ceYes').onclick=()=>{ if(ceAction==='real'){ clubs().forEach((cl,i)=>{ if(PRESETS[i]) applyPreset(cl,PRESETS[i]); setAway(cl,i); }); } else if(ceAction==='all'){ LEAGUE=genLeague(); } else { const old=clubs()[ceSel]; clubs()[ceSel]=genClub(ceSel); if(LEAGUE.career) clubs()[ceSel].players=old.players; }
+$('ceYes').onclick=()=>{ if(ceAction==='real'){ clubs().forEach((cl,i)=>{ if(PRESETS[i]) applyPreset(cl,PRESETS[i]); setAway(cl,i); realKit(cl,i); }); } else if(ceAction==='all'){ LEAGUE=genLeague(); } else { const old=clubs()[ceSel]; clubs()[ceSel]=genClub(ceSel); if(LEAGUE.career) clubs()[ceSel].players=old.players; }
   saveLeague(); $('ceConfirm').hidden=true; renderCE(); };
 syncMenu(); syncSound(); syncDiff(); syncFull(); syncTutBtn(); drawHomeKits(); syncSaveNote(); syncResume(); initCloud();
 
@@ -4338,8 +4405,9 @@ function hubHome(B){ const c=C(), cl=myClub(), lad=ladder(), me=lad.findIndex(r=
   strip.appendChild(dots); B.appendChild(strip);
   // mini ladder + form/attack/defence
   const row=el('<div class="hRow"></div>');
-  const lt=el('<div class="hBox hLad" role="button" tabindex="0" title="Full ladder"><p class="hT">LADDER</p><table></table></div>'), tb=lt.querySelector('table');
-  const show=[0,1,2,3]; if(me>3) show.push(me); else show.push(4);
+  const fz=c.finals&&c.finals.nrl&&(c.phase==='finals'||c.phase==='tests')?miniBracket(c):null;
+  const lt=fz||el('<div class="hBox hLad" role="button" tabindex="0" title="Full ladder"><p class="hT">LADDER</p><table></table></div>'), tb=lt.querySelector('table')||document.createElement('table');
+  const show=fz?[]:[0,1,2,3]; if(!fz){ if(me>3) show.push(me); else show.push(4); }
   for(const k of show){ const r=lad[k]; if(!r) continue; const pts=2*r.w+r.d+2*(r.b||0); tb.appendChild(el(`<tr class="${r.i===c.club?'me':''}"><td>${k+1}</td><td class="l">${esc(clubs()[r.i].name)}</td><td>${r.w}-${r.l}${r.d?'-'+r.d:''}</td><td><b>${pts}</b></td></tr>`)); }
   lt.onclick=()=>{ hubTab='ladder'; hubNote=null; renderHub(); }; row.appendChild(lt);
   const S=sideScores(), side=el('<div class="hSide"></div>');
@@ -4484,6 +4552,17 @@ function ctxOpts(ctx){
 }
 function pruneMatchSave(){ const S=savedMatch(); if(S&&S.ctx&&ctxOpts(S.ctx)===null) clearMatchSave(); }
 function resumeButton(btn,match){ const S=savedMatch(); if(!S||!S.ctx||!match(S.ctx)) return; btn.textContent='RESUME · '+S.label; btn.onclick=()=>resumeMatch(S); }
+// the finals pyramid squeezed into the home screen's ladder box (week 1, semis, prelims, grand final)
+function miniBracket(c){ const F=c.finals, ab=ci=>ci==null?'':esc(clubs()[ci].abbr), ORD=[[0,2,1,3],[0,1],[0,1],[0]], TT=['WEEK 1','SEMI','PRELIM','GF'];
+  const box=el('<div class="hBox hLad hFin" role="button" tabindex="0" title="Finals and full ladder"><p class="hT">'+(F.champ!=null?esc(clubs()[F.champ].abbr)+' PREMIERS':'FINALS '+c.year)+'</p><div class="mBrk"></div></div>'), g=box.querySelector('.mBrk');
+  ORD.forEach((order,w)=>{ const col=document.createElement('div'); col.className='mCol'+(w===3?' gf':''); col.appendChild(el('<span class="mT">'+TT[w]+'</span>'));
+    const gs=F.games.filter(x=>x.w===w), cur=F.week===w&&F.ties?F.ties:null;
+    order.forEach(k=>{ const gm=gs[k], t=gm?[gm.h,gm.a]:(cur?cur[k]:null), m=document.createElement('div'); m.className='mM'+(t&&t.includes(c.club)?' mine':'')+(cur&&!gm&&t?' next':'');
+      if(!t) m.innerHTML='<span class="mR tbd">–</span><span class="mR tbd">–</span>';
+      else { const wn=gm?(gm.sh>gm.sa?gm.h:gm.a):null, r=(ci,sc)=>`<span class="mR${wn===ci?' win':''}${gm&&wn!==ci?' lose':''}${ci===c.club?' me':''}"><b>${ab(ci)}</b><i>${sc==null?'':sc}</i></span>`; m.innerHTML=r(t[0],gm?gm.sh:null)+r(t[1],gm?gm.sa:null); }
+      col.appendChild(m); });
+    g.appendChild(col); });
+  return box; }
 // the finals pyramid (NRL format): week 1, semis, prelims, grand final
 function finalsBracket(B){ const c=C(), F=c.finals; if(!F||!F.nrl||c.phase==='season') return;
   const S=F.seeds, seedOf=ci=>S.indexOf(ci)+1, ab=ci=>clubs()[ci].abbr;
@@ -4571,13 +4650,56 @@ function mixHex(a,b,t){ const A=parseInt(String(a).slice(1),16)||0, B=parseInt(S
 function lookHash(p,salt){ const k=String(p.id||p.rec||p.name||'')+salt; let h=17; for(let i=0;i<k.length;i++) h=(h*33+k.charCodeAt(i))>>>0; return h%100; }
 function beardOf(p){ if(p.beard!=null) return p.beard; const r=lookHash(p,'b'); return p.age<21?'':r<16?'full':r<34?'stubble':''; }
 function lookOf(p){ return {skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],cut:cutOf(p),cap:gearOf(p),beard:beardOf(p),smile:lookHash(p,'s')<35,build:p.build||p.pos}; }
+// portrait hair. H draws relative to the face's top-left; the face is 14 wide, rows 0-16, ears at x -2/15 rows 6-9, eyes on row 7
+function drawHairPortrait(H,cut,h,sk){ const hD=shadeHex(h,.72), hDD=shadeHex(h,.5), hL=shadeHex(h,1.5), hLL=shadeHex(h,1.9);
+  const rows=(list,c)=>list.forEach(([y,x0,x1])=>H(x0,y,x1-x0+1,1,c)), dots=(list,c)=>list.forEach(([x,y])=>H(x,y,1,1,c));
+  const cap=(top)=>rows([[top,3,10],[top+1,1,12],[top+2,0,13],...Array.from({length:1-top-2},(_,i)=>[top+3+i,-1,14])],h);
+  if(cut==='buzz'){ const c=mixHex(h,sk,.35), d=mixHex(h,sk,.1);
+    rows([[-2,2,11],[-1,0,13],[0,0,13],[1,0,13],[2,0,1],[2,12,13]],c); for(let y=-1;y<=1;y++) for(let x=(y+1)%2;x<14;x+=2) H(x,y,1,1,d);
+    H(11,-1,3,3,'rgba(0,0,0,.18)'); dots([[3,-2],[5,-1],[4,-2]],mixHex(h,sk,.6)); H(0,2,1,3,c); H(13,2,1,3,c); return; }
+  if(cut==='fade'){ rows([[-5,3,10],[-4,1,12],[-3,0,13],[-2,0,13],[-1,0,13],[0,0,13],[1,0,9],[2,0,5],[3,0,2]],h);
+    const f1=mixHex(h,sk,.45), f2=mixHex(h,sk,.7); H(-1,-1,1,3,h); H(-1,2,1,3,f1); H(14,-1,1,3,hD); H(14,2,1,3,f1); H(0,4,1,2,f2); H(13,1,1,4,f2);
+    dots([[2,-4],[3,-4],[4,-3],[5,-3],[6,-2],[7,-2],[8,-1]],hL); dots([[3,-5],[4,-5]],hLL); H(10,-4,1,4,hDD); H(11,-3,3,3,hD); return; }
+  if(cut==='curly'){ rows([[-5,1,2],[-5,5,6],[-5,9,10],[-5,13,13],[-4,0,13],[-3,-1,14],[-2,-1,14],[-1,-1,14],[0,-1,14],[1,-1,14],[2,0,1],[2,4,5],[2,8,9],[2,12,13]],h);
+    H(-1,2,1,3,h); H(14,2,1,3,hD);
+    dots([[1,-4],[5,-4],[9,-4],[13,-3],[3,-2],[7,-2],[11,-2],[1,0],[5,0],[9,0],[13,0]],hL); dots([[2,-5],[6,-5]],hLL);
+    dots([[2,-3],[6,-3],[10,-3],[0,-1],[4,-1],[8,-1],[12,-1],[2,1],[6,1],[10,1],[14,1]],hD); H(12,-4,2,1,hD); return; }
+  if(cut==='mohawk'){ const sh=mixHex(h,sk,.6); rows([[-8,6,7],[-7,5,8],[-6,5,8],[-5,5,8],[-4,5,8],[-3,5,8],[-2,5,8],[-1,5,8],[0,5,8],[1,5,8]],h);
+    H(6,-7,1,6,hL); H(6,-8,1,1,hLL); H(8,-6,1,7,hD); rows([[-1,1,4],[0,0,4],[1,0,4],[2,0,1],[-1,9,12],[0,9,13],[1,9,13],[2,12,13]],sh); dots([[2,0],[11,0],[3,1],[10,1]],sk); return; }
+  if(cut==='afro'){ for(let y=-11;y<=8;y++) for(let x=-6;x<=19;x++){ const e=((x-6.5)/11.5)**2+((y+0.5)/9.5)**2; if(e>1) continue; if(y>=2&&x>=0&&x<=13) continue; if(y>4&&x>-2&&x<16) continue;
+      const k=(x*7+y*13+400)%11, c=e>.8&&(x>8||y>3)?hD:k===0?hL:k===5?hD:(x+y)%9===0&&x<6?hL:h; H(x,y,1,1,c); }
+    dots([[0,-8],[3,-10],[-2,-5]],hLL); return; }
+  if(cut==='long'){ cap(-3); H(2,-4,8,1,h); H(6,-4,1,4,hDD); H(7,-3,1,2,hD);
+    rows([[2,-1,2],[3,-1,1],[2,11,14],[3,12,14]],h); for(let y=1;y<=19;y++){ H(-3,y,3,1,h); H(14,y,3,1,hD); }
+    H(-2,4,1,15,hD); H(15,4,1,15,hDD); H(-1,0,1,9,hL); dots([[-3,20],[-1,20],[14,20],[16,20]],h); dots([[-2,20],[15,20]],hD); dots([[2,-3],[3,-3],[9,-3],[10,-2]],hL); return; }
+  if(cut==='mullet'){ cap(-3); H(3,-4,8,1,h); rows([[2,-1,2],[2,4,6],[2,8,9],[2,11,14]],h); H(-1,3,1,3,h); H(14,3,1,3,hD);
+    for(let y=4;y<=19;y++){ const w=y<10?1:y<14?3:4; H(-2-w,y,w,1,h); H(16,y,w,1,hD); H(-1,y>9?y:99,1,1,h); H(14,y>9?y:99,1,1,hD); }
+    rows([[20,-6,-3],[21,-6,-5]],h); rows([[20,17,19],[21,19,20]],hD); H(-5,12,1,8,hL); H(-3,10,1,10,hD); H(18,12,1,8,hDD); H(16,10,1,10,shadeHex(h,.6)); dots([[2,-3],[3,-3],[4,-2],[3,-4]],hL); H(11,-2,3,3,hD); return; }
+  if(cut==='dreads'){ cap(-3); rows([[-4,2,11]],h); dots([[1,-4],[4,-5],[7,-5],[10,-5],[12,-4]],h);
+    for(let x=0;x<14;x+=3) H(x,-3,1,4,hD);
+    const locs=[[-5,18],[-3,21],[-1,13],[0,6],[13,6],[14,13],[16,21],[18,18]];
+    locs.forEach(([lx,len],i)=>{ for(let y=1;y<=len;y++){ const seg=Math.floor(y/2)%2, c=lx>6?(seg?hDD:hD):(seg?hD:h); H(lx,y,2,1,c); if(y%4===1) H(lx,y,1,1,lx>6?hD:hL); } H(lx,len+1,1,1,lx>6?hDD:hD); });
+    dots([[2,-3],[5,-4],[8,-3]],hL); return; }
+  if(cut==='bun'){ cap(-3); H(2,-4,10,1,h); rows([[2,0,13]],h); H(-1,2,1,3,h); H(14,2,1,3,hD);
+    rows([[-3,2,9],[-1,1,11]],hL); rows([[-2,3,12],[0,2,12]],hD); rows([[-10,5,8],[-9,4,9],[-8,4,9],[-7,4,9],[-6,4,9],[-5,5,8]],h);
+    dots([[5,-9],[6,-9],[5,-8]],hL); H(9,-8,1,3,hD); rows([[-4,5,8]],'#1b1b1b'); return; }
+  if(cut==='braids'){ const pt=mixHex(h,sk,.55); rows([[-4,2,11],[-3,0,13],[-2,-1,14],[-1,-1,14],[0,-1,14],[1,-1,14],[2,0,13]],h);
+    for(const x of [1,4,7,10,13]) H(x,-3,1,6,pt); H(-1,2,1,4,h); H(14,2,1,4,hD);
+    for(const x of [2,5,8,11]) for(let y=-3;y<=2;y++) H(x+(y%2?1:0),y,1,1,(y+x)%3===0?hL:hD);
+    dots([[3,-4],[6,-4],[9,-4]],hL); return; }
+  // short: a textured crop with a jagged fringe
+  cap(-3); H(3,-4,8,1,h); rows([[2,-1,1],[2,3,5],[2,7,9],[2,11,14]],h); H(-1,3,2,3,h); H(13,3,2,3,hD);
+  H(11,-2,3,4,hD); dots([[3,-3],[4,-3],[5,-3],[2,-2],[3,-2],[6,-4]],hL); dots([[4,-4],[5,-4]],hLL); dots([[5,-1],[8,-1],[3,0],[10,0],[7,1]],hD); dots([[12,2],[13,1]],hDD);
+}
 // (ox,oy) is the bottom centre; about 44 units wide, 46 tall
 function drawPortrait(c2d,lk,kit,ox,oy,sc){
   const R=(x,y,w,h,col)=>{ c2d.fillStyle=col; c2d.fillRect(ox+x*sc,oy+y*sc,w*sc,h*sc); };
   const skin=lk.skin, skD=shadeHex(skin,.8), skDD=shadeHex(skin,.62), hair=lk.hair, hD=shadeHex(hair,.7), hL=shadeHex(hair,1.45);
   const c1=kit.c1, c1D=shadeHex(c1,.7), c1L=shadeHex(c1,1.3), c2=kit.c2, big=lk.build==='PR'||lk.build==='LK'||lk.build==='HK', SH=big?40:34;
-  R(-SH/2,-12,SH,12,c1); R(-SH/2+2,-14,SH-4,2,c1); R(SH/2-4,-13,4,13,c1D); R(-SH/2,-12,2,12,c1L);
-  R(-SH/2,-12,5,2,c2); R(SH/2-5,-12,5,2,c2);
+  R(-SH/2,-12,SH,12,c1); R(-SH/2+2,-14,SH-4,2,c1);
+  const legacy=!kit.pat||kit.pat==='band'||kit.pat==='hoops'||kit.pat==='v'||kit.pat==='plain';
+  if(legacy){ R(-SH/2,-12,5,2,c2); R(SH/2-5,-12,5,2,c2); } else kitDraw(R,kit.pat,-SH/2,-13,SH,13,kit);
+  R(SH/2-4,-13,4,13,'rgba(0,0,0,.28)'); R(-SH/2,-12,2,12,'rgba(255,255,255,.14)');
   if(kit.pat==='band') R(-SH/2,-7,SH,3,c2); else if(kit.pat==='hoops'){ R(-SH/2,-9,SH,2,c2); R(-SH/2,-4,SH,2,c2); }
   else if(kit.pat==='v'){ for(let i=0;i<5;i++){ R(-3-i*2,-11+i,2,1,c2); R(1+i*2,-11+i,2,1,c2); } }
   R(-5,-14,10,2,'#f2f2f2'); R(-3,-12,6,1,'#f2f2f2'); R(-1,-11,2,1,'#f2f2f2');
@@ -4590,15 +4712,7 @@ function drawPortrait(c2d,lk,kit,ox,oy,sc){
   if(lk.smile){ R(hx+4,eyeY+7,6,1,'#6b2a24'); R(hx+3,eyeY+6,1,1,'#6b2a24'); R(hx+10,eyeY+6,1,1,'#6b2a24'); R(hx+5,eyeY+8,4,1,'#f4f1ea'); }
   else R(hx+4,eyeY+7,6,1,shadeHex(skin,.5));
   if(lk.beard){ const b=lk.beard==='stubble'?mixHex(hair,skDD,.45):hair; R(hx,hy+11,2,3,b); R(hx+12,hy+11,2,3,b); R(hx+1,hy+14,12,1,b); R(hx+2,hy+15,10,1,b); R(hx+4,hy+16,6,1,b); R(hx+3,eyeY+6,8,1,b); if(lk.beard!=='stubble') R(hx+5,eyeY+8,4,1,b); }
-  const cut=lk.cut;
-  if(cut==='buzz'){ const b=shadeHex(hair,1.2); R(hx,hy,14,2,b); R(hx,hy+2,1,2,b); R(hx+13,hy+2,1,2,b); }
-  else if(cut==='mohawk'){ R(hx+5,hy-5,4,7,hair); R(hx+5,hy-5,2,1,hL); R(hx,hy,5,2,skD); R(hx+9,hy,5,2,skD); }
-  else if(cut==='afro'){ R(hx-4,hy-7,22,10,hair); R(hx-2,hy-9,18,2,hair); R(hx-5,hy-4,1,10,hair); R(hx+18,hy-4,1,10,hair); R(hx-4,hy+3,3,5,hair); R(hx+15,hy+3,3,5,hair); R(hx,hy-7,3,1,hL); R(hx+4,hy-8,2,1,hL); }
-  else if(cut==='long'){ R(hx-2,hy-3,18,5,hair); R(hx-3,hy+1,3,19,hair); R(hx+14,hy+1,3,19,hD); R(hx+2,hy-3,4,1,hL); }
-  else if(cut==='mullet'){ R(hx-1,hy-3,16,5,hair); R(hx-1,hy+2,2,3,hair); R(hx+13,hy+2,2,3,hD); R(hx-3,hy+10,3,12,hair); R(hx+14,hy+10,3,12,hD); R(hx-2,hy+18,2,4,hair); R(hx+2,hy-3,4,1,hL); }
-  else if(cut==='dreads'){ R(hx-2,hy-3,18,5,hair); for(let i=0;i<5;i++){ R(hx-3,hy+1+i*4,2,3,hair); R(hx+15,hy+1+i*4,2,3,hD); } R(hx-1,hy-4,16,1,hair); R(hx+3,hy-3,2,1,hL); }
-  else if(cut==='bun'){ R(hx-1,hy-2,16,4,hair); R(hx+4,hy-6,6,4,hair); R(hx+5,hy-6,2,1,hL); }
-  else { R(hx-1,hy-3,16,5,hair); R(hx-1,hy+2,2,3,hair); R(hx+13,hy+2,2,3,hD); R(hx+2,hy-3,5,1,hL); }
+  drawHairPortrait((x,y,w,h,col)=>R(hx+x,hy+y,w,h,col),lk.cut,hair,skin);
   if(lk.cap){ const band=kit.c2===kit.c1?kit.c3:kit.c2, k='#1b1b1b'; R(hx-2,hy-4,18,7,k); R(hx-1,hy-5,16,1,k); R(hx-2,hy+1,18,2,band); R(hx-3,hy+3,4,9,k); R(hx+13,hy+3,4,9,k); R(hx-2,hy+12,2,4,'#2a2a2a'); R(hx+14,hy+12,2,4,'#2a2a2a'); R(hx+2,hy-4,4,1,'#3d3d3d'); }
 }
 function portraitCanvas(lk,kit,bg,short){ const cv=document.createElement('canvas'); cv.width=48; cv.height=short?38:46; cv.className='portCv'; const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false;
@@ -4606,8 +4720,8 @@ function portraitCanvas(lk,kit,bg,short){ const cv=document.createElement('canva
   drawPortrait(c2,lk,kit,24,short?42:46,1); return cv; }
 const UNIT_BG={FB:'#2c6fb0',WG:'#2c6fb0',CE:'#2c6fb0',FE:'#c96a12',HB:'#c96a12',HK:'#c96a12',PR:'#a3302c',LK:'#a3302c',SR:'#a3302c'};
 // ---------------------------------------------------------------- player look editor: name, skin, hair, build
-const HAIRCUTS=[['short','SHORT'],['buzz','BUZZ'],['mullet','MULLET'],['mohawk','MOHAWK'],['afro','AFRO'],['long','LONG'],['bun','BUN'],['dreads','DREADS']];
-const HAIR_W=[['short',32],['buzz',15],['mullet',9],['mohawk',7],['afro',10],['long',9],['bun',6],['dreads',12]];
+const HAIRCUTS=[['short','SHORT'],['fade','FADE'],['curly','CURLY'],['braids','CORNROWS'],['buzz','BUZZ'],['mullet','MULLET'],['mohawk','MOHAWK'],['afro','AFRO'],['long','LONG'],['bun','BUN'],['dreads','DREADS']];
+const HAIR_W=[['short',18],['fade',8],['curly',6],['buzz',15],['mullet',9],['mohawk',7],['afro',10],['long',9],['bun',6],['dreads',12]];
 // headgear (a scrum cap): a few players wear one by default, and you can turn it on or off in the look editor
 function gearOf(p){ if(p.cap!=null) return !!p.cap; const k=String(p.id||p.rec||p.name||''); let h=11; for(let i=0;i<k.length;i++) h=(h*37+k.charCodeAt(i))>>>0; return h%100<7; }
 function drawCap(U,hx,hy,hw,band){ const c='#1b1b1b'; U(hx,hy-1,hw,1,c); U(hx-1,hy,hw+2,1,band||'#e8e8e8'); U(hx-1,hy+1,1,2,c); U(hx+hw,hy+1,1,2,c); }
@@ -4618,16 +4732,19 @@ function drawHead15(F,hl,ht,HW,p,t){ const sk=p.skin||'#d9a066', skD=shadeHex(sk
   F(hl,ht,HW,5,sk); F(hl+HW-1,ht+1,1,4,skD); F(hl-1,ht+2,1,1,sk); F(hl+HW,ht+2,1,1,skD);
   F(hl+1,ht+2,1,1,ey); F(hl+HW-2,ht+2,1,1,ey); F(hl+1,ht+4,HW-2,1,shadeHex(sk,.62));
   if(p.beard){ const b=p.beard==='stubble'?mixHex(h,shadeHex(sk,.62),.45):h; F(hl,ht+3,1,2,b); F(hl+HW-1,ht+3,1,2,b); F(hl+1,ht+4,HW-2,1,b); }
-  if(cut==='buzz') F(hl,ht,HW,1,shadeHex(h,1.1));
+  if(cut==='buzz'){ F(hl,ht,HW,1,mixHex(h,sk,.3)); F(hl+1,ht,1,1,h); F(hl+3,ht,1,1,h); }
+  else if(cut==='fade'){ F(hl,ht-2,HW,3,h); F(hl,ht+1,1,2,mixHex(h,sk,.5)); F(hl+HW-1,ht+1,1,2,mixHex(h,sk,.5)); F(hl+1,ht-2,2,1,hL); F(hl+HW-2,ht-1,1,2,hD); }
+  else if(cut==='curly'){ F(hl-1,ht-2,HW+2,3,h); F(hl,ht-3,1,1,h); F(hl+2,ht-3,1,1,h); F(hl+4,ht-3,1,1,h); F(hl,ht-2,1,1,hL); F(hl+2,ht-1,1,1,hL); F(hl+4,ht-2,1,1,hL); F(hl+1,ht-1,1,1,hD); F(hl+3,ht-2,1,1,hD); F(hl+HW,ht,1,1,hD); }
+  else if(cut==='braids'){ F(hl,ht-1,HW,2,h); for(let x=1;x<HW;x+=2) F(hl+x,ht-1,1,2,mixHex(h,sk,.5)); F(hl,ht-1,1,1,hL); }
   else if(cut==='afro'){ F(hl-2,ht-3,HW+4,4,h); F(hl-1,ht-4,HW+2,1,h); F(hl-2,ht+1,1,2,h); F(hl+HW+1,ht+1,1,2,h); F(hl,ht-3,1,1,hL); }
   else if(cut==='mohawk'){ F(hl+Math.floor(HW/2),ht-2,1,3,h); }
   else if(cut==='long'){ F(hl-1,ht-1,HW+2,2,h); F(hl-1,ht,1,6,h); F(hl+HW,ht,1,6,hD); }
   else if(cut==='mullet'){ F(hl,ht-1,HW,2,h); F(hl,ht-1,1,1,hL); F(hl-1,ht+2,1,5,h); F(hl+HW,ht+2,1,5,hD); }
   else if(cut==='dreads'){ F(hl-1,ht-1,HW+2,2,h); for(let i=0;i<3;i++){ F(hl-1-(i%2),ht+1+i*2,1,2,h); F(hl+HW+(i%2),ht+1+i*2,1,2,hD); } }
   else if(cut==='bun'){ F(hl,ht-1,HW,2,h); F(hl+Math.floor(HW/2)-1,ht-3,2,2,h); }
-  else { F(hl,ht-1,HW,2,h); F(hl-1,ht,1,1,h); F(hl+HW,ht,1,1,hD); F(hl+1,ht-1,1,1,hL); }
+  else { F(hl,ht-2,HW,3,h); F(hl-1,ht-1,1,2,h); F(hl+HW,ht-1,1,2,hD); F(hl+1,ht-2,2,1,hL); F(hl+HW-1,ht-2,1,2,hD); F(hl+2,ht,1,1,sk); }
   if(p.cap){ const band=t&&(t.c2===t.c1?t.c3:t.c2)||'#e8e8e8', k='#1b1b1b'; F(hl-1,ht-2,HW+2,3,k); F(hl-1,ht,HW+2,1,band); F(hl-1,ht+1,1,3,k); F(hl+HW,ht+1,1,3,k); } }
-function drawHair(U,hx,hy,hw,cut,col){ const cx=hx+Math.floor((hw-1)/2), cw=hw%2?1:2;
+function drawHair(U,hx,hy,hw,cut,col){ cut={fade:'short',curly:'short',braids:'buzz'}[cut]||cut; const cx=hx+Math.floor((hw-1)/2), cw=hw%2?1:2;
   if(cut==='buzz') return;
   if(cut==='mohawk'){ U(cx,hy-1,cw,2,col); return; }
   if(cut==='afro'){ U(hx-1,hy-1,hw+2,2,col); U(hx-1,hy+1,1,1,col); U(hx+hw,hy+1,1,1,col); return; }
@@ -4639,12 +4756,12 @@ function drawHair(U,hx,hy,hw,cut,col){ const cx=hx+Math.floor((hw-1)/2), cw=hw%2
 const LOOK_SKIN=['#f1c7a1','#e8b98e','#d9a066','#b97b4c','#a86b43','#8d5a36','#7a4a2b','#5a3520'];
 const LOOK_HAIR=['#111111','#1b1410','#2b1d12','#3a2614','#6b4a22','#9c4a1e','#d8b25a','#e8e0d0','#9a9a9a'];
 const LOOK_BUILD=[['HB','SMALL'],['WG','LEAN'],['FE','SLIM'],['FB','ATHLETIC'],['CE','BROAD'],['HK','STOCKY'],['SR','RANGY'],['LK','TALL'],['PR','BIG']];
-function drawLook(c2d,lk,kit,ox,oy,sc){ const B=BUILD[lk.build]||BUILD.FE, R=(x,y,w,h,col)=>{ c2d.fillStyle=col; c2d.fillRect(ox+x*sc,oy+y*sc,w*sc,h*sc); };
-  const L=-Math.floor(B.tw/2), Rt=L+B.tw-1, SL=-Math.floor(B.sw/2), legT=-B.lh-1, shY=legT-2, tY=shY-B.th, aw=B.tw>=9?2:1;
-  R(SL,legT,B.lw,B.lh+1,kit.c2); R(SL+B.sw-B.lw,legT,B.lw,B.lh+1,kit.c2); R(SL,legT,B.lw,1,lk.skin); R(SL+B.sw-B.lw,legT,B.lw,1,lk.skin);
-  R(SL,shY,B.sw,2,kit.c3); R(L,tY,B.tw,B.th,kit.c1); if(kit.pat==='band') R(L,tY+2,B.tw,1,kit.c2); else if(kit.pat==='hoops'){ R(L,tY+1,B.tw,1,kit.c2); R(L,tY+3,B.tw,1,kit.c2); }
-  R(L-aw,tY+1,aw,B.th,lk.skin); R(Rt+1,tY+1,aw,B.th,lk.skin);
-  const hx=-Math.floor(B.hw/2); R(hx,tY-3,B.hw,3,lk.skin); drawHair(R,hx,tY-3,B.hw,lk.cut,lk.hair); if(lk.cap) drawCap(R,hx,tY-3,B.hw,kit.c2===kit.c1?kit.c3:kit.c2); R(hx,tY-2,1,1,'#1d140e'); R(hx+B.hw-1,tY-2,1,1,'#1d140e'); }
+// the look editor shows the same 1.5x player you see on the field (drawPlayer, pointed at this canvas for a moment)
+function drawLook(c2d,lk,kit,ox,oy,sc){ const keep=ctx, sv={t:G.t,phase:G.phase,celebrate:G.celebrate};
+  const fp={team:0,pos:lk.build,body:lk.build,skin:lk.skin,hair:lk.hair,hcut:lk.cut,cap:lk.cap,beard:lk.beard,vx:0,vy:0,anim:0,down:0,stam:1,move:null,pose:null,rec:null,x:0,y:0};
+  try{ ctx=c2d; G.t=[kit,kit]; G.phase='look'; G.celebrate=null; c2d.setTransform(sc,0,0,sc,0,0); drawPlayer(fp,ox/sc,oy/sc,1); }
+  catch(e){ console.warn(e); }
+  finally{ c2d.setTransform(1,0,0,1,0,0); ctx=keep; G.t=sv.t; G.phase=sv.phase; G.celebrate=sv.celebrate; } }
 function pmReset(){ document.querySelectorAll('#pMenu .pmExtra').forEach(x=>x.remove()); $('pmOpts').style.maxHeight=''; }
 function openLook(p,cl,redraw){ const m=$('pMenu'), box=$('pmOpts'), close=()=>{ m.hidden=true; pmReset(); }; pmReset(); box.style.maxHeight='none';
   const lk={name:p.name,skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],build:p.build||p.pos,cut:cutOf(p),cap:gearOf(p),beard:beardOf(p),smile:lookOf(p).smile}, kit=kitOf(cl,'home');
