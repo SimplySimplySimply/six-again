@@ -4438,7 +4438,7 @@ function hubHome(B){ resultCard(); offerPop(); const c=C(), cl=myClub(), lad=lad
   // rep footy: which sides you coach, and anything waiting
   const roles=[c.roles.origin&&REP_TEAMS[c.roles.origin].abbr,c.roles.nation&&REP_TEAMS[c.roles.nation].name.toUpperCase()].filter(Boolean);
   const repWait=(c.offers||[]).some(o=>o.k!=='club'), repTxt=repWait?'REP OFFER WAITING ▶':roles.length?'REP: '+roles.join(' · ')+' ▶':'REP FOOTY ▶';
-  const hd=el(`<div class="hHeadRow"><p class="hHead">${head}</p><button type="button" class="hRep${repWait?' wait':''}">${esc(repTxt)}</button></div>`); hd.querySelector('.hRep').onclick=()=>{ hubTab='rep'; hubNote=null; renderHub(); };
+  const hd=el(`<div class="hHeadRow"><p class="hHead">${head}</p></div>`);
   strip.appendChild(hd);
   const dots=el('<div class="hDots" role="button" tabindex="0" title="Rep footy calendar: tap for Rep Footy"></div>'); dots.onclick=()=>{ hubTab='rep'; hubNote=null; renderHub(); };
   const og=(c.origin&&c.origin.games)||[], oMark=i=>{ const g=og[i], qw=g&&g.q>g.n; dots.appendChild(el(`<span class="hDot hRepD"><i class="soo${g?(qw?' qld':' nsw'):''}" title="State of Origin game ${i+1}${g?': QLD '+g.q+'-'+g.n+' NSW':''}"></i><small>${g?(qw?'QLD':'NSW'):'SOO'+(i+1)}</small></span>`)); };
