@@ -136,6 +136,23 @@ table td.pcell,table th.pcell{min-width:160px;text-align:left!important} td.pcel
 .lookCv{width:120px;height:120px;image-rendering:pixelated;border:2px solid #000;flex:none}
 .portCv{image-rendering:pixelated;display:block;width:100%;height:auto}
 .lookPort{width:120px;flex:none;border:2px solid #000;margin-top:6px}
+.sqTop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 6px}.sqTop.inTabs{margin:0 0 0 auto;flex-wrap:nowrap;gap:6px}.sqTop.inTabs .seg button,.sqTop.inTabs .opt{padding:3px 8px;font-size:11px}.sqTop.inTabs .roleBar .opt{max-width:150px}#chTabs:has(.sqTop.inTabs){flex-wrap:nowrap}.sqTop .roleBar{margin:0;flex:1;flex-wrap:nowrap;min-width:0}
+.sqTop .roleBar .opt{min-width:0;padding:4px 8px;display:flex;gap:6px;align-items:baseline;white-space:nowrap;overflow:hidden}.sqTop .roleBar .opt b{font-size:10px}.sqTop .roleBar .opt span{overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.sqWrap{display:flex;gap:10px;align-items:stretch}
+.sqF{flex:1;min-width:0;border:2px solid var(--chalk);background:repeating-linear-gradient(180deg,#2f7a3c 0 12.5%,#2b7037 12.5% 25%);display:flex;flex-direction:column;justify-content:space-around;gap:4px;padding:5px 6px}
+.sqRow{display:flex;justify-content:center;gap:12px}.sqRow.backs{gap:clamp(14px,7vw,64px)}
+.fc{width:62px;padding:0 0 2px;background:#111c16;border:2px solid #000;box-shadow:0 2px 0 rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;position:relative;cursor:pointer;font:inherit;color:var(--chalk)}
+.fc canvas{width:58px;height:46px;image-rendering:pixelated;display:block}
+.fc b{font-size:10px;letter-spacing:.03em;max-width:58px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:1px;font-weight:normal}
+.fc .fp{position:absolute;left:2px;top:2px;font-size:9px;background:var(--amber);color:#0b0b0b;padding:0 3px;line-height:12px}
+.fc .fr{font-style:normal;font-size:10px;color:var(--amber);position:absolute;right:2px;top:2px;background:rgba(0,0,0,.7);padding:0 3px;line-height:12px}
+.fc .fch{position:absolute;left:2px;top:16px;display:flex;gap:1px}.fc .fch .rchip{font-size:8px;padding:0 2px}
+.fc.inj{opacity:.5}.fc.oop .fp{background:#ff6b5b;color:#fff}.fc.sel{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}
+.sqSide{width:170px;flex:none;display:flex;flex-direction:column;gap:4px}.sqSide .lbl{margin:0}
+.sqBench{display:grid;grid-template-columns:1fr 1fr;gap:5px}.sqBench .fc{width:auto}.sqBench .fc canvas{width:100%;height:auto;aspect-ratio:48/38}.sqBench .fc b{max-width:100%}
+.sqRes{display:flex;flex-direction:column;gap:2px;font-size:11px}.sqR{font:inherit;font-size:11px;text-align:left;background:none;border:1px solid transparent;color:var(--chalk);padding:1px 4px;cursor:pointer}.sqR span{color:var(--amber)}.sqR.sel{border-color:var(--amber)}.sqR.inj{opacity:.55}
+.sqHint{text-align:center;margin:6px 0 0}
+#stage.short .fc{width:50px}#stage.short .fc canvas{width:46px;height:36px}#stage.short .fc b{font-size:9px;max-width:46px}#stage.short .sqHint{display:none}#stage.short .sqSide{width:150px}#stage.short .sqF{gap:2px;padding:3px 5px}#stage.short .sqRow{gap:9px}
 .pcards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
 .pcard{position:relative;background:#e8e0d0;border:2px solid #000;box-shadow:0 3px 0 #000;padding:2px;cursor:pointer;text-align:center;font:inherit;color:inherit}
 .pcard .pc-pos{position:absolute;left:6px;top:4px;font-family:var(--display);font-size:15px;color:#fff;text-shadow:2px 2px 0 #000}
@@ -4673,14 +4690,34 @@ function squadCards(B,cl,st,bench){ const kit=kitOf(cl,'home');
     B.appendChild(g); };
   group('STARTING TEN',st,(p,i)=>ORDER[i][0]); group('INTERCHANGE',bench,()=>'INT'); group('RESERVES',rest,p=>p.inj?'INJ':'RES');
   B.appendChild(el('<p class="lbl" style="margin-top:10px">TAP A PLAYER FOR HIS PAGE · USE LIST TO SWAP AND TRAIN</p>')); }
+// the team laid out on a field like NRL Fantasy: forwards on top, then halves, backs, fullback; bench and reserves down the side
+// tap a player to pick him, tap another to swap them, tap the same player again for his page
+function squadField(B,cl,st,bench){ const kit=kitOf(cl,'home'), rest=cl.players.filter(p=>!st.includes(p)&&!bench.includes(p)).sort((a,b)=>(a.inj?1:0)-(b.inj?1:0)||ovr(b)-ovr(a));
+  const tap=p=>{ if(swapSel===p.id){ swapSel=null; plSel=p.id; hubTab='player'; hubNote=null; renderHub(); return; } if(!swapSel){ swapSel=p.id; renderHub(); return; } doSwap(swapSel,p.id); };
+  const card=(p,lab,cls)=>{ const b=document.createElement('button'); b.type='button'; b.className='fc'+(cls?' '+cls:'')+(p.inj?' inj':'')+(swapSel===p.id?' sel':'')+(lab&&isNaN(+lab)&&!fitsAt(p,lab)?' oop':'');
+    b.setAttribute('aria-label',p.name+', '+(lab||POSNAME[p.pos])+', '+ovr(p)+' overall');
+    b.appendChild(portraitCanvas(lookOf(p),kit,UNIT_BG[p.pos]||'#2c6fb0',true));
+    b.insertAdjacentHTML('beforeend',`<span class="fp">${esc(lab)}</span><i class="fr">${ovr(p)}</i>${roleChips(cl,p)?'<span class="fch">'+roleChips(cl,p)+'</span>':''}<b>${esc(p.name.split(' ').slice(-1)[0].toUpperCase())}</b>`);
+    b.onclick=()=>tap(p); return b; };
+  const wrap=el('<div class="sqWrap"></div>'), f=el('<div class="sqF"></div>');
+  const rows=[[[6,'PR'],[7,'HK'],[9,'SR'],[8,'LK']],[[4,'FE'],[5,'HB']],[[1,'WG'],[2,'CE'],[3,'WG']],[[0,'FB']]];
+  rows.forEach((r,ri)=>{ const row=el('<div class="sqRow'+(ri===2?' backs':'')+'"></div>'); r.forEach(([i,lab])=>{ if(st[i]) row.appendChild(card(st[i],lab)); }); f.appendChild(row); });
+  const side=el('<div class="sqSide"><p class="lbl">INTERCHANGE</p><div class="sqBench"></div><p class="lbl">RESERVES</p><div class="sqRes"></div></div>');
+  bench.forEach((p,i)=>side.querySelector('.sqBench').appendChild(card(p,String(14+i),'sm')));
+  const rl=side.querySelector('.sqRes'); if(!rest.length) rl.textContent='None';
+  rest.forEach(p=>{ const b=document.createElement('button'); b.type='button'; b.className='sqR'+(swapSel===p.id?' sel':'')+(p.inj?' inj':''); b.innerHTML=`${posLab(p)} ${esc(p.name.split(' ').slice(-1)[0])} <span>${p.inj?'INJ '+p.inj+'W':ovr(p)}</span>`; b.onclick=()=>tap(p); rl.appendChild(b); });
+  wrap.append(f,side); B.appendChild(wrap);
+  const sel=swapSel&&cl.players.find(p=>p.id===swapSel);
+  B.appendChild(el(`<p class="lbl sqHint">${sel?esc(sel.name.toUpperCase())+' PICKED · TAP ANOTHER PLAYER TO SWAP · TAP HIM AGAIN FOR HIS PAGE':'TAP A PLAYER, THEN ANOTHER TO SWAP THEM · TAP THE SAME PLAYER TWICE FOR HIS PAGE'}</p>`)); }
 function hubSquad(B){
   // same layout as Clubs & Kits: the ten starters by position, then the interchange (INT), then reserves
   const c=C(), cl=myClub(), st=lineupOf(cl), bench=benchOf(cl,st);
-  B.appendChild(roleBar(cl,st,bench,renderHub));
-  const view=store.get('squadView','cards'), seg=el('<div class="seg" role="tablist" style="margin-top:8px"></div>');
-  for(const [k,t] of [['cards','CARDS'],['list','LIST · SWAP & TRAIN']]){ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.className=view===k?'on':''; b.onclick=()=>{ store.set('squadView',k); renderHub(); }; seg.appendChild(b); }
-  B.appendChild(seg);
-  if(view==='cards'){ squadCards(B,cl,st,bench); return; }
+  const v0=store.get('squadView','field'), view=v0==='list'?'list':'field', seg=el('<div class="seg" role="tablist"></div>');
+  for(const [k,t] of [['field','FIELD'],['list','LIST']]){ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.className=view===k?'on':''; b.onclick=()=>{ store.set('squadView',k); swapSel=null; renderHub(); }; seg.appendChild(b); }
+  const top=el('<div class="sqTop"></div>'), rb=roleBar(cl,st,bench,renderHub); top.append(seg,rb);
+  rb.querySelectorAll('.opt').forEach(o=>{ const b=o.querySelector('b'), sp=o.querySelector('span'); b.textContent=b.textContent.replace('GOAL KICKER','KICKER'); const t=sp.textContent, auto=/\(auto/.test(t), nm=t.replace(/ \(auto.*\)$/,'').trim(); sp.textContent=(nm==='Auto'?'Auto':nm.split(' ').slice(-1)[0])+(auto?' (auto)':''); });
+  const T=$('chTabs'); if(view==='field'&&T){ top.classList.add('inTabs'); T.appendChild(top); } else B.appendChild(top);
+  if(view==='field'){ squadField(B,cl,st,bench); return; }
   B.appendChild(el('<p class="lbl">SWAP TWO PLAYERS TO CHANGE WHO STARTS · TAP A NAME TO CHANGE HIS NAME OR LOOK</p>'));
   const keys=[['spd','SPD'],['str','STR'],['han','HAN'],['kick','KCK'],['def','DEF'],['sta','STA']];
   const tb=document.createElement('table'); tb.className='sheet'; tb.innerHTML='<tr><th>SPOT</th><th style="text-align:left">PLAYER</th><th>AGE</th>'+keys.map(k=>'<th>'+k[1]+'</th>').join('')+'<th></th><th></th></tr>';
