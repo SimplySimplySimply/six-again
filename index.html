@@ -4858,7 +4858,7 @@ function drawPortrait(c2d,lk,kit,ox,oy,sc){
 function portraitCanvas(lk,kit,bg,short){ const cv=document.createElement('canvas'); cv.width=48; cv.height=short?38:46; cv.className='portCv'; const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false;
   const H=cv.height; c2.fillStyle=bg; c2.fillRect(0,0,48,H); c2.fillStyle='rgba(255,255,255,.08)'; for(let k=-H;k<48;k+=10){ c2.beginPath(); c2.moveTo(k,H); c2.lineTo(k+5,H); c2.lineTo(k+5+H,0); c2.lineTo(k+H,0); c2.closePath(); c2.fill(); }
   drawPortrait(c2,lk,kit,24,short?42:46,1); return cv; }
-const UNIT_BG={FB:'#2c6fb0',WG:'#2c6fb0',CE:'#2c6fb0',FE:'#c96a12',HB:'#c96a12',HK:'#a3302c',PR:'#a3302c',LK:'#a3302c',SR:'#a3302c'};   // backs blue, halves orange, forwards (hooker too) red
+const CARD_BG='#3b5160', UNIT_BG={FB:CARD_BG,WG:CARD_BG,CE:CARD_BG,FE:CARD_BG,HB:CARD_BG,HK:CARD_BG,PR:CARD_BG,LK:CARD_BG,SR:CARD_BG};   // one plain background for every player card
 // ---------------------------------------------------------------- player look editor: name, skin, hair, build
 const HAIRCUTS=[['short','SHORT'],['fade','FADE'],['curly','CURLY'],['braids','CORNROWS'],['buzz','BUZZ'],['mullet','MULLET'],['mohawk','MOHAWK'],['afro','AFRO'],['long','LONG'],['bun','BUN'],['dreads','DREADS']];
 const HAIR_W=[['short',18],['fade',8],['curly',6],['buzz',15],['mullet',9],['mohawk',7],['afro',10],['long',9],['bun',6],['dreads',12]];
