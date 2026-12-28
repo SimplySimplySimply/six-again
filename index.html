@@ -4854,11 +4854,14 @@ function drawPortrait(c2d,lk,kit,ox,oy,sc){
   if(fc.mark===7&&lookLight(skin)){ for(const [x,y] of [[2,10],[4,11],[3,12],[10,10],[11,12],[9,11]]) H(x,y,1,1,shadeHex(skin,.8)); }   // freckles
   if(lk.beard){ const bd=lk.beard==='stubble'?mixHex(hair,skDD,.45):hair; H(0,11,2,3,bd); H(12,11,2,3,bd); JAW.forEach(([x,w],i)=>H(x,14+i,w,1,bd)); H(mx-1,eY+6,mw+2,1,bd); if(lk.beard!=='stubble') H(mx+1,eY+8,mw-2,1,bd); }
   drawHairPortrait((x,y,w,h,col)=>R(hx+x,hy+y,w,h,col),lk.cap&&['curly','afro','mohawk','bun'].includes(lk.cut)?'buzz':lk.cut,hair,skin);   // big hair tucks under headgear
-  if(lk.cap){ const band=kit.c2===kit.c1?kit.c3:kit.c2, base=mixHex(kit.c1,'#151515',.35), sm=shadeHex(base,.62), hi=shadeHex(base,1.45), H=(x,y,w,h,col)=>R(hx+x,hy+y,w,h,col);
-    H(2,-4,10,1,base); H(0,-3,14,1,base); H(-1,-2,16,3,base); H(-1,1,2,2,base); H(13,1,2,2,base);           // shell, snug to the head
-    H(3,-3,1,4,sm); H(10,-3,1,4,sm); H(6,-4,2,5,band); H(-1,0,16,1,sm); H(2,-3,4,1,hi); H(1,-2,1,2,hi);      // panel seams, centre stripe, shine
-    H(-3,5,3,4,base); H(-2,4,2,1,base); H(-2,9,2,1,base); H(-2,6,1,2,sm); H(14,5,3,4,sm); H(14,4,2,1,sm); H(14,9,2,1,sm); H(15,6,1,2,shadeHex(base,.45));   // ear guards
-    for(const [x,y] of [[-1,10],[0,11],[1,12],[2,13],[3,14],[4,15]]) H(x,y,1,1,sm); for(const [x,y] of [[14,10],[13,11],[12,12],[11,13],[10,14],[9,15]]) H(x,y,1,1,sm); H(5,16,4,1,sm); }
+  if(lk.cap){ // moulded foam headgear like Kalyn Ponga's Air Flo: team-colour foam, contrasting trim, rows of air holes, round ear pads, strap under the chin
+    const trim=kit.c2===kit.c1?kit.c3:kit.c2, base=kit.c1, dk=shadeHex(base,.72), hi=shadeHex(base,1.35), hole=shadeHex(base,.42), H=(x,y,w,h,col)=>R(hx+x,hy+y,w,h,col);
+    H(2,-5,10,1,base); H(0,-4,14,1,base); H(-1,-3,16,4,base); H(11,-4,3,5,dk); H(13,-3,2,4,dk);           // the shell, shaded on the right
+    H(-1,1,16,1,trim); H(-1,2,3,1,base); H(12,2,3,1,dk);                                                  // trim along the brow
+    for(const [y,o] of [[-4,2],[-2,0],[0,2]]) for(let x=o+1;x<14;x+=3) H(x,y,1,1,hole);                   // air holes
+    H(2,-4,3,1,hi); H(1,-3,2,1,hi);
+    for(const [ex,sh] of [[-3,base],[14,dk]]){ H(ex+1,3,2,1,sh); H(ex,4,4,5,sh); H(ex+1,9,2,1,sh); H(ex+(ex<0?0:3),4,1,5,trim); H(ex+1,5,1,1,hole); H(ex+2,7,1,1,hole); }   // ear pads
+    const st='#2a2a2a'; H(-1,10,1,4,st); H(14,10,1,4,st); H(0,14,1,1,st); H(13,14,1,1,st); H(1,15,2,1,st); H(11,15,2,1,st); H(3,17,8,1,st); }
 }
 function portraitCanvas(lk,kit,bg,short){ const cv=document.createElement('canvas'); cv.width=48; cv.height=short?38:46; cv.className='portCv'; const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false;
   const H=cv.height; c2.fillStyle=bg; c2.fillRect(0,0,48,H); c2.fillStyle='rgba(255,255,255,.08)'; for(let k=-H;k<48;k+=10){ c2.beginPath(); c2.moveTo(k,H); c2.lineTo(k+5,H); c2.lineTo(k+5+H,0); c2.lineTo(k+H,0); c2.closePath(); c2.fill(); }
@@ -4888,8 +4891,8 @@ function drawHead15(F,hl,ht,HW,p,t){ const sk=p.skin||'#d9a066', skD=shadeHex(sk
   else if(cut==='dreads'){ F(hl-1,ht-1,HW+2,2,h); for(let i=0;i<3;i++){ F(hl-1-(i%2),ht+1+i*2,1,2,h); F(hl+HW+(i%2),ht+1+i*2,1,2,hD); } }
   else if(cut==='bun'){ F(hl,ht-1,HW,2,h); F(hl+Math.floor(HW/2)-1,ht-3,2,2,h); }
   else { F(hl,ht-2,HW,3,h); F(hl-1,ht-1,1,2,h); F(hl+HW,ht-1,1,2,hD); F(hl+1,ht-2,2,1,hL); F(hl+HW-1,ht-2,1,2,hD); F(hl+2,ht,1,1,sk); }
-  if(p.cap){ const band=t&&(t.c2===t.c1?t.c3:t.c2)||'#e8e8e8', base=mixHex(t&&t.c1||'#1b1b1b','#151515',.35);
-    F(hl,ht-2,HW,1,base); F(hl-1,ht-1,HW+2,1,base); F(hl+Math.floor(HW/2),ht-2,1,2,band); F(hl+1,ht-2,1,1,shadeHex(base,1.45)); F(hl-1,ht+1,1,2,base); F(hl+HW,ht+1,1,2,shadeHex(base,.62)); } }
+  if(p.cap){ const band=t&&(t.c2===t.c1?t.c3:t.c2)||'#e8e8e8', base=t&&t.c1||'#1b1b1b';
+    F(hl,ht-2,HW,1,base); F(hl-1,ht-1,HW+2,1,base); F(hl+HW-1,ht-2,1,2,shadeHex(base,.72)); F(hl-1,ht,HW+2,1,band); F(hl+1,ht-2,1,1,shadeHex(base,.42)); F(hl+3,ht-1,1,1,shadeHex(base,.42)); F(hl-1,ht+1,1,2,base); F(hl+HW,ht+1,1,2,shadeHex(base,.72)); } }
 function drawHair(U,hx,hy,hw,cut,col){ cut={fade:'short',curly:'short',braids:'buzz'}[cut]||cut; const cx=hx+Math.floor((hw-1)/2), cw=hw%2?1:2;
   if(cut==='buzz') return;
   if(cut==='mohawk'){ U(cx,hy-1,cw,2,col); return; }
