@@ -3805,9 +3805,11 @@ const ACH=[
 const ACHI=Object.fromEntries(ACH.map(a=>[a.id,a]));
 const ACH_GROUPS=[['MATCH','MATCH FEATS · GAMES YOU PLAY YOURSELF'],['SEASON','SEASON'],['CAREER','CAREER'],['ODD','ODD ONES · GAMES YOU PLAY YOURSELF']];
 function achOn(){ const c=LEAGUE&&LEAGUE.career; return c&&!c.realPick?c:null; }
+// achievements pay half what they used to (rounded, at least 1)
+const achK=v=>Math.max(1,Math.round(v/2));
 function achAward(id,val){ const c=achOn(); if(!c||val==null||isNaN(val)) return; const a=ACHI[id]; c.ach=c.ach||{}; c.achV=c.achV||{};
   c.achV[id]=Math.max(c.achV[id]||0,val); let got=c.ach[id]||0;
-  while(got<a.t.length&&val>=a.t[got]){ const tn=TIERN[got+a.from], k=a.k[got]; c.credits+=k; c.achK=(c.achK||0)+k;
+  while(got<a.t.length&&val>=a.t[got]){ const tn=TIERN[got+a.from], k=achK(a.k[got]); c.credits+=k; c.achK=(c.achK||0)+k;
     newsAdd('Achievement: '+a.name+(a.t.length>1?' ('+tn.toLowerCase()+')':'')+'. '+a.lab(a.t[got])+'. +'+k+' coaching credits.'); achPop(a.name,tn,got+a.from,a.lab(a.t[got]),k); got++; }
   c.ach[id]=got; }
 const ACHQ={q:[],busy:false};
@@ -3862,7 +3864,7 @@ function hubAch(B){ const c=C(); c.ach=c.ach||{}; const V=c.achV||{};
     for(const a of ACH.filter(x=>x.g===g)){ const n=c.ach[a.id]||0, v=V[a.id]||0;
       const card=el(`<div class="achC"><h4><span>${a.name}</span>${a.noProg||n>=a.t.length?'':`<em>BEST ${v.toLocaleString()}</em>`}</h4><div class="achT"></div></div>`);
       a.t.forEach((t,i)=>{ const ti=i+a.from, sp=document.createElement('span'); sp.style.setProperty('--tc',TIERC[ti]); if(i<n) sp.className='on';
-        sp.innerHTML=`<b style="color:${i<n?'#0b0b0b':TIERC[ti]}">${TIERN[ti]} · +${a.k[i]}</b>`; sp.appendChild(document.createTextNode(a.lab(t))); card.querySelector('.achT').appendChild(sp); });
+        sp.innerHTML=`<b style="color:${i<n?'#0b0b0b':TIERC[ti]}">${TIERN[ti]} · +${achK(a.k[i])}</b>`; sp.appendChild(document.createTextNode(a.lab(t))); card.querySelector('.achT').appendChild(sp); });
       grid.appendChild(card); }
     B.appendChild(grid); } }
 let NEWS_TAP=null;
