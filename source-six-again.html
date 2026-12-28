@@ -122,7 +122,7 @@ table td.pcell,table th.pcell{min-width:160px;text-align:left!important} td.pcel
 .sqTop .roleBar .opt{min-width:0;padding:4px 8px;display:flex;gap:6px;align-items:baseline;white-space:nowrap;overflow:hidden}.sqTop .roleBar .opt b{font-size:10px}.sqTop .roleBar .opt span{overflow:hidden;text-overflow:ellipsis;font-size:12px}
 .sqWrap{display:flex;gap:10px;align-items:stretch}
 .sqF{flex:1;min-width:0;border:2px solid var(--chalk);background:repeating-linear-gradient(180deg,#2f7a3c 0 12.5%,#2b7037 12.5% 25%);display:flex;flex-direction:column;justify-content:space-around;gap:4px;padding:5px 6px}
-.sqRow{display:flex;justify-content:center;gap:12px}.sqRow.backs{gap:clamp(14px,7vw,64px)}
+.sqRow{display:flex;justify-content:space-evenly;gap:6px}
 .fc{width:62px;padding:0 0 2px;background:#111c16;border:2px solid #000;box-shadow:0 2px 0 rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;position:relative;cursor:pointer;font:inherit;color:var(--chalk)}
 .fc canvas{width:58px;height:46px;image-rendering:pixelated;display:block}
 .fc b{font-size:10px;letter-spacing:.03em;max-width:58px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:1px;font-weight:normal}
@@ -134,7 +134,7 @@ table td.pcell,table th.pcell{min-width:160px;text-align:left!important} td.pcel
 .sqBench{display:grid;grid-template-columns:1fr 1fr;gap:5px}.sqBench .fc{width:auto}.sqBench .fc canvas{width:100%;height:auto;aspect-ratio:48/38}.sqBench .fc b{max-width:100%}
 .sqRes{display:flex;flex-direction:column;gap:2px;font-size:11px}.sqR{font:inherit;font-size:11px;text-align:left;background:none;border:1px solid transparent;color:var(--chalk);padding:1px 4px;cursor:pointer}.sqR span{color:var(--amber)}.sqR.sel{border-color:var(--amber)}.sqR.inj{opacity:.55}
 .sqHint{text-align:center;margin:6px 0 0}
-#stage.short .fc{width:50px}#stage.short .fc canvas{width:46px;height:36px}#stage.short .fc b{font-size:9px;max-width:46px}#stage.short .sqHint{display:none}#stage.short .sqSide{width:150px}#stage.short .sqF{gap:2px;padding:3px 5px}#stage.short .sqRow{gap:9px}
+#stage.short .fc{width:50px}#stage.short .fc canvas{width:46px;height:36px}#stage.short .fc b{font-size:9px;max-width:46px}#stage.short .sqHint{display:none}#stage.short .sqSide{width:150px}#stage.short .sqF{gap:2px;padding:3px 5px}
 .pcards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
 .pcard{position:relative;background:#e8e0d0;border:2px solid #000;box-shadow:0 3px 0 #000;padding:2px;cursor:pointer;text-align:center;font:inherit;color:inherit}
 .pcard .pc-pos{position:absolute;left:6px;top:4px;font-family:var(--display);font-size:15px;color:#fff;text-shadow:2px 2px 0 #000}
@@ -1794,6 +1794,9 @@ function lineupOf(cl){
 }
 function benchOf(cl,starters){ const ids=new Set(starters.map(p=>p.id)); const rest=cl.players.filter(p=>!ids.has(p.id)&&!p.inj);
   const F=rest.filter(p=>isFwd(p.pos)).sort((a,b)=>ovr(b)-ovr(a)), B=rest.filter(p=>!isFwd(p.pos)).sort((a,b)=>ovr(b)-ovr(a));
+  // your own bench picks come first (fit players who aren't starting), then the best forwards and a back fill the rest
+  const pick=(cl.benchPick||[]).map(id=>rest.find(p=>p.id===id)).filter(Boolean);
+  if(pick.length){ const bench=pick.slice(0,4); for(const p of [...F,...B]) if(bench.length<4&&!bench.includes(p)) bench.push(p); return bench; }
   const bench=[...F.slice(0,3),...B.slice(0,1)]; for(const p of rest) if(bench.length<4&&!bench.includes(p)) bench.push(p); return bench.slice(0,4); }
 function sideFromClub(cl,kit){ const st=lineupOf(cl), K=kitOf(cl,kit); return {id:cl.id,name:cl.name,abbr:cl.abbr,c1:K.c1,c2:K.c2,c3:K.c3,pat:K.pat,x:K.x||[],kit:kit||'home',style:cl.style,rating:cl.rating,starters:st,bench:benchOf(cl,st),kicker:cl.kicker||null,capt:cl.capt||null}; }
 let LEAGUE=null; const SAVE={ref:null,t:0,cloud:false};
@@ -4904,11 +4907,13 @@ function doSwap(a,b){
   swapSel=null;
   if(!pa||!pb){ renderHub(); return; }
   if((ia<0&&pa.inj)||(ib<0&&pb.inj)){ hubMsg('Injured players can\'t be picked to start.',true); return; }
+  const bench=benchOf(cl,lineupOf(cl)).map(p=>p.id), ba=bench.indexOf(a), bb=bench.indexOf(b);
   if(ia>=0&&ib>=0){ ids[ia]=b; ids[ib]=a; }
-  else if(ia>=0) ids[ia]=b;
-  else if(ib>=0) ids[ib]=a;
-  else { hubMsg('Swap with one of your starting ten. The bench picks itself from everyone else.',true); return; }
-  cl.lineup=ids; saveLeague(); renderHub();
+  else if(ia>=0){ ids[ia]=b; if(bb>=0) bench[bb]=a; }      // a starter swapped with a bench player takes his bench spot
+  else if(ib>=0){ ids[ib]=a; if(ba>=0) bench[ba]=b; }
+  else if(ba>=0||bb>=0){ if(ba>=0&&bb>=0){ renderHub(); return; } if(ba>=0) bench[ba]=b; else bench[bb]=a; }   // reserve <-> interchange
+  else { hubMsg('Swap a reserve with someone on the field or the interchange.',true); return; }
+  cl.lineup=ids; cl.benchPick=bench; saveLeague(); renderHub();
 }
 const FAC={train:['TRAINING CENTRE','Every game earns your players more form XP, so they reach their potential sooner.'],med:['MEDICAL CENTRE','Fewer injuries, and players come back sooner.'],stad:['STADIUM','More coaching credits from home games.']};
 const STAFF={att:['ATTACK COACH','Better handling, passing and kicking in your matches.'],def:['DEFENCE COACH','Your defenders tackle harder and miss less. From level 2 he scouts which line speed counters each opponent.'],
