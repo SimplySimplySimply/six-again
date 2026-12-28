@@ -4966,11 +4966,21 @@ function hubMarket(B){
   if(c.phase==='season'||c.phase==='finals') nextYearTable(B);
 }
 function hubNews(B){ const c=C(); const ul=el('<ul class="news"></ul>'); for(const n of c.news){ const li=document.createElement('li'); li.innerHTML=`<span>S${n.s} ${esc(n.r)}</span>`; li.appendChild(document.createTextNode(n.t)); ul.appendChild(li); } B.appendChild(ul); }
+// the end-of-season review, one short screen at a time: summary, club job offers, rep job offers, then start
+const REVIEW_ORDER=['sum','club','rep','go'];
+function reviewSubs(){ const c=C(), of=c.offers||[]; return REVIEW_ORDER.filter(k=>k==='club'?of.some(o=>o.k==='club'):k==='rep'?of.some(o=>o.k!=='club'):true); }
+function reviewSub(){ const o=C().off, subs=reviewSubs(); let k=o.rvs||'sum'; if(!subs.includes(k)){ const i=REVIEW_ORDER.indexOf(k); k=subs.find(x=>REVIEW_ORDER.indexOf(x)>i)||'go'; } return k; }
+function seasonExtras(){ const ps=myClub().players.filter(p=>p.st&&p.st.gp>0); if(!ps.length) return '';
+  const best=(k)=>ps.slice().sort((a,b)=>(b.st[k]||0)-(a.st[k]||0))[0], row=(lab,p,v)=>p&&v>0?`<tr><td class="l">${lab}</td><td class="l">${esc(p.name)}</td><td>${v}</td></tr>`:'';
+  const t=best('t'), m=best('m'), k=best('tk'), v=best('v');
+  return `<table class="lad" style="margin-top:6px">${row('MOST VOTES',v,v.st.v)}${row('TOP TRY SCORER',t,t.st.t)}${row('MOST RUN METRES',m,m.st.m)}${row('MOST TACKLES',k,k.st.tk)}</table>`; }
 function hubOff(B){
   const c=C(), o=c.off, mine=myClub();
-  if(o.step==='review'){ const last=c.history[c.history.length-1];
-    B.appendChild(el(`<div class="card2"><p class="big2">SEASON ${c.season} REVIEW</p><p>${esc(mine.name)} finished ${ordinal(last.pos)} (${last.w}-${last.d}-${last.l}). ${esc(last.fin)}.</p><p>${c.finals&&c.finals.champ!=null?esc(clubs()[c.finals.champ].name)+' won the premiership.':''}</p>${c.medal&&c.medal.s===c.season?'<p>Six Again Medal: <b>'+esc(c.medal.name)+'</b> ('+esc(c.medal.club)+'), '+c.medal.votes+' votes.</p>':''}<p style="color:var(--muted)">Next: players age a year, young players improve, veterans slow down and some retire. Then contracts, the rookie draft and free agency.</p></div>`));
-    hubExhib(B); renderOffers(B);
+  let sub=null;
+  if(o.step==='review'){ const last=c.history[c.history.length-1], subs=reviewSubs(); sub=reviewSub();
+    B.appendChild(el(`<p class="lbl">STEP ${subs.indexOf(sub)+1} OF ${subs.length}</p>`));
+    if(sub==='club') renderOffers(B,'club'); else if(sub==='rep') renderOffers(B,'rep'); else if(sub==='go'){ B.appendChild(el(`<div class="card2"><p class="big2">READY FOR THE OFF-SEASON</p><p>Players age a year, young players improve, veterans slow down and some retire. Then contracts, the rookie draft and free agency.</p></div>`)); hubExhib(B); }
+    else B.appendChild(el(`<div class="card2"><p class="big2">SEASON ${c.season} REVIEW</p><p>${esc(mine.name)} finished ${ordinal(last.pos)} (${last.w}-${last.d}-${last.l}). ${esc(last.fin)}.</p><p>${c.finals&&c.finals.champ!=null?esc(clubs()[c.finals.champ].name)+' won the premiership.':''}</p>${c.medal&&c.medal.s===c.season?'<p>Six Again Medal: <b>'+esc(c.medal.name)+'</b> ('+esc(c.medal.club)+'), '+c.medal.votes+' votes.</p>':''}${seasonExtras()}</div>`));
   } else if(o.step==='contracts'){ const exp=mine.players.filter(p=>p.con.yrs<=0);
     B.appendChild(el(`<div class="card2"><p class="big2">EXPIRING CONTRACTS</p><p>${exp.length?'Re-sign the players you want to keep. They can say no, so you may need to offer more. Anyone you don\'t re-sign leaves for free agency.':'Nobody is out of contract this year.'}</p></div>`));
     const tb=document.createElement('table'); tb.className='lad';
@@ -4996,10 +5006,11 @@ function hubOff(B){
     B.appendChild(el(`<div class="card2"><p class="big2">FREE AGENCY</p><p>Sign players if you have cap space and room in the squad. Squad ${mine.players.length}/${SQUAD_MAX}, payroll ${money(pay)} of ${money(c.cap)}.</p>${mine.players.length<SQUAD_MIN?'<p style="color:var(--alert)">You need at least '+SQUAD_MIN+' players to start the season.</p>':''}${pay>c.cap?'<p style="color:var(--alert)">You\'re over the cap. Release someone in CONTRACTS.</p>':''}<p style="color:var(--muted)">Keen players sign on the spot. Others think it over until you press WAIT A WEEK or start the season, and other clubs can bid.</p></div>`));
     waitWeekBtn(B); juniorBtn(B); marketTable(B);
   }
-  const nxt={review:'START OFF-SEASON',contracts:'TO THE DRAFT',draft:'TO FREE AGENCY',fa:'START SEASON '+(c.season+1)}[o.step];
+  const nxt=o.step==='review'&&sub!=='go'?(sub==='club'?'STAY AT '+mine.abbr+' ▶':'NEXT ▶'):{review:'START OFF-SEASON',contracts:'TO THE DRAFT',draft:'TO FREE AGENCY',fa:'START SEASON '+(c.season+1)}[o.step];
   const can=o.step!=='draft'||o.draft.pick>=o.draft.order.length||o.draft.order[o.draft.pick]!==c.club;
   const row=el('<div class="row"><span class="grow"></span></div>'); const b=document.createElement('button'); b.type='button'; b.className='pxbtn big'; b.textContent=nxt; b.disabled=!can;
-  b.onclick=()=>{ if(o.step==='draft'){ runDraft(); if(!o.draft.pool.length) o.draft.pick=o.draft.order.length; }
+  b.onclick=()=>{ if(o.step==='review'&&sub!=='go'){ const subs=reviewSubs(); o.rvs=subs[subs.indexOf(sub)+1]||'go'; saveLeague(); renderHub(); return; }
+    if(o.step==='draft'){ runDraft(); if(!o.draft.pool.length) o.draft.pick=o.draft.order.length; }
     const ok=offNext(); if(!ok) hubMsg('You need at least '+SQUAD_MIN+' players and a payroll under the cap to start the season.',true); else { hubNote=null; renderHub(); } };
   row.appendChild(b); B.appendChild(row);
 }
@@ -5215,9 +5226,9 @@ function repReview(){
   for(const ci of able.slice(0,Math.min(able.length,2+(rnd()<.5?1:0))).sort((a,b)=>rk[a]-rk[b])) c.offers.push({k:'club',v:ci,rk:rk[ci]});
   if(c.offers.length) newsAdd('Coaching offers: '+c.offers.map(o=>o.k==='club'?clubs()[o.v].name:REP_TEAMS[o.v].name).join(', ')+'.');
 }
-function renderOffers(B){
+function renderOffers(B,only){
   const c=C(); if(!c.offers||!c.offers.length) return;
-  const clubsO=c.offers.filter(o=>o.k==='club'&&c.phase==='offseason'&&c.off&&c.off.step==='review'), repO=c.offers.filter(o=>o.k!=='club');
+  const clubsO=only==='rep'?[]:c.offers.filter(o=>o.k==='club'&&c.phase==='offseason'&&c.off&&c.off.step==='review'), repO=only==='club'?[]:c.offers.filter(o=>o.k!=='club');
   if(clubsO.length){ const box=el(`<div class="card2" style="margin-top:10px"><p class="big2">CLUB JOBS</p><p>These clubs want you as head coach. Take one and you move now: your coaching staff, credits and reputation come with you, but the facilities belong to the club. Offers lapse once you start the off-season.</p></div>`); B.appendChild(box);
     const tb=document.createElement('table'); tb.className='lad'; tb.innerHTML='<tr><th class="l">CLUB</th><th>FINISHED</th><th>RATING</th><th>CAP ROOM</th><th>FACILITIES</th></tr>';
     for(const o of clubsO){ const cl=clubs()[o.v], tr=document.createElement('tr'), lv=clubFacLevel(o.rk);
