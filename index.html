@@ -4758,7 +4758,9 @@ function shadeHex(hex,k){ const n=parseInt(String(hex).slice(1),16)||0; const f=
 function mixHex(a,b,t){ const A=parseInt(String(a).slice(1),16)||0, B=parseInt(String(b).slice(1),16)||0, m=(x,y)=>Math.round(x+(y-x)*t); return '#'+((1<<24)|(m(A>>16,B>>16)<<16)|(m(A>>8&255,B>>8&255)<<8)|m(A&255,B&255)).toString(16).slice(1); }
 function lookHash(p,salt){ const k=String(p.id||p.rec||p.name||'')+salt; let h=17; for(let i=0;i<k.length;i++) h=(h*33+k.charCodeAt(i))>>>0; return h%100; }
 function beardOf(p){ if(p.beard!=null) return p.beard; const r=lookHash(p,'b'); return p.age<21?'':r<16?'full':r<34?'stubble':''; }
-function lookOf(p){ return {skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],cut:cutOf(p),cap:gearOf(p),beard:beardOf(p),smile:lookHash(p,'s')<35,build:p.build||p.pos}; }
+// every player gets his own face: eyes, brows, nose, mouth, jaw, ears and the odd mark, worked out from the player so it never changes
+function faceOf(p){ return {eyes:lookHash(p,'e')%4,brow:lookHash(p,'w')%4,nose:lookHash(p,'n')%4,mouth:lookHash(p,'m')%3,jaw:lookHash(p,'j')%3,ear:lookHash(p,'r')%3,mark:lookHash(p,'k')%12}; }
+function lookOf(p){ return {skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],cut:cutOf(p),cap:gearOf(p),beard:beardOf(p),smile:lookHash(p,'s')<35,build:p.build||p.pos,face:faceOf(p)}; }
 // hair that sits behind the head, neck and shoulders (mullet, dreads), drawn before the jersey and face
 function drawHairBack(H,cut,h){ const hD=shadeHex(h,.72), hDD=shadeHex(h,.5), hL=shadeHex(h,1.35);
   if(cut==='mullet'){ for(let y=11;y<=20;y++){ const w=y<14?1:y<17?2:3; H(1-w,y,w,1,h); H(13,y,w,1,hD); H(1,y,12,1,hDD); }   // down the back of the neck, below the ears
@@ -4767,6 +4769,7 @@ function drawHairBack(H,cut,h){ const hD=shadeHex(h,.72), hDD=shadeHex(h,.5), hL
     locs.forEach(([lx,len],i)=>{ for(let y=3;y<=len;y++){ const seg=Math.floor((y+i)/2)%2; H(lx,y,2,1,seg?hDD:hD); if(y%4===i%4) H(lx,y,1,1,h); } H(lx,len+1,1,1,hDD); }); }
 }
 // portrait hair. H draws relative to the face's top-left; the face is 14 wide, rows 0-16, ears at x -2/15 rows 6-9, eyes on row 7
+function lookLight(sk){ const n=parseInt(sk.slice(1),16); return ((n>>16)+((n>>8)&255)+(n&255))>520; }
 function drawHairPortrait(H,cut,h,sk){ const hD=shadeHex(h,.72), hDD=shadeHex(h,.5), hL=shadeHex(h,1.5), hLL=shadeHex(h,1.9);
   const rows=(list,c)=>list.forEach(([y,x0,x1])=>H(x0,y,x1-x0+1,1,c)), dots=(list,c)=>list.forEach(([x,y])=>H(x,y,1,1,c));
   const cap=(top)=>rows([[top,3,10],[top+1,1,12],[top+2,0,13],...Array.from({length:1-top-2},(_,i)=>[top+3+i,-1,14])],h);
@@ -4820,14 +4823,31 @@ function drawPortrait(c2d,lk,kit,ox,oy,sc){
   else if(kit.pat==='v'){ for(let i=0;i<5;i++){ R(-3-i*2,-11+i,2,1,c2); R(1+i*2,-11+i,2,1,c2); } }
   R(-5,-14,10,2,'#f2f2f2'); R(-3,-12,6,1,'#f2f2f2'); R(-1,-11,2,1,'#f2f2f2');
   R(-4,-17,8,4,skin); R(1,-17,3,4,skD); R(-4,-14,8,1,skDD);
-  const hx=-7, hy=-33; R(hx,hy,14,14,skin); R(hx+1,hy+14,12,1,skin); R(hx+2,hy+15,10,1,skin); R(hx+4,hy+16,6,1,skin);
-  R(hx+11,hy+1,3,13,skD); R(hx+10,hy+14,3,1,skD); R(hx+8,hy+15,4,1,skD); R(hx+7,hy+16,3,1,skD);
-  R(hx-2,hy+6,2,4,skin); R(hx-1,hy+7,1,2,skD); R(hx+14,hy+6,2,4,skD); R(hx+14,hy+7,1,2,skDD);
-  const eyeY=hy+7; for(const ex of [hx+2,hx+8]){ R(ex,eyeY,3,2,'#f4f1ea'); R(ex+1,eyeY,1,2,'#1d140e'); R(ex,eyeY-2,4,1,hD); }
-  R(hx+6,eyeY+1,2,4,skD); R(hx+6,eyeY+4,1,1,skDD); R(hx+8,eyeY+4,1,1,skDD);
-  if(lk.smile){ R(hx+4,eyeY+7,6,1,'#6b2a24'); R(hx+3,eyeY+6,1,1,'#6b2a24'); R(hx+10,eyeY+6,1,1,'#6b2a24'); R(hx+5,eyeY+8,4,1,'#f4f1ea'); }
-  else R(hx+4,eyeY+7,6,1,shadeHex(skin,.5));
-  if(lk.beard){ const b=lk.beard==='stubble'?mixHex(hair,skDD,.45):hair; R(hx,hy+11,2,3,b); R(hx+12,hy+11,2,3,b); R(hx+1,hy+14,12,1,b); R(hx+2,hy+15,10,1,b); R(hx+4,hy+16,6,1,b); R(hx+3,eyeY+6,8,1,b); if(lk.beard!=='stubble') R(hx+5,eyeY+8,4,1,b); }
+  const hx=-7, hy=-33, fc=lk.face||{eyes:0,brow:0,nose:0,mouth:1,jaw:0,ear:0,mark:9}, H=(x,y,w,h,col)=>R(hx+x,hy+y,w,h,col);
+  // jaw: the bottom three rows of the face [x, width] for normal, square and narrow chins
+  const JAW=[[[1,12],[2,10],[4,6]],[[0,14],[1,12],[3,8]],[[2,10],[3,8],[5,4]]][fc.jaw];
+  H(0,0,14,14,skin); JAW.forEach(([x,w],i)=>H(x,14+i,w,1,skin));
+  H(11,1,3,13,skD); JAW.forEach(([x,w],i)=>H(x+w-Math.max(2,Math.round(w/3)),14+i,Math.max(2,Math.round(w/3)),1,skD));
+  const ew=fc.ear===1?3:2; H(-ew,6,ew,4,skin); H(-1,7,1,2,skD); H(14,6,ew,4,skD); H(14,7,1,2,skDD); if(fc.ear===2){ H(-2,5,2,1,skin); H(14,5,2,1,skD); }
+  if(fc.mark===3||fc.mark===4) { H(1,9,2,1,shadeHex(skin,.9)); H(11,9,2,1,shadeHex(skin,.75)); }          // cheekbones
+  // eyes: normal, narrow, wide-set, close-set with heavy lids
+  const eY=7, eX=fc.eyes===2?[1,9]:fc.eyes===3?[3,8]:[2,8], ink='#1d140e', wh='#f4f1ea';
+  for(const ex of eX){ if(fc.eyes===1){ H(ex,eY+1,3,1,wh); H(ex+1,eY+1,1,1,ink); } else { H(ex,eY,3,2,wh); H(ex+1,eY,1,2,ink); } if(fc.eyes===3) H(ex,eY,3,1,skD); }
+  // brows: normal, thick, angled, light
+  const bc=fc.brow===3?mixHex(hD,skin,.45):hD;
+  for(const ex of eX){ const left=ex<7; if(fc.brow===1){ H(ex,eY-3,4,1,bc); H(ex,eY-2,4,1,mixHex(bc,skin,.45)); } else if(fc.brow===2){ H(left?ex:ex,eY-2,4,1,bc); H(left?ex-1:ex+4,eY-1,1,1,bc); H(left?ex+3:ex-1,eY-3,1,1,bc); } else H(ex,eY-2,4,1,bc); }
+  if(fc.mark===5) H(eX[1]+1,eY-2,1,1,skin);                                                                   // a scar through the brow
+  // nose: normal, broad, long, button
+  if(fc.nose===1){ H(5,eY+2,4,3,skD); H(4,eY+4,1,1,skDD); H(9,eY+4,1,1,skDD); H(6,eY+1,2,1,skD); }
+  else if(fc.nose===2){ H(6,eY+1,1,5,skD); H(7,eY+1,1,4,shadeHex(skin,.9)); H(6,eY+5,1,1,skDD); H(8,eY+5,1,1,skDD); }
+  else if(fc.nose===3){ H(6,eY+3,2,2,skD); H(6,eY+4,1,1,skDD); H(8,eY+4,1,1,skDD); }
+  else { H(6,eY+1,2,4,skD); H(6,eY+4,1,1,skDD); H(8,eY+4,1,1,skDD); }
+  // mouth width: narrow, normal, wide
+  const mw=[4,6,8][fc.mouth], mx=7-mw/2, lip='#6b2a24';
+  if(lk.smile){ H(mx,eY+7,mw,1,lip); H(mx-1,eY+6,1,1,lip); H(mx+mw,eY+6,1,1,lip); H(mx+1,eY+8,mw-2,1,wh); }
+  else { H(mx,eY+7,mw,1,shadeHex(skin,.5)); if(fc.mouth===2) H(mx+1,eY+8,mw-2,1,shadeHex(skin,.85)); }
+  if(fc.mark===7&&lookLight(skin)){ for(const [x,y] of [[2,10],[4,11],[3,12],[10,10],[11,12],[9,11]]) H(x,y,1,1,shadeHex(skin,.8)); }   // freckles
+  if(lk.beard){ const bd=lk.beard==='stubble'?mixHex(hair,skDD,.45):hair; H(0,11,2,3,bd); H(12,11,2,3,bd); JAW.forEach(([x,w],i)=>H(x,14+i,w,1,bd)); H(mx-1,eY+6,mw+2,1,bd); if(lk.beard!=='stubble') H(mx+1,eY+8,mw-2,1,bd); }
   drawHairPortrait((x,y,w,h,col)=>R(hx+x,hy+y,w,h,col),lk.cap&&['curly','afro','mohawk','bun'].includes(lk.cut)?'buzz':lk.cut,hair,skin);   // big hair tucks under headgear
   if(lk.cap){ const band=kit.c2===kit.c1?kit.c3:kit.c2, base=mixHex(kit.c1,'#151515',.35), sm=shadeHex(base,.62), hi=shadeHex(base,1.45), H=(x,y,w,h,col)=>R(hx+x,hy+y,w,h,col);
     H(2,-4,10,1,base); H(0,-3,14,1,base); H(-1,-2,16,3,base); H(-1,1,2,2,base); H(13,1,2,2,base);           // shell, snug to the head
@@ -4885,7 +4905,7 @@ function drawLook(c2d,lk,kit,ox,oy,sc){ const keep=ctx, sv={t:G.t,phase:G.phase,
   finally{ c2d.setTransform(1,0,0,1,0,0); ctx=keep; G.t=sv.t; G.phase=sv.phase; G.celebrate=sv.celebrate; } }
 function pmReset(){ document.querySelectorAll('#pMenu .pmExtra').forEach(x=>x.remove()); $('pmOpts').style.maxHeight=''; }
 function openLook(p,cl,redraw){ const m=$('pMenu'), box=$('pmOpts'), close=()=>{ clearTimeout(st); commit(); m.hidden=true; m.classList.remove('lookFull'); pmReset(); redraw(); }; pmReset(); box.style.maxHeight='none'; m.classList.add('lookFull'); let st=0;
-  const lk={name:p.name,skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],build:p.build||p.pos,cut:cutOf(p),cap:gearOf(p),beard:beardOf(p),smile:lookOf(p).smile}, kit=kitOf(cl,'home');
+  const lk={name:p.name,skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],build:p.build||p.pos,cut:cutOf(p),cap:gearOf(p),beard:beardOf(p),smile:lookOf(p).smile,face:faceOf(p)}, kit=kitOf(cl,'home');
   $('pmName').textContent=p.name; $('pmSub').textContent=POSNAME[p.pos]+' · '+ovr(p)+' overall · age '+p.age;
   box.innerHTML=''; const wrap=document.createElement('div'); wrap.className='lookEd'; box.appendChild(wrap);
   const cv=document.createElement('canvas'); cv.width=120; cv.height=120; cv.className='lookCv'; wrap.appendChild(cv);
