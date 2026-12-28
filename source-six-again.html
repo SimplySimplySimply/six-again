@@ -393,6 +393,13 @@ select.sel{font-family:var(--body);font-size:14px;background:#0e1914;color:var(-
 .news{list-style:none;margin:0;padding:0}
 .news li{padding:6px 0;border-bottom:1px solid #22362c;font-size:14px}
 .news li span{font-family:var(--display);font-size:10px;color:var(--muted);margin-right:8px}
+.poTop{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 6px}.poCap{flex:1;min-width:200px;max-width:320px}.poCap .lbl{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.poCap .lbl b{color:var(--chalk)}.poCap .capbar{margin:3px 0 0}
+.poN{font-style:normal;background:var(--alert);color:#fff;padding:0 4px;margin-left:4px}
+.poList{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:4px 10px}
+.poRow{display:flex;align-items:center;gap:8px;background:#15221b;border:1px solid #22302a;padding:2px 8px 2px 2px;font:inherit;font-size:12px;color:var(--chalk);text-align:left;cursor:pointer;min-width:0}
+.poRow canvas{width:34px;height:27px;image-rendering:pixelated;flex:none}.poRow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.poRow .nm small{color:var(--muted);margin-left:5px}
+.poRow .r{color:var(--amber);width:20px;text-align:right}.poRow .cn{white-space:nowrap;color:var(--muted);font-size:11px}.poRow.end .cn{color:var(--amber)}.poRow.inj{opacity:.6}
+.poTag{font-size:9px;background:var(--amber);color:#0b0b0b;padding:0 3px;margin-left:5px}
 .capbar{height:10px;background:#2b3a32;border:2px solid #000;margin:6px 0}
 .capbar i{display:block;height:100%;background:var(--good)}
 .capbar.over i{background:var(--alert)}
@@ -3938,7 +3945,7 @@ function aiBidsFor(p,R,exclude){ const c=C(), out=[];
     if(payroll(cl)+sal>c.cap) continue; out.push({ci,sal,yrs:y,v:interestIn(p,ci,sal,y,{ranks:R})}); }
   return out; }
 function offerFA(p,sal,yrs){ const c=C(), mine=myClub(), fc=faCommit();
-  if(mine.players.length+fc.n>=SQUAD_MAX){ hubMsg('Your squad is full once your other offers are counted. Release someone in CONTRACTS first.',true); return; }
+  if(mine.players.length+fc.n>=SQUAD_MAX){ hubMsg('Your squad is full once your other offers are counted. Release someone in FRONT OFFICE · PLAYERS first.',true); return; }
   if(payroll(mine)+fc.pay+sal>c.cap){ hubMsg('That offer would put you over the cap once your other offers are counted.',true); return; }
   const v=interestIn(p,c.club,sal,yrs);
   if(v>=KEEN){ signTo(p,c.club,sal,yrs); newsAdd('Signed '+p.name+' ('+POSNAME[p.pos]+') for '+yrs+' year'+(yrs>1?'s':'')+' at '+money(sal)+'. He couldn\'t sign quick enough.'); saveLeague(); hubMsg(p.name+' was keen and signed on the spot.'); return; }
@@ -3978,7 +3985,7 @@ function aiApproaches(open){ const c=C(), mine=myClub(), R=clubRanks();
     const ci=shuffle([...clubs().keys()].filter(i=>i!==c.club)).find(i=>{ const cl=clubs()[i]; return (wouldStart(p,cl)||ovr(p)>=74)&&payroll(cl)<c.cap; }); if(ci==null) continue;
     const y=1+Math.floor(rnd()*3), sal=Math.round(askFor(p,y)*(1+rnd()*.2)/5)*5;
     p.approach={ci,sal,yrs:y,until:c.round+2,v:interestIn(p,ci,sal,y,{ranks:R})};
-    newsAdd(clubs()[ci].name+' have offered '+p.name+' '+money(sal)+' a season from next year. Extend him in CONTRACTS within two rounds or he could leave.'); } }
+    newsAdd(clubs()[ci].name+' have offered '+p.name+' '+money(sal)+' a season from next year. Extend him in FRONT OFFICE · PLAYERS within two rounds or he could leave.'); } }
 function resolveApproach(p,R){ const c=C(), a=p.approach; delete p.approach; if(p.con.yrs>1||p.agreed) return;
   const away=interestIn(p,a.ci,a.sal,a.yrs,{ranks:R}), stay=interestIn(p,c.club,askFor(p,2),2,{ranks:R,own:true});
   if(away>stay){ p.agreed={ci:a.ci,sal:a.sal,yrs:a.yrs}; newsAdd(p.name+' has agreed to join '+clubs()[a.ci].name+' next season.'); }
@@ -4041,7 +4048,8 @@ function aiTradeOffers(){ const c=C(), mine=myClub(); c.tradeOffers=(c.tradeOffe
     const wants=shuffle(mine.players.filter(p=>!p.junior&&!p.agreed&&!p.goat&&ovr(p)>=66&&wouldStart(p,cl)&&!c.tradeOffers.some(o=>o.want===p.id)));
     for(const p of wants){ const q=cl.players.filter(q=>!q.junior&&!q.agreed&&!q.legend&&!q.goat&&!q.prospect&&playerValue(q)>=playerValue(p)-4&&tradeGain(p,q,ci)>=1.5&&!tradeCheck(p,q,ci)).sort((a,b)=>playerValue(b)-playerValue(a))[0];
       if(!q) continue; c.tradeOffers.push({ci,want:p.id,give:q.id,until:Math.min(c.round+2,10)});
-      newsAdd(cl.name+' want '+p.name+' and are offering '+q.name+' ('+POSNAME[q.pos]+', '+ovr(q)+') in a trade. Answer in CONTRACTS'+(c.phase==='season'?(c.round>=9?' before the next round.':' within two rounds.'):' before the season starts.')); return; } } }
+      newsAdd(cl.name+' want '+p.name+' and are offering '+q.name+' ('+POSNAME[q.pos]+', '+ovr(q)+') in a trade. Answer in FRONT OFFICE · PLAYERS'+(c.phase==='season'?(c.round>=9?' before the next round.':' within two rounds.'):' before the season starts.')); return; } } }
+function tradeOffersList(){ const c=C(), mine=myClub(); return (c.tradeOffers||[]).filter(o=>mine.players.some(p=>p.id===o.want)&&findPlayer(o.give)); }
 function tradeOffersCard(B){ const c=C(), mine=myClub(); const list=(c.tradeOffers||[]).map(o=>({o,my:mine.players.find(p=>p.id===o.want),f:findPlayer(o.give)})).filter(x=>x.my&&x.f&&x.f.ci===x.o.ci);
   c.tradeOffers=list.map(x=>x.o); if(!list.length) return;
   const card=el('<div class="card2"><p class="big2">TRADE OFFERS</p></div>'); B.appendChild(card);
@@ -4325,7 +4333,7 @@ function runDraft(){ const c=C(), D=c.off.draft; while(D.pick<D.order.length&&D.
     const need=['FB','WG','CE','FE','HB','PR','HK','LK','SR'].find(pos=>!cl.players.some(p=>p.pos===pos)); let p=(need&&src.find(q=>q.pos===need))||src[0];
     D.pool.splice(D.pool.indexOf(p),1); cl.players.push(p); (D.made=D.made||[]).push({n:D.pick+1,ci,name:p.name,b:badge(p)}); D.pick++; } }
 function draftPick(id){ const c=C(), D=c.off.draft; if(D.order[D.pick]!==c.club) return; const mine=myClub();
-  if(mine.players.length>=SQUAD_MAX){ hubMsg('Your squad is full ('+SQUAD_MAX+'). Release someone in CONTRACTS first, or pass.',true); return; }
+  if(mine.players.length>=SQUAD_MAX){ hubMsg('Your squad is full ('+SQUAD_MAX+'). Release someone in FRONT OFFICE · PLAYERS first, or pass.',true); return; }
   const p=D.pool.find(q=>q.id===id); if(!p) return; D.pool.splice(D.pool.indexOf(p),1); p.hg=true; mine.players.push(p); (D.made=D.made||[]).push({n:D.pick+1,ci:c.club,name:p.name,b:badge(p)}); newsAdd('Drafted '+p.name+' ('+POSNAME[p.pos]+', '+p.age+').'); D.pick++; runDraft(); saveLeague(); renderHub(); }
 function draftPass(){ const c=C(), D=c.off.draft; if(D.order[D.pick]!==c.club) return; D.pick++; runDraft(); saveLeague(); renderHub(); }
 function newSeason(){
@@ -4391,12 +4399,15 @@ function hubPlayer(B){ const c=C(), cl=myClub(), list=squadOrder(); let i=list.f
   btn(p.grow?'GROWING':maxed?'MAXED':wait?'RESTING '+wait+'W':'TRAIN · '+cost,'',()=>{ if(c.credits<cost||trainWait(p)>0||p.grow) return; const o0=ovr(p); c.credits-=cost; p.trainedW=trainWeek(); levelUp(p,1); newsAdd('Trained '+p.name+': '+o0+' → '+ovr(p)+(ovr(p)>=potOf(p)?' (at his potential).':'.')); saveLeague(); renderHub(); },!!p.grow||maxed||wait>0||c.credits<cost,'+1 overall now, up to his potential. Once every 2 weeks.');
   const R=clubRanks();
   if(p.con.yrs<=1&&c.phase!=='offseason'&&!p.agreed&&!p.junior) A.appendChild(offerCtl(p,{label:'EXTEND',plus:true,own:true,interest:(sal,y)=>interestIn(p,c.club,sal,y,{ranks:R,own:true}),go:(sal,y)=>offerOwn(p,sal,y,false)}));
-  if(!p.junior&&!p.agreed) btn('TRADE','',()=>{ tradeSel=p.id; tradeClub=-1; hubTab='contracts'; hubNote=null; renderHub(); },!marketOpen(),marketOpen()?'Swap him for a player at another club.':'Trades open rounds 1 to 9 and in off-season free agency.');
+  if(!p.junior&&!p.agreed) btn('TRADE','',()=>{ tradeSel=p.id; tradeClub=-1; hubTab='trades'; hubNote=null; renderHub(); },!marketOpen(),marketOpen()?'Swap him for a player at another club.':'Trades open rounds 1 to 9 and in off-season free agency.');
   const cc=cutCost(p), cl2=(p.con.yrs>1?'TERMINATE':'RELEASE')+(cc?' · '+money(cc.sal)+(cc.yrs>1?'×'+cc.yrs:''):'');
   const rel=btn(cl2,'ghost',()=>{ if(cl.players.length<=SQUAD_MIN) return; if(rel.dataset.sure!=='1'){ rel.dataset.sure='1'; rel.textContent='SURE? '+cl2; return; } const nx=list[(i+1)%list.length].p.id; cutPlayer(p); plSel=nx; renderHub(); },cl.players.length<=SQUAD_MIN||!!p.agreed);
   B.appendChild(A); }
 // ---------------------------------------------------------------- simple home screen (Retro Bowl style): season strip, mini ladder, form, attack/defence, ticker, four buttons
-const HUB_GROUPS={office:[['club','CLUB'],['contracts','CONTRACTS'],['market','MARKET'],['rep','REP FOOTY'],['news','NEWS']],squad:[['squad','SQUAD'],['player','PLAYER']],fame:[['ladder','LADDER'],['stats','STATS'],['ach','ACHIEVEMENTS']],next:[['next','NEXT']]};
+const HUB_GROUPS={office:[['club','CLUB'],['players','PLAYERS'],['rep','REP FOOTY']],squad:[['squad','SQUAD'],['player','PLAYER']],fame:[['ladder','LADDER'],['stats','STATS'],['ach','ACHIEVEMENTS']],next:[['next','NEXT']]};
+// old tab names still work (ticker links, buttons): they open the matching part of the new screens
+const TAB_ALIAS={contracts:['players','mine'],market:['players','sign'],trades:['players','trades'],news:['club',null]};
+let poSub='mine';
 function hubGroup(t){ for(const [g,list] of Object.entries(HUB_GROUPS)) if(list.some(x=>x[0]===t)) return g; return 'next'; }
 function sideScores(){ // attack and defence for every club from its starting ten, turned into stars against the rest of the league
   const v=clubs().map(cl=>{ const st=lineupOf(cl); let a=0,d=0; for(const p of st){ const r=p.r, back=!isFwdPos(p.pos); a+=(r.spd*(back?.4:.25)+r.han*.3+r.str*(back?.15:.3)+r.kick*.15)*(back?1.15:.85); d+=(r.def*.5+r.str*.25+r.sta*.25)*(back?.9:1.1); } return {a:a/st.length,d:d/st.length}; });
@@ -4410,7 +4421,7 @@ function myResults(){ const c=C(); return (c.results||[]).filter(r=>r.h===c.club
 function formResults(){ const c=C(), out=myResults(), F=c.finals; if(F&&F.games&&c.phase!=='season') for(const g of F.games){ if(g.h!==c.club&&g.a!==c.club) continue; const us=g.h===c.club?g.sh:g.sa, th=g.h===c.club?g.sa:g.sh;
     out.push({r:'F',us,th,res:us>th?'W':us<th?'L':'D',opp:g.h===c.club?g.a:g.h,home:g.h===c.club,fin:finName(g.w,g.h)}); } return out; }
 function tickerItems(){ const c=C(), mine=myClub(), out=[];
-  for(const o of c.tradeOffers||[]){ const my=mine.players.find(p=>p.id===o.want), f=findPlayer(o.give); if(my&&f) out.push({t:'TRADE OFFER: '+clubs()[o.ci].name+' want '+my.name+' for '+f.p.name,go:'contracts'}); }
+  for(const o of c.tradeOffers||[]){ const my=mine.players.find(p=>p.id===o.want), f=findPlayer(o.give); if(my&&f) out.push({t:'TRADE OFFER: '+clubs()[o.ci].name+' want '+my.name+' for '+f.p.name,go:'trades'}); }
   if((c.offers||[]).some(o=>o.k!=='club')&&c.offerAsked!==offerSig(c)) out.push({t:'A REP JOB OFFER IS WAITING',go:'rep'});
   for(const p of mine.players) if(p.agreed&&p.agreed.ci!==c.club) out.push({t:p.name+' has agreed to join '+clubs()[p.agreed.ci].name+' next season',go:'contracts'});
   for(const cl of clubs()) for(const p of cl.players) if(p.agreed&&p.agreed.ci===c.club&&cl!==mine) out.push({t:p.name+' joins you next season',go:'market'});
@@ -4480,7 +4491,7 @@ function hubHome(B){ resultCard(); offerPop(); const c=C(), cl=myClub(), lad=lad
   const nb=el('<div class="hBtns"></div>'), lab=c.phase==='offseason'?'OFF-SEASON':c.phase==='finals'?'FINALS':c.phase==='tests'?'INTERNATIONALS':'NEXT MATCH';
   for(const [g,t] of [['office','FRONT OFFICE'],['squad','SQUAD'],['fame','HALL OF FAME'],['next',lab+' ▶']]){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn'+(g==='next'?'':' ghost')+' hBtn'; b.textContent=t; b.onclick=()=>{ hubTab=HUB_GROUPS[g][0][0]; hubNote=null; renderHub(); }; nb.appendChild(b); }
   B.appendChild(nb); }
-function renderHub(){ if(hubTab!=='home'){ for(const id of ['resPop','offPop']){ const o=$(id); if(o) o.remove(); } }
+function renderHub(){ if(TAB_ALIAS[hubTab]){ const [t,sub]=TAB_ALIAS[hubTab]; if(sub) poSub=hubTab==='contracts'&&tradeSel?'trades':sub; hubTab=t; } if(hubTab!=='home'){ for(const id of ['resPop','offPop']){ const o=$(id); if(o) o.remove(); } }
   const c=C(); if(!c){ renderNewCareer(); return; } $('chNew').hidden=false; ensureCareer(); pruneMatchSave();
   const cl=myClub(); $('chClub').textContent=cl.name.toUpperCase();
   const lad=ladder(), pos=lad.findIndex(r=>r.i===c.club)+1, row=lad.find(r=>r.i===c.club);
@@ -4495,7 +4506,7 @@ function renderHub(){ if(hubTab!=='home'){ for(const id of ['resPop','offPop']){
   const B=$('chBody'); B.innerHTML='';
   if(hubNote){ const m=document.createElement('div'); m.className='msg'+(hubNote.bad?' bad':''); m.textContent=hubNote.t; B.appendChild(m); }
   if(c.realPick){ hubRealPick(B); return; }
-  ({home:hubHome,player:hubPlayer,next:hubNext,ladder:hubLadder,squad:hubSquad,club:hubClubTab,contracts:hubContracts,market:hubMarket,rep:hubRep,stats:hubStats,ach:hubAch,news:hubNews})[hubTab](B);
+  ({home:hubHome,player:hubPlayer,next:hubNext,ladder:hubLadder,squad:hubSquad,club:hubClub2,players:hubPlayers,contracts:hubContracts,market:hubMarket,rep:hubRep,stats:hubStats,ach:hubAch,news:hubNews})[hubTab](B);
 }
 // real players joining your club: you choose who stays. The best of your squad is ticked to start with.
 function hubRealPick(B){
@@ -4917,10 +4928,31 @@ function hubClubTab(B){
   for(const r of [...c.history].reverse()){ const li=document.createElement('li'); li.textContent=`Season ${r.s} (${r.y})${r.c?' · '+r.c:''}: ${ordinal(r.pos)}, ${r.w}-${r.d}-${r.l}. ${r.fin}.`; $('histL').appendChild(li); }
   for(const hn of c.honours){ const li=document.createElement('li'); li.textContent='★ '+hn.t+' '+hn.y; $('histL').appendChild(li); }
 }
+// CLUB: staff and facilities, with the latest news underneath
+function hubClub2(B){ hubClubTab(B); B.appendChild(el('<p class="cardsHead" style="margin-top:12px">LATEST NEWS</p>')); hubNews(B); }
+// PLAYERS: the cap, then MY PLAYERS / SIGN PLAYERS / TRADE OFFERS
+function hubPlayers(B){ const c=C(), cl=myClub(), pay=payroll(cl), dead=deadNow(), kit=kitOf(cl,'home');
+  const offers=tradeOffersList().length, sub=tradeSel?'trades':poSub;
+  const top=el(`<div class="poTop"><div class="poCap"><p class="lbl">CAP <b>${money(pay)}</b> / ${money(c.cap)} · ${pay>c.cap?'<span style="color:var(--alert)">'+money(pay-c.cap)+' OVER</span>':money(c.cap-pay)+' LEFT'} · ${cl.players.length}/${SQUAD_MAX} PLAYERS</p><div class="capbar${pay>c.cap?' over':''}"><i style="width:${Math.min(100,pay/c.cap*100)}%"></i></div></div></div>`);
+  const seg=el('<div class="seg"></div>');
+  for(const [k,t] of [['mine','MY PLAYERS'],['sign','SIGN PLAYERS'],['trades','TRADE OFFERS'+(offers?' <em class="poN">'+offers+'</em>':'')]]){ const b=document.createElement('button'); b.type='button'; b.innerHTML=t; b.className=sub===k?'on':''; b.onclick=()=>{ poSub=k; if(k!=='trades') tradeSel=null; renderHub(); }; seg.appendChild(b); }
+  top.appendChild(seg); B.appendChild(top);
+  if(sub==='sign'){ hubMarket(B); return; }
+  if(sub==='trades'){ tradeOffersCard(B); if(tradeSel) tradePanel(B); else if(!offers) B.appendChild(el(`<p class="lbl" style="margin-top:8px">NO TRADE OFFERS RIGHT NOW. TO OFFER A SWAP, OPEN A PLAYER IN MY PLAYERS AND TAP TRADE.${marketOpen()?'':' TRADES ARE OPEN ROUNDS 1-9 AND IN FREE AGENCY.'}</p>`)); return; }
+  const incoming=[]; clubs().forEach(k=>{ for(const p of k.players) if(p.agreed&&p.agreed.ci===c.club) incoming.push({p,from:k}); });
+  if(dead||incoming.length||pay>c.cap) B.appendChild(el(`<div class="msg">${dead?'Includes '+money(dead)+' still owed to players you cut. ':''}${incoming.length?'Joining next season: '+incoming.map(x=>esc(x.p.name)+' ('+esc(x.from.abbr)+')').join(', ')+'. ':''}${pay>c.cap?'You are over the cap: release or trade someone before next season.':''}</div>`));
+  const g=el('<div class="poList"></div>');
+  for(const p of [...cl.players].sort((a,b)=>a.con.yrs-b.con.yrs||ovr(b)-ovr(a))){ const b=document.createElement('button'); b.type='button'; b.className='poRow'+(p.con.yrs<=1?' end':'')+(p.inj?' inj':'');
+    const tag=p.junior?'JUNIOR':p.agreed?'JOINS '+clubs()[p.agreed.ci].abbr:p.approach?clubs()[p.approach.ci].abbr+' WANT HIM':p.inj?'INJ '+p.inj+'W':'';
+    b.appendChild(portraitCanvas(lookOf(p),kit,UNIT_BG[p.pos]||'#2c6fb0',true));
+    b.insertAdjacentHTML('beforeend',`<span class="nm">${esc(p.name)}<small>${posLab(p)} · ${p.age}</small>${tag?'<span class="poTag">'+tag+'</span>':''}</span><span class="r">${ovr(p)}</span><span class="cn">${p.con.yrs} YR${p.con.yrs===1?'':'S'} · ${money(p.con.sal)}</span>`);
+    b.onclick=()=>{ plSel=p.id; hubTab='player'; hubNote=null; renderHub(); }; g.appendChild(b); }
+  B.appendChild(g);
+  B.appendChild(el('<p class="lbl" style="margin-top:6px;text-align:center">TAP A PLAYER TO RE-SIGN, TRADE OR RELEASE HIM · CUTTING A PLAYER STILL COSTS HALF HIS WAGE FOR EACH SEASON LEFT</p>')); }
 function hubContracts(B){
   const c=C(), cl=myClub(), pay=payroll(cl), dead=deadNow(), R=clubRanks();
   const incoming=[]; clubs().forEach(k=>{ for(const p of k.players) if(p.agreed&&p.agreed.ci===c.club) incoming.push({p,from:k}); });
-  const box=el(`<div class="card2"><p class="lbl">SALARY CAP · ${money(pay)} OF ${money(c.cap)} · SQUAD ${cl.players.length}/${SQUAD_MAX} (MIN ${SQUAD_MIN})</p><div class="capbar${pay>c.cap?' over':''}"><i style="width:${Math.min(100,pay/c.cap*100)}%"></i></div>${dead?`<p>Includes <b>${money(dead)}</b> paid to players you've cut: ${(c.dead||[]).map(d=>esc(d.n)+' ('+money(d.sal)+(d.yrs>1?' for '+d.yrs+' seasons':'')+')').join(', ')}.</p>`:''}${pay>c.cap?'<p style="color:var(--alert)">Over the cap. Release players in CONTRACTS before the next season starts.</p>':''}${incoming.length?`<p>Joining next season: ${incoming.map(x=>esc(x.p.name)+' from '+esc(x.from.name)).join(', ')}.</p>`:''}<p style="color:var(--muted)">Cutting a player still costs half his wage for every season left on his deal. Trading him costs nothing.</p></div>`);
+  const box=el(`<div class="card2"><p class="lbl">SALARY CAP · ${money(pay)} OF ${money(c.cap)} · SQUAD ${cl.players.length}/${SQUAD_MAX} (MIN ${SQUAD_MIN})</p><div class="capbar${pay>c.cap?' over':''}"><i style="width:${Math.min(100,pay/c.cap*100)}%"></i></div>${dead?`<p>Includes <b>${money(dead)}</b> paid to players you've cut: ${(c.dead||[]).map(d=>esc(d.n)+' ('+money(d.sal)+(d.yrs>1?' for '+d.yrs+' seasons':'')+')').join(', ')}.</p>`:''}${pay>c.cap?'<p style="color:var(--alert)">Over the cap. Release players in FRONT OFFICE · PLAYERS before the next season starts.</p>':''}${incoming.length?`<p>Joining next season: ${incoming.map(x=>esc(x.p.name)+' from '+esc(x.from.name)).join(', ')}.</p>`:''}<p style="color:var(--muted)">Cutting a player still costs half his wage for every season left on his deal. Trading him costs nothing.</p></div>`);
   B.appendChild(box); tradeOffersCard(B); if(tradeSel){ tradePanel(B); return; }
   const tb=document.createElement('table'); tb.className='lad'; tb.innerHTML='<tr><th class="l">PLAYER</th><th>POS</th><th>AGE</th><th>OVR</th><th>SALARY</th><th>LEFT</th></tr>';
   for(const p of [...cl.players].sort((a,b)=>b.con.sal-a.con.sal)){ const tr=document.createElement('tr');
@@ -5012,7 +5044,7 @@ function hubMarket(B){
   const when=c.phase==='season'?(open?'Open until round 10. '+(10-c.round)+' round'+(10-c.round>1?'s':'')+' left to sign players.':'Closed after round 10. It opens again in the off-season.'):c.phase==='offseason'?(open?'Open for free agency.':'Opens at the free agency step of the off-season.'):'Closed during the finals. It opens again in the off-season.';
   B.appendChild(el(`<div class="card2"><p class="big2">OPEN MARKET</p>
     <p><b>${when}</b></p><p class="lbl">SQUAD ${mine.players.length} OF ${SQUAD_MAX} MAX (MIN ${SQUAD_MIN}) · PAYROLL ${money(pay)} OF ${money(c.cap)}${fc.n?' · '+money(fc.pay)+' IN OFFERS':''}</p><div class="capbar${pay>c.cap?' over':''}"><i style="width:${Math.min(100,pay/c.cap*100)}%"></i></div>
-    ${mine.players.length>=SQUAD_MAX?'<p style="color:var(--alert)">Your squad is full. Release someone in CONTRACTS to make room.</p>':''}</div>`));
+    ${mine.players.length>=SQUAD_MAX?'<p style="color:var(--alert)">Your squad is full. Release someone in FRONT OFFICE · PLAYERS to make room.</p>':''}</div>`));
   if(c.phase==='offseason'){ waitWeekBtn(B); juniorBtn(B); }
   marketTable(B);
   if(c.phase==='season'||c.phase==='finals') nextYearTable(B);
@@ -5055,7 +5087,7 @@ function hubOff(B){
       tb.appendChild(tr); }
     const w=el('<div class="tblwrap"></div>'); w.appendChild(tb); B.appendChild(w);
   } else if(o.step==='fa'){ const pay=payroll(mine);
-    B.appendChild(el(`<div class="card2"><p class="big2">FREE AGENCY</p><p>Sign players if you have cap space and room in the squad. Squad ${mine.players.length}/${SQUAD_MAX}, payroll ${money(pay)} of ${money(c.cap)}.</p>${mine.players.length<SQUAD_MIN?'<p style="color:var(--alert)">You need at least '+SQUAD_MIN+' players to start the season.</p>':''}${pay>c.cap?'<p style="color:var(--alert)">You\'re over the cap. Release someone in CONTRACTS.</p>':''}<p style="color:var(--muted)">Keen players sign on the spot. Others think it over until you press WAIT A WEEK or start the season, and other clubs can bid.</p></div>`));
+    B.appendChild(el(`<div class="card2"><p class="big2">FREE AGENCY</p><p>Sign players if you have cap space and room in the squad. Squad ${mine.players.length}/${SQUAD_MAX}, payroll ${money(pay)} of ${money(c.cap)}.</p>${mine.players.length<SQUAD_MIN?'<p style="color:var(--alert)">You need at least '+SQUAD_MIN+' players to start the season.</p>':''}${pay>c.cap?'<p style="color:var(--alert)">You\'re over the cap. Release someone in FRONT OFFICE · PLAYERS.</p>':''}<p style="color:var(--muted)">Keen players sign on the spot. Others think it over until you press WAIT A WEEK or start the season, and other clubs can bid.</p></div>`));
     waitWeekBtn(B); juniorBtn(B); marketTable(B);
   }
   const nxt=o.step==='review'&&sub!=='go'?(sub==='club'?'STAY AT '+mine.abbr+' ▶':'NEXT ▶'):{review:'START OFF-SEASON',contracts:'TO THE DRAFT',draft:'TO FREE AGENCY',fa:'START SEASON '+(c.season+1)}[o.step];
