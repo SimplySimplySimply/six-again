@@ -121,6 +121,17 @@ table td.pcell,table th.pcell{min-width:160px;text-align:left!important} td.pcel
 #pMenu .panel{max-width:460px}
 #pMenu .opts{max-height:58vh;overflow:auto}
 #pMenu .opt.on{box-shadow:0 0 0 2px var(--amber)}
+#pMenu.lookFull{padding:6px max(8px,env(safe-area-inset-right,0px)) 6px max(8px,env(safe-area-inset-left,0px));align-items:stretch;overflow:hidden}
+#pMenu.lookFull .panel{max-width:none;width:100%;margin:0;padding:8px 12px;overflow:hidden}
+#pMenu.lookFull h2,#pMenu.lookFull #pmSub,#pMenu.lookFull .stickyRow{display:none}
+#pMenu.lookFull .opts{max-height:none;overflow:visible}
+.lookFull .lookEd{flex-wrap:nowrap;gap:14px;align-items:flex-start}
+.lookFull .lookSide{display:grid;grid-template-columns:max-content 1fr;gap:5px 10px;align-items:center;min-width:0}
+.lookFull .lookSide .lbl{margin:0;font-size:10px;white-space:nowrap}
+.lookFull .lkTop,.lookFull .lkSub{grid-column:1 / -1}.lkTop{display:flex;gap:8px;align-items:center}.lkTop .tx{flex:1;min-width:0;margin:0}
+.lookFull .lkSub{margin:-2px 0 2px !important;opacity:.7;white-space:normal !important}
+.lookFull .swRow{gap:4px}.lookFull .sw{width:22px;height:22px}.lookFull .swRow .pxbtn.sm{padding:4px 7px;font-size:10px}
+#stage.short .lookFull .lookCv{width:96px;height:96px}#stage.short .lookFull .lookPort{width:96px}#stage.short .lookFull .lookSide{gap:3px 8px}#stage.short .lookFull .sw{width:19px;height:19px}#stage.short .lookFull .swRow .pxbtn.sm{padding:3px 6px}
 .lookEd{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
 .lookCv{width:120px;height:120px;image-rendering:pixelated;border:2px solid #000;flex:none}
 .portCv{image-rendering:pixelated;display:block;width:100%;height:auto}
@@ -4809,34 +4820,36 @@ function drawLook(c2d,lk,kit,ox,oy,sc){ const keep=ctx, sv={t:G.t,phase:G.phase,
   catch(e){ console.warn(e); }
   finally{ c2d.setTransform(1,0,0,1,0,0); ctx=keep; G.t=sv.t; G.phase=sv.phase; G.celebrate=sv.celebrate; } }
 function pmReset(){ document.querySelectorAll('#pMenu .pmExtra').forEach(x=>x.remove()); $('pmOpts').style.maxHeight=''; }
-function openLook(p,cl,redraw){ const m=$('pMenu'), box=$('pmOpts'), close=()=>{ m.hidden=true; pmReset(); }; pmReset(); box.style.maxHeight='none';
+function openLook(p,cl,redraw){ const m=$('pMenu'), box=$('pmOpts'), close=()=>{ clearTimeout(st); commit(); m.hidden=true; m.classList.remove('lookFull'); pmReset(); redraw(); }; pmReset(); box.style.maxHeight='none'; m.classList.add('lookFull'); let st=0;
   const lk={name:p.name,skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],build:p.build||p.pos,cut:cutOf(p),cap:gearOf(p),beard:beardOf(p),smile:lookOf(p).smile}, kit=kitOf(cl,'home');
   $('pmName').textContent=p.name; $('pmSub').textContent=POSNAME[p.pos]+' · '+ovr(p)+' overall · age '+p.age;
   box.innerHTML=''; const wrap=document.createElement('div'); wrap.className='lookEd'; box.appendChild(wrap);
   const cv=document.createElement('canvas'); cv.width=120; cv.height=120; cv.className='lookCv'; wrap.appendChild(cv);
   const pw=document.createElement('div'); pw.className='lookPort'; const lc=document.createElement('div'); lc.style.cssText='display:flex;flex-direction:column;flex:none'; cv.after(lc); lc.append(cv,pw);
   const side=document.createElement('div'); side.className='lookSide'; wrap.appendChild(side);
-  const draw=()=>{ const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false; c2.clearRect(0,0,120,120); c2.fillStyle='#2f7a3c'; c2.fillRect(0,0,120,120); drawLook(c2,lk,kit,60,108,6); pw.innerHTML=''; pw.appendChild(portraitCanvas(lk,kit,UNIT_BG[p.pos]||'#2c6fb0')); };
-  const inp=document.createElement('input'); inp.className='tx nm'; inp.maxLength=22; inp.autocomplete='off'; inp.value=lk.name; inp.setAttribute('aria-label','Player name'); inp.oninput=()=>{ lk.name=inp.value; };
+  const commit=()=>{ const v=lk.name.trim().replace(/\s+/g,' ').slice(0,22); if(v) p.name=v; p.skin=lk.skin; p.hair=lk.hair; p.hcut=lk.cut; p.cap=lk.cap; p.beard=lk.beard; if(lk.build===p.pos) delete p.build; else p.build=lk.build; saveLeague(); };
+  const draw0=()=>{ const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false; c2.clearRect(0,0,120,120); c2.fillStyle='#2f7a3c'; c2.fillRect(0,0,120,120); drawLook(c2,lk,kit,60,108,6); pw.innerHTML=''; pw.appendChild(portraitCanvas(lk,kit,UNIT_BG[p.pos]||'#2c6fb0')); };
+  const draw=()=>{ draw0(); commit(); };
+  const inp=document.createElement('input'); inp.className='tx nm'; inp.maxLength=22; inp.autocomplete='off'; inp.value=lk.name; inp.setAttribute('aria-label','Player name'); inp.oninput=()=>{ lk.name=inp.value; clearTimeout(st); st=setTimeout(commit,400); };
   const lab=t=>{ const e=document.createElement('p'); e.className='lbl'; e.textContent=t; return e; };
   const sw=(list,key)=>{ const r=document.createElement('div'); r.className='swRow'; for(const col of list){ const b=document.createElement('button'); b.type='button'; b.className='sw'+(lk[key]===col?' on':''); b.style.background=col; b.setAttribute('aria-label',key+' colour');
       b.onclick=()=>{ lk[key]=col; r.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b)); draw(); }; r.appendChild(b); } return r; };
-  side.append(lab('NAME'),inp,lab('SKIN'),sw(LOOK_SKIN,'skin'),lab('HAIR'),sw(LOOK_HAIR,'hair'),lab('HAIRCUT'));
+  const done=document.createElement('button'); done.type='button'; done.className='pxbtn sm'; done.textContent='DONE'; done.onclick=()=>close();
+  const top=document.createElement('div'); top.className='lkTop'; top.append(inp,done);
+  const sub=document.createElement('p'); sub.className='lbl lkSub'; sub.textContent=POSNAME[p.pos]+' · '+ovr(p)+' overall · age '+p.age+' · changes save as you go';
+  side.append(top,sub,lab('SKIN'),sw(LOOK_SKIN,'skin'),lab('HAIR'),sw(LOOK_HAIR,'hair'),lab('HAIRCUT'));
   const cr=document.createElement('div'); cr.className='swRow';
   for(const [k,t] of HAIRCUTS){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+(lk.cut===k?'':' ghost'); b.textContent=t; b.onclick=()=>{ lk.cut=k; cr.querySelectorAll('button').forEach(x=>x.className='pxbtn sm'+(x===b?'':' ghost')); draw(); }; cr.appendChild(b); }
   const gr=document.createElement('div'); gr.className='swRow';
   for(const [v,t] of [[false,'NO HEADGEAR'],[true,'HEADGEAR']]){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+(lk.cap===v?'':' ghost'); b.textContent=t; b.onclick=()=>{ lk.cap=v; gr.querySelectorAll('button').forEach(x=>x.className='pxbtn sm'+(x===b?'':' ghost')); draw(); }; gr.appendChild(b); }
   const bd=document.createElement('div'); bd.className='swRow';
   for(const [v,t] of [['','NO BEARD'],['stubble','STUBBLE'],['full','BEARD']]){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+(lk.beard===v?'':' ghost'); b.textContent=t; b.onclick=()=>{ lk.beard=v; bd.querySelectorAll('button').forEach(x=>x.className='pxbtn sm'+(x===b?'':' ghost')); draw(); }; bd.appendChild(b); }
-  side.append(cr,lab('HEADGEAR'),gr,lab('FACIAL HAIR'),bd,lab('BUILD · LOOKS ONLY, NO EFFECT ON RATINGS'));
+  side.append(cr,lab('HEADGEAR'),gr,lab('FACIAL HAIR'),bd,lab('BUILD'));
   const br=document.createElement('div'); br.className='swRow';
   for(const [k,t] of LOOK_BUILD){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+(lk.build===k?'':' ghost'); b.textContent=t;
     b.onclick=()=>{ lk.build=k; br.querySelectorAll('button').forEach(x=>x.className='pxbtn sm'+(x===b?'':' ghost')); draw(); }; br.appendChild(b); }
   side.appendChild(br);
-  const ok=document.createElement('button'); ok.type='button'; ok.className='pxbtn pmExtra'; ok.textContent='SAVE'; ok.style.marginLeft='8px';
-  ok.onclick=()=>{ const v=lk.name.trim().replace(/\s+/g,' ').slice(0,22); if(v) p.name=v; p.skin=lk.skin; p.hair=lk.hair; p.hcut=lk.cut; p.cap=lk.cap; p.beard=lk.beard; if(lk.build===p.pos) delete p.build; else p.build=lk.build; SFX.blip(); saveLeague(); close(); redraw(); };
-  $('pmClose').after(ok);
-  draw(); $('pmClose').onclick=close; m.onclick=e=>{ if(e.target===m) close(); }; m.hidden=false; }
+  draw0(); $('pmClose').onclick=close; m.onclick=e=>{ if(e.target===m) close(); }; m.hidden=false; }
 function roleChips(cl,p){ return (cl&&cl.kicker===p.id?'<span class="rchip" title="Goal kicker">K</span>':'')+(cl&&cl.capt===p.id?'<span class="rchip" title="Captain">C</span>':''); }
 // two buttons at the top of the squad: GOAL KICKER and CAPTAIN; tap one, then pick the player
 function roleBar(cl,st,bench,redraw){ const all=[...st,...bench], bar=document.createElement('div'); bar.className='roleBar';
