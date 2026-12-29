@@ -1879,7 +1879,7 @@ function mkTeam(side){ const ids=[...(side.starters||[]),...(side.bench||[])].ma
   return {id:side.id,name:side.name,abbr:side.abbr,c1:side.c1,c2:side.c2,c3:side.c3,pat:side.pat,x:side.x||[],style:side.style,rating:side.rating,
     kickRec:has(side.kicker)?side.kicker:null, captRec:has(side.capt)?side.capt:autoCapt(side.starters)}; }
 function mkSquad(side,ti){
-  const mk=(rec,pos,num)=>({team:ti,pos,num,hcut:cutOf(rec),cap:gearOf(rec),beard:beardOf(rec),body:rec.build||rec.pos||pos,legend:!!rec.legend,name:rec.name,short:rec.name.split(' ').slice(-1)[0],r:{...rec.r},rec:rec.id,x:34,y:50,vx:0,vy:0,stam:1,down:0,anim:rnd()*4,skin:rec.skin,hair:rec.hair,
+  const mk=(rec,pos,num)=>({team:ti,pos,num,hcut:cutOf(rec),cap:cutOf(rec)==='headgear',beard:beardOf(rec),body:rec.build||rec.pos||pos,legend:!!rec.legend,name:rec.name,short:rec.name.split(' ').slice(-1)[0],r:{...rec.r},rec:rec.id,x:34,y:50,vx:0,vy:0,stam:1,down:0,anim:rnd()*4,skin:rec.skin,hair:rec.hair,
     lane:34,depth:3,hot:!!(rec.tr&&rec.tr.includes('hot')),mark:null,bite:0,biteX:0,step:0,stepDir:1,stepT:0,burst:0,hold:0,rejoin:0,tx:34,ty:50,decT:0,dhDone:false,passTried:false,gapX:34,gapT:0,gapScore:0,cd:0});
   const sq=ORDER.map(([pos,num],k)=>{ const rec=side.starters[k], p=mk(rec,pos,num); if(rec.pos&&!fitsAt(rec,pos)) for(const s in p.r) p.r[s]=+(p.r[s]*OOP_F).toFixed(3); return p; });
   if(side.boost) for(const p of sq) for(const k in side.boost) p.r[k]=clamp(p.r[k]+side.boost[k],.2,.99);
@@ -2138,7 +2138,7 @@ function interchange(t,skip){
   { const side=tired.x<FW/2?-2.5:FW+2.5, ghost={team:t,pos:tired.pos,num:tired.num,hcut:tired.hcut,cap:tired.cap,beard:tired.beard,body:tired.body,skin:tired.skin,hair:tired.hair,legend:tired.legend,rec:null,r:{...tired.r},stam:.5,x:tired.x,y:tired.y,vx:0,vy:0,anim:0,down:0,move:null,pose:null,sideX:side};
     (G.subOut=G.subOut||[]).push(ghost); ghost.sp=Math.max(7,Math.abs(side-ghost.x)/2.4); tired.x=side<0?.4:FW-.4; tired.vx=tired.vy=0; tired.subWait=Math.abs(side-ghost.x)/ghost.sp*.85+.2; }
   tired.name=rec.name; tired.short=rec.name.split(' ').slice(-1)[0]; tired.r={...rec.r}; if(rec.pos&&!fitsAt(rec,tired.pos)) for(const s in tired.r) tired.r[s]=+(tired.r[s]*OOP_F).toFixed(3); if(G.sides[t].boost) for(const k in G.sides[t].boost) tired.r[k]=clamp(tired.r[k]+G.sides[t].boost[k],.2,.99); if(G.sides[t].lvl) for(const k in tired.r) tired.r[k]=clamp(tired.r[k]+G.sides[t].lvl,.2,.99); if(t===1&&G.lift) for(const k in tired.r) tired.r[k]=clamp(tired.r[k]+G.lift,.2,.99);
-  tired.rec=rec.id; tired.hcut=cutOf(rec); tired.cap=gearOf(rec); tired.beard=beardOf(rec); tired.body=rec.build||rec.pos||tired.pos; tired.skin=rec.skin; tired.hair=rec.hair; tired.stam=1; tired.hurt=false; tired.legend=!!rec.legend;
+  tired.rec=rec.id; tired.hcut=cutOf(rec); tired.cap=cutOf(rec)==='headgear'; tired.beard=beardOf(rec); tired.body=rec.build||rec.pos||tired.pos; tired.skin=rec.skin; tired.hair=rec.hair; tired.stam=1; tired.hurt=false; tired.legend=!!rec.legend;
   on.rec=offRec; on.stam=offSt; G.ic[t]++; floatTxt('INTERCHANGE',tired);
 }
 function beginPTB(x,y,tackled,o={}){
@@ -4765,9 +4765,9 @@ function lookHash(p,salt){ const k=String(p.id||p.rec||p.name||'')+salt; let h=1
 function beardOf(p){ if(p.beard!=null) return p.beard; const r=lookHash(p,'b'); return p.age<21?'':r<16?'full':r<34?'stubble':''; }
 // every player gets his own face: eyes, brows, nose, mouth, jaw, ears and the odd mark, worked out from the player so it never changes
 function faceOf(p){ return {eyes:lookHash(p,'e')%4,brow:lookHash(p,'w')%4,nose:lookHash(p,'n')%4,mouth:lookHash(p,'m')%3,jaw:lookHash(p,'j')%3,ear:lookHash(p,'r')%3,mark:lookHash(p,'k')%12}; }
-function lookOf(p){ return {skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],cut:cutOf(p),cap:gearOf(p),beard:beardOf(p),smile:lookHash(p,'s')<35,build:p.build||p.pos,face:faceOf(p)}; }
+function lookOf(p){ return {skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],cut:cutOf(p),cap:cutOf(p)==='headgear',beard:beardOf(p),smile:lookHash(p,'s')<35,build:p.build||p.pos,face:faceOf(p)}; }
 // hair that sits behind the head, neck and shoulders (mullet, dreads), drawn before the jersey and face
-function drawHairBack(H,cut,h){ const hD=shadeHex(h,.72), hDD=shadeHex(h,.5), hL=shadeHex(h,1.35);
+function drawHairBack(H,cut,h){ if(cut==='headgear') return; const hD=shadeHex(h,.72), hDD=shadeHex(h,.5), hL=shadeHex(h,1.35);
   if(cut==='mullet'){ for(let y=11;y<=20;y++){ const w=y<14?1:y<17?2:3; H(1-w,y,w,1,h); H(13,y,w,1,hD); H(1,y,12,1,hDD); }   // down the back of the neck, below the ears
     H(-2,17,1,4,hL); H(15,17,1,4,hDD); return; }
   if(cut==='dreads'){ const locs=[[-6,17],[-4,20],[-2,18],[0,21],[2,19],[11,19],[13,21],[15,18],[17,20],[19,17]];
@@ -4775,7 +4775,7 @@ function drawHairBack(H,cut,h){ const hD=shadeHex(h,.72), hDD=shadeHex(h,.5), hL
 }
 // portrait hair. H draws relative to the face's top-left; the face is 14 wide, rows 0-16, ears at x -2/15 rows 6-9, eyes on row 7
 function lookLight(sk){ const n=parseInt(sk.slice(1),16); return ((n>>16)+((n>>8)&255)+(n&255))>520; }
-function drawHairPortrait(H,cut,h,sk){ const hD=shadeHex(h,.72), hDD=shadeHex(h,.5), hL=shadeHex(h,1.5), hLL=shadeHex(h,1.9);
+function drawHairPortrait(H,cut,h,sk){ if(cut==='headgear') return; const hD=shadeHex(h,.72), hDD=shadeHex(h,.5), hL=shadeHex(h,1.5), hLL=shadeHex(h,1.9);
   const rows=(list,c)=>list.forEach(([y,x0,x1])=>H(x0,y,x1-x0+1,1,c)), dots=(list,c)=>list.forEach(([x,y])=>H(x,y,1,1,c));
   const cap=(top)=>rows([[top,3,10],[top+1,1,12],[top+2,0,13],...Array.from({length:1-top-2},(_,i)=>[top+3+i,-1,14])],h);
   if(cut==='buzz'){ const c=mixHex(h,sk,.35), d=mixHex(h,sk,.1);
@@ -4853,8 +4853,8 @@ function drawPortrait(c2d,lk,kit,ox,oy,sc){
   else { H(mx,eY+7,mw,1,shadeHex(skin,.5)); if(fc.mouth===2) H(mx+1,eY+8,mw-2,1,shadeHex(skin,.85)); }
   if(fc.mark===7&&lookLight(skin)){ for(const [x,y] of [[2,10],[4,11],[3,12],[10,10],[11,12],[9,11]]) H(x,y,1,1,shadeHex(skin,.8)); }   // freckles
   if(lk.beard){ const bd=lk.beard==='stubble'?mixHex(hair,skDD,.45):hair; H(0,11,2,3,bd); H(12,11,2,3,bd); JAW.forEach(([x,w],i)=>H(x,14+i,w,1,bd)); H(mx-1,eY+6,mw+2,1,bd); if(lk.beard!=='stubble') H(mx+1,eY+8,mw-2,1,bd); }
-  drawHairPortrait((x,y,w,h,col)=>R(hx+x,hy+y,w,h,col),lk.cap&&['curly','afro','mohawk','bun'].includes(lk.cut)?'buzz':lk.cut,hair,skin);   // big hair tucks under headgear
-  if(lk.cap){ // moulded foam headgear like Kalyn Ponga's Air Flo: team-colour foam, contrasting trim, rows of air holes, round ear pads, strap under the chin
+  drawHairPortrait((x,y,w,h,col)=>R(hx+x,hy+y,w,h,col),lk.cut,hair,skin);
+  if(lk.cap||lk.cut==='headgear'){ // moulded foam headgear like Kalyn Ponga's Air Flo: team-colour foam, contrasting trim, rows of air holes, round ear pads, strap under the chin
     const trim=kit.c2===kit.c1?kit.c3:kit.c2, base=kit.c1, dk=shadeHex(base,.72), hi=shadeHex(base,1.35), hole=shadeHex(base,.42), H=(x,y,w,h,col)=>R(hx+x,hy+y,w,h,col);
     H(2,-5,10,1,base); H(0,-4,14,1,base); H(-1,-3,16,4,base); H(11,-4,3,5,dk); H(13,-3,2,4,dk);           // the shell, shaded on the right
     H(-1,1,16,1,trim); H(-1,2,3,1,base); H(12,2,3,1,dk);                                                  // trim along the brow
@@ -4868,19 +4868,22 @@ function portraitCanvas(lk,kit,bg,short){ const cv=document.createElement('canva
   drawPortrait(c2,lk,kit,24,short?42:46,1); return cv; }
 const CARD_BG='#3b5160', UNIT_BG={FB:CARD_BG,WG:CARD_BG,CE:CARD_BG,FE:CARD_BG,HB:CARD_BG,HK:CARD_BG,PR:CARD_BG,LK:CARD_BG,SR:CARD_BG};   // one plain background for every player card
 // ---------------------------------------------------------------- player look editor: name, skin, hair, build
-const HAIRCUTS=[['short','SHORT'],['fade','FADE'],['curly','CURLY'],['braids','CORNROWS'],['buzz','BUZZ'],['mullet','MULLET'],['mohawk','MOHAWK'],['afro','AFRO'],['long','LONG'],['bun','BUN'],['dreads','DREADS']];
+const HAIRCUTS=[['headgear','HEADGEAR'],['short','SHORT'],['fade','FADE'],['curly','CURLY'],['braids','CORNROWS'],['buzz','BUZZ'],['mullet','MULLET'],['mohawk','MOHAWK'],['afro','AFRO'],['long','LONG'],['bun','BUN'],['dreads','DREADS']];
 const HAIR_W=[['short',18],['fade',8],['curly',6],['buzz',15],['mullet',9],['mohawk',7],['afro',10],['long',9],['bun',6],['dreads',12]];
 // headgear (a scrum cap): a few players wear one by default, and you can turn it on or off in the look editor
-function gearOf(p){ if(p.cap!=null) return !!p.cap; const k=String(p.id||p.rec||p.name||''); let h=11; for(let i=0;i<k.length;i++) h=(h*37+k.charCodeAt(i))>>>0; return h%100<7; }
+// headgear is one of the haircuts: about 7% of players wear it unless you pick something else
+function gearOf(p){ const k=String(p.id||p.rec||p.name||''); let h=11; for(let i=0;i<k.length;i++) h=(h*37+k.charCodeAt(i))>>>0; return h%100<7; }
 function drawCap(U,hx,hy,hw,band){ const c='#1b1b1b'; U(hx,hy-1,hw,1,c); U(hx-1,hy,hw+2,1,band||'#e8e8e8'); U(hx-1,hy+1,1,2,c); U(hx+hw,hy+1,1,2,c); }
-function cutOf(p){ if(p.hcut) return p.hcut; const k=String(p.id||p.rec||p.name||''); let h=7; for(let i=0;i<k.length;i++) h=(h*31+k.charCodeAt(i))>>>0; let r=h%100; for(const [c,w] of HAIR_W){ if(r<w) return c; r-=w; } return 'short'; }
+function cutOf(p){ if(typeof p.cap==='boolean'){ if(p.cap&&!p.hcut) p.hcut='headgear'; delete p.cap; }   // old saves kept the headgear switch in p.cap (which is also the rating ceiling)
+  if(p.hcut) return p.hcut; if(gearOf(p)) return 'headgear'; const k=String(p.id||p.rec||p.name||''); let h=7; for(let i=0;i<k.length;i++) h=(h*31+k.charCodeAt(i))>>>0; let r=h%100; for(const [c,w] of HAIR_W){ if(r<w) return c; r-=w; } return 'short'; }
 // hair on a head whose top-left is (hx,hy), hw wide, 3 tall
 // the 1.5x head: face, ears, eyes, mouth, beard, hair and headgear in fine pixels. (hl,ht) is its top-left
 function drawHead15(F,hl,ht,HW,p,t){ const sk=p.skin||'#d9a066', skD=shadeHex(sk,.78), h=p.hair||'#1b1410', hD=shadeHex(h,.7), hL=shadeHex(h,1.4), ey='#1d140e', cut=p.hcut||'short';
   F(hl,ht,HW,5,sk); F(hl+HW-1,ht+1,1,4,skD); F(hl-1,ht+2,1,1,sk); F(hl+HW,ht+2,1,1,skD);
   F(hl+1,ht+2,1,1,ey); F(hl+HW-2,ht+2,1,1,ey); F(hl+1,ht+4,HW-2,1,shadeHex(sk,.62));
   if(p.beard){ const b=p.beard==='stubble'?mixHex(h,shadeHex(sk,.62),.45):h; F(hl,ht+3,1,2,b); F(hl+HW-1,ht+3,1,2,b); F(hl+1,ht+4,HW-2,1,b); }
-  if(cut==='buzz'){ F(hl,ht,HW,1,mixHex(h,sk,.3)); F(hl+1,ht,1,1,h); F(hl+3,ht,1,1,h); }
+  if(cut==='headgear'){}
+  else if(cut==='buzz'){ F(hl,ht,HW,1,mixHex(h,sk,.3)); F(hl+1,ht,1,1,h); F(hl+3,ht,1,1,h); }
   else if(cut==='fade'){ F(hl,ht-2,HW,2,h); F(hl,ht,1,2,mixHex(h,sk,.5)); F(hl+HW-1,ht,1,2,mixHex(h,sk,.5)); F(hl+1,ht-2,2,1,hL); F(hl+HW-1,ht-2,1,2,hD); }
   else if(cut==='curly'){ F(hl-1,ht-2,HW+2,3,h); F(hl,ht-3,1,1,h); F(hl+2,ht-3,1,1,h); F(hl+4,ht-3,1,1,h); F(hl,ht-2,1,1,hL); F(hl+2,ht-1,1,1,hL); F(hl+4,ht-2,1,1,hL); F(hl+1,ht-1,1,1,hD); F(hl+3,ht-2,1,1,hD); F(hl+HW,ht,1,1,hD); }
   else if(cut==='braids'){ F(hl,ht-1,HW,2,h); for(let x=1;x<HW;x+=2) F(hl+x,ht-1,1,2,mixHex(h,sk,.5)); F(hl,ht-1,1,1,hL); }
@@ -4893,7 +4896,7 @@ function drawHead15(F,hl,ht,HW,p,t){ const sk=p.skin||'#d9a066', skD=shadeHex(sk
   else { F(hl,ht-2,HW,3,h); F(hl-1,ht-1,1,2,h); F(hl+HW,ht-1,1,2,hD); F(hl+1,ht-2,2,1,hL); F(hl+HW-1,ht-2,1,2,hD); F(hl+2,ht,1,1,sk); }
   if(p.cap){ const band=t&&(t.c2===t.c1?t.c3:t.c2)||'#e8e8e8', base=t&&t.c1||'#1b1b1b';
     F(hl,ht-2,HW,1,base); F(hl-1,ht-1,HW+2,1,base); F(hl+HW-1,ht-2,1,2,shadeHex(base,.72)); F(hl-1,ht,HW+2,1,band); F(hl+1,ht-2,1,1,shadeHex(base,.42)); F(hl+3,ht-1,1,1,shadeHex(base,.42)); F(hl-1,ht+1,1,2,base); F(hl+HW,ht+1,1,2,shadeHex(base,.72)); } }
-function drawHair(U,hx,hy,hw,cut,col){ cut={fade:'short',curly:'short',braids:'buzz'}[cut]||cut; const cx=hx+Math.floor((hw-1)/2), cw=hw%2?1:2;
+function drawHair(U,hx,hy,hw,cut,col){ cut={fade:'short',curly:'short',braids:'buzz',headgear:'buzz'}[cut]||cut; const cx=hx+Math.floor((hw-1)/2), cw=hw%2?1:2;
   if(cut==='buzz') return;
   if(cut==='mohawk'){ U(cx,hy-1,cw,2,col); return; }
   if(cut==='afro'){ U(hx-1,hy-1,hw+2,2,col); U(hx-1,hy+1,1,1,col); U(hx+hw,hy+1,1,1,col); return; }
@@ -4913,13 +4916,13 @@ function drawLook(c2d,lk,kit,ox,oy,sc){ const keep=ctx, sv={t:G.t,phase:G.phase,
   finally{ c2d.setTransform(1,0,0,1,0,0); ctx=keep; G.t=sv.t; G.phase=sv.phase; G.celebrate=sv.celebrate; } }
 function pmReset(){ document.querySelectorAll('#pMenu .pmExtra').forEach(x=>x.remove()); $('pmOpts').style.maxHeight=''; }
 function openLook(p,cl,redraw){ const m=$('pMenu'), box=$('pmOpts'), close=()=>{ clearTimeout(st); commit(); m.hidden=true; m.classList.remove('lookFull'); pmReset(); redraw(); }; pmReset(); box.style.maxHeight='none'; m.classList.add('lookFull'); let st=0;
-  const lk={name:p.name,skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],build:p.build||p.pos,cut:cutOf(p),cap:gearOf(p),beard:beardOf(p),smile:lookOf(p).smile,face:faceOf(p)}, kit=kitOf(cl,'home');
+  const lk={name:p.name,skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],build:p.build||p.pos,cut:cutOf(p),cap:cutOf(p)==='headgear',beard:beardOf(p),smile:lookOf(p).smile,face:faceOf(p)}, kit=kitOf(cl,'home');
   $('pmName').textContent=p.name; $('pmSub').textContent=POSNAME[p.pos]+' · '+ovr(p)+' overall · age '+p.age;
   box.innerHTML=''; const wrap=document.createElement('div'); wrap.className='lookEd'; box.appendChild(wrap);
   const cv=document.createElement('canvas'); cv.width=120; cv.height=120; cv.className='lookCv'; wrap.appendChild(cv);
   const pw=document.createElement('div'); pw.className='lookPort'; const lc=document.createElement('div'); lc.style.cssText='display:flex;flex-direction:column;flex:none'; cv.after(lc); lc.append(cv,pw);
   const side=document.createElement('div'); side.className='lookSide'; wrap.appendChild(side);
-  const commit=()=>{ const v=lk.name.trim().replace(/\s+/g,' ').slice(0,22); if(v) p.name=v; p.skin=lk.skin; p.hair=lk.hair; p.hcut=lk.cut; p.cap=lk.cap; p.beard=lk.beard; if(lk.build===p.pos) delete p.build; else p.build=lk.build; saveLeague(); };
+  const commit=()=>{ const v=lk.name.trim().replace(/\s+/g,' ').slice(0,22); if(v) p.name=v; p.skin=lk.skin; p.hair=lk.hair; p.hcut=lk.cut; p.beard=lk.beard; if(lk.build===p.pos) delete p.build; else p.build=lk.build; saveLeague(); };
   const draw0=()=>{ const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false; c2.clearRect(0,0,120,120); c2.fillStyle='#2f7a3c'; c2.fillRect(0,0,120,120); drawLook(c2,lk,kit,60,108,6); pw.innerHTML=''; pw.appendChild(portraitCanvas(lk,kit,UNIT_BG[p.pos]||'#2c6fb0')); };
   const draw=()=>{ draw0(); commit(); };
   const inp=document.createElement('input'); inp.className='tx nm'; inp.maxLength=22; inp.autocomplete='off'; inp.value=lk.name; inp.setAttribute('aria-label','Player name'); inp.oninput=()=>{ lk.name=inp.value; clearTimeout(st); st=setTimeout(commit,400); };
@@ -4931,12 +4934,12 @@ function openLook(p,cl,redraw){ const m=$('pMenu'), box=$('pmOpts'), close=()=>{
   const sub=document.createElement('p'); sub.className='lbl lkSub'; sub.textContent=POSNAME[p.pos]+' · '+ovr(p)+' overall · age '+p.age+' · changes save as you go';
   side.append(top,sub,lab('SKIN'),sw(LOOK_SKIN,'skin'),lab('HAIR'),sw(LOOK_HAIR,'hair'),lab('HAIRCUT'));
   const cr=document.createElement('div'); cr.className='swRow';
-  for(const [k,t] of HAIRCUTS){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+(lk.cut===k?'':' ghost'); b.textContent=t; b.onclick=()=>{ lk.cut=k; cr.querySelectorAll('button').forEach(x=>x.className='pxbtn sm'+(x===b?'':' ghost')); draw(); }; cr.appendChild(b); }
+  for(const [k,t] of HAIRCUTS){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+(lk.cut===k?'':' ghost'); b.textContent=t; b.onclick=()=>{ lk.cut=k; lk.cap=k==='headgear'; cr.querySelectorAll('button').forEach(x=>x.className='pxbtn sm'+(x===b?'':' ghost')); draw(); }; cr.appendChild(b); }
   const gr=document.createElement('div'); gr.className='swRow';
   for(const [v,t] of [[false,'NO HEADGEAR'],[true,'HEADGEAR']]){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+(lk.cap===v?'':' ghost'); b.textContent=t; b.onclick=()=>{ lk.cap=v; gr.querySelectorAll('button').forEach(x=>x.className='pxbtn sm'+(x===b?'':' ghost')); draw(); }; gr.appendChild(b); }
   const bd=document.createElement('div'); bd.className='swRow';
   for(const [v,t] of [['','NO BEARD'],['stubble','STUBBLE'],['full','BEARD']]){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+(lk.beard===v?'':' ghost'); b.textContent=t; b.onclick=()=>{ lk.beard=v; bd.querySelectorAll('button').forEach(x=>x.className='pxbtn sm'+(x===b?'':' ghost')); draw(); }; bd.appendChild(b); }
-  side.append(cr,lab('HEADGEAR'),gr,lab('FACIAL HAIR'),bd,lab('BUILD'));
+  side.append(cr,lab('FACIAL HAIR'),bd,lab('BUILD'));
   const br=document.createElement('div'); br.className='swRow';
   for(const [k,t] of LOOK_BUILD){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+(lk.build===k?'':' ghost'); b.textContent=t;
     b.onclick=()=>{ lk.build=k; br.querySelectorAll('button').forEach(x=>x.className='pxbtn sm'+(x===b?'':' ghost')); draw(); }; br.appendChild(b); }
