@@ -339,6 +339,7 @@ input[type=color]{width:38px;height:28px;border:2px solid #000;padding:0;backgro
 .hSide{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}.hSide .hBox:first-child{grid-column:1/3}
 .hForm{display:flex;gap:4px}.hForm span{font-family:var(--display);font-size:13px;width:24px;height:22px;display:flex;align-items:center;justify-content:center;border:2px solid #000;color:#000}
 .hForm span.W{background:var(--good)}.hForm span.L{background:var(--alert);color:#fff}.hForm span.D{background:#b9b9b9}.hForm em{font-size:11px;color:var(--muted);font-style:normal}
+.hNum{color:#fff;margin-left:4px;font-size:.9em}
 .hStars{font-size:16px;color:var(--amber);margin:0;letter-spacing:-1px;white-space:nowrap}.hStars .dim{color:#3d4a43}.hStars .half{background:linear-gradient(90deg,var(--amber) 50%,#3d4a43 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hRk{font-size:10px;letter-spacing:.08em;color:var(--muted);margin:2px 0 0}
 .hTick{margin-top:8px;border:2px solid #000;background:#0e1914;overflow:hidden;white-space:nowrap}
@@ -4484,11 +4485,14 @@ const HUB_GROUPS={office:[['club','CLUB'],['players','PLAYERS'],['rep','REP FOOT
 const TAB_ALIAS={contracts:['players','mine'],market:['players','sign'],trades:['players','trades'],news:['club',null]};
 let poSub='mine';
 function hubGroup(t){ for(const [g,list] of Object.entries(HUB_GROUPS)) if(list.some(x=>x[0]===t)) return g; return 'next'; }
-function sideScores(){ // attack and defence for every club from its starting ten, turned into stars against the rest of the league
-  const v=clubs().map(cl=>{ const st=lineupOf(cl); let a=0,d=0; for(const p of st){ const r=p.r, back=!isFwdPos(p.pos); a+=(r.spd*(back?.4:.25)+r.han*.3+r.str*(back?.15:.3)+r.kick*.15)*(back?1.15:.85); d+=(r.def*.5+r.str*.25+r.sta*.25)*(back?.9:1.1); } return {a:a/st.length,d:d/st.length}; });
-  const st=k=>{ const xs=v.map(o=>o[k]), lo=Math.min(...xs), hi=Math.max(...xs); return xs.map(x=>hi>lo?Math.round((1+4*(x-lo)/(hi-lo))*2)/2:3); };
+function sideScores(){ // attack and defence for every club: ratings of its starting ten, on the same scale (and star scale) as player ratings
+  const v=clubs().map(cl=>{ const st=lineupOf(cl); let a=0,d=0,wa=0,wd=0; for(const p of st){ const r=p.r, back=!isFwdPos(p.pos), ka=back?1.15:.85, kd=back?.9:1.1;
+    a+=(r.spd*(back?.4:.25)+r.han*.3+r.str*(back?.15:.3)+r.kick*.15)*ka; wa+=ka; d+=(r.def*.5+r.str*.25+r.sta*.25)*kd; wd+=kd; }
+    a=a/wa*99; d=d/wd*99; const t=teamOvr(cl), m=(a+d)/2;   // centred on the team rating, split by how much better the side is with ball or without it
+    return {a:Math.round(t+2*(a-m)),d:Math.round(t+2*(d-m))}; });
+  const st=k=>v.map(o=>clamp(Math.round((o[k]-38)/10*2)/2,1,5));   // same as a player: 88 is five stars, 78 four, 68 three
   const A=st('a'), D=st('d'), rk=k=>{ const xs=v.map((o,i)=>[o[k],i]).sort((x,y)=>y[0]-x[0]); const r={}; xs.forEach(([_,i],n)=>r[i]=n+1); return r; };
-  return {A,D,ra:rk('a'),rd:rk('d')}; }
+  return {A,D,va:v.map(o=>o.a),vd:v.map(o=>o.d),ra:rk('a'),rd:rk('d')}; }
 function isFwdPos(pos){ return pos==='PR'||pos==='HK'||pos==='LK'||pos==='SR'; }
 function halfStars(x){ const f=Math.floor(x), h=x-f>=.5; return '★'.repeat(f)+(h?'<span class="half">★</span>':'')+'<span class="dim">'+'★'.repeat(5-f-(h?1:0))+'</span>'; }
 function myResults(){ const c=C(); return (c.results||[]).filter(r=>r.h===c.club||r.a===c.club).map(r=>{ const us=r.h===c.club?r.sh:r.sa, th=r.h===c.club?r.sa:r.sh; return {r:r.r,us,th,res:us>th?'W':us<th?'L':'D',opp:r.h===c.club?r.a:r.h,home:r.h===c.club}; }); }
@@ -4558,8 +4562,8 @@ function hubHome(B){ capNotice(); resultCard(); offerPop(); const c=C(), cl=myCl
   lt.onclick=()=>{ hubTab='ladder'; hubNote=null; renderHub(); }; row.appendChild(lt);
   const S=sideScores(), side=el('<div class="hSide"></div>');
   const last5=formResults().slice(-5); side.appendChild(el(`<div class="hBox"><p class="hT">FORM</p><div class="hForm">${last5.length?last5.map(m=>`<span class="${m.res}" title="${m.fin?esc(m.fin)+' · ':''}${m.us}-${m.th} v ${esc(clubs()[m.opp].abbr)}">${m.res}</span>`).join(''):'<em>NO GAMES YET</em>'}</div></div>`));
-  side.appendChild(el(`<div class="hBox"><p class="hT">ATTACK</p><p class="hStars">${halfStars(S.A[c.club])}</p><p class="hRk">${ordinal(S.ra[c.club])} OF ${clubs().length}</p></div>`));
-  side.appendChild(el(`<div class="hBox"><p class="hT">DEFENCE</p><p class="hStars">${halfStars(S.D[c.club])}</p><p class="hRk">${ordinal(S.rd[c.club])} OF ${clubs().length}</p></div>`));
+  side.appendChild(el(`<div class="hBox"><p class="hT">ATTACK</p><p class="hStars">${halfStars(S.A[c.club])} <b class="hNum">${S.va[c.club]}</b></p><p class="hRk">${ordinal(S.ra[c.club])} OF ${clubs().length}</p></div>`));
+  side.appendChild(el(`<div class="hBox"><p class="hT">DEFENCE</p><p class="hStars">${halfStars(S.D[c.club])} <b class="hNum">${S.vd[c.club]}</b></p><p class="hRk">${ordinal(S.rd[c.club])} OF ${clubs().length}</p></div>`));
   row.appendChild(side); B.appendChild(row);
   // ticker
   const items=tickerItems(); if(items.length){ const tk=el('<div class="hTick" role="marquee" aria-label="Club news"><div class="hTickIn"></div></div>'), inn=tk.firstChild;
