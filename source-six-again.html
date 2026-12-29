@@ -1720,7 +1720,7 @@ function genClub(i){
   const cl={id:i,name:c[0],abbr:c[1],c1:c[2],c2:c[3],c3:c[4],pat:c[5],style:c[6],rating:c[7],state:st,players,lineup:null}; setAway(cl,i); realKit(cl,i);
   giveStars(cl,true); return cl;
 }
-function genLeague(){ const L={v:3,at:Date.now(),clubs:CLUBS.map((c,i)=>genClub(i)),career:null,stars5:true,kits2:true,nats2:true,orig2:true}; ensureLegends(L); ensureReal(L); L.realLeg=true; L.sr10=true; L.srV=SR_V; L.p2v=POS2_FIX_V; L.kitV=1; ensureLooks(L); legendSweep(L); return L; }
+function genLeague(){ const L={v:3,at:Date.now(),clubs:CLUBS.map((c,i)=>genClub(i)),career:null,stars5:true,kits2:true,nats2:true,orig2:true}; ensureLegends(L); ensureReal(L); L.realLeg=true; L.sr10=true; L.srV=SR_V; L.p2v=POS2_FIX_V; L.kitV=1; ensureFiller(L); ensureLooks(L); legendSweep(L); return L; }
 // every club gets one or two five-star players (overall 84-89 for their position)
 function makeStar(p){ const w=OVR_W[p.pos], target=84+Math.floor(rnd()*6); let guard=0; while(ovr(p)<target&&guard++<70){ for(const k in w) p.r[k]=+Math.min(.97,p.r[k]+.01).toFixed(3); } }
 function giveStars(cl,resal){
@@ -1775,6 +1775,21 @@ const POS2_FIX={'Leka Halasima':'SR'}, POS2_FIX_V=1;
 function ensurePos2(L){ if(!L||(L.p2v||0)>=POS2_FIX_V) return false; L.p2v=POS2_FIX_V; const c=L.career;
   const lists=[...L.clubs.map(cl=>cl.players),c&&c.market,L.overseas,c&&c.off&&c.off.draft&&c.off.draft.pool,...(L.quick&&L.quick.clubs?L.quick.clubs.map(q=>q.players):[]),L.quick&&L.quick.overseas].filter(Boolean);
   for(const arr of lists) for(const p of arr) if(p.real&&POS2_FIX[p.name]&&p.pos!==POS2_FIX[p.name]) p.pos2=POS2_FIX[p.name]; return true; }
+// each NRL club has 16 real players, so a new league topped squads up with one made-up player (and sometimes made him a star).
+// He's swapped for a real player: the best one in his position from those who last played for that club, otherwise the best of them
+function ensureFiller(L){ if(!L||L.fill17) return false; L.fill17=true; const c=L.career, mkt=c?(c.market=c.market||[]):[], swaps=[];
+  const inGame=new Set([...L.clubs.flatMap(cl=>cl.players),...mkt,...(L.overseas||[])].map(p=>p.name));
+  const fake=p=>!p.real&&!p.legend&&!p.prospect&&!p.goat&&!p.junior&&!p.pad;
+  const extra=ab=>REALFA27.trim().split('\n').filter(r=>r.split('|')[1]===ab&&!inGame.has(r.split('|')[0])).map(r=>{ const {p}=realRec(r.trim()); p.lastClub=ab; p.con={yrs:0,sal:askSalary(p)}; return p; });
+  L.clubs.forEach((cl,ci)=>{ const f=cl.players.filter(fake).sort((a,b)=>ovr(b)-ovr(a))[0]; if(!f||cl.players.filter(p=>p.real).length<15) return; const ab=cl.abbr;
+    const pool=[...mkt.filter(q=>q.real&&!q.legend&&q.lastClub===ab),...extra(ab)], cand=pool.filter(q=>q.pos===f.pos).sort((a,b)=>ovr(b)-ovr(a))[0]||pool.sort((a,b)=>ovr(b)-ovr(a))[0];
+    if(!cand) return;
+    if(mkt.includes(cand)) mkt.splice(mkt.indexOf(cand),1); inGame.add(cand.name); cand.con={yrs:Math.max(1,(f.con&&f.con.yrs)||2),sal:askSalary(cand)}; cand.st=cand.st||blankSt(); cand.inj=0;
+    cl.players[cl.players.indexOf(f)]=cand; const sw=id=>id===f.id?cand.id:id; if(cl.lineup) cl.lineup=cl.lineup.map(sw); if(cl.benchPick) cl.benchPick=cl.benchPick.map(sw);
+    if(cl.kicker===f.id) cl.kicker=cand.id; if(cl.capt===f.id) cl.capt=cand.id;
+    swaps.push(f.name+' ('+ab+') → '+cand.name); });
+  if(c&&swaps.length) try{ newsAdd2(c,'Made-up squad fillers are gone. Real players take their spots: '+swaps.join(', ')+'.'); }catch(e){}
+  return true; }
 function ensureRealLegends(L){ if(!L||L.realLeg) return false; L.realLeg=true; const c=L.career, used=new Set(L.legNames||[]);
   const fake=p=>p.legend&&!p.real&&!p.goat&&!used.has(p.name);
   const mkt=c?(c.market=c.market||[]):[], swaps=[], inGame=new Set([...L.clubs.flatMap(cl=>cl.players),...mkt,...(L.overseas||[])].map(p=>p.name));
@@ -1813,7 +1828,7 @@ function benchOf(cl,starters){ const ids=new Set(starters.map(p=>p.id)); const r
   const bench=[...F.slice(0,3),...B.slice(0,1)]; for(const p of rest) if(bench.length<4&&!bench.includes(p)) bench.push(p); return bench.slice(0,4); }
 function sideFromClub(cl,kit){ const st=lineupOf(cl), K=kitOf(cl,kit); return {id:cl.id,name:cl.name,abbr:cl.abbr,c1:K.c1,c2:K.c2,c3:K.c3,pat:K.pat,x:K.x||[],kit:kit||'home',style:cl.style,rating:cl.rating,starters:st,bench:benchOf(cl,st),kicker:cl.kicker||null,capt:cl.capt||null}; }
 let LEAGUE=null; const SAVE={ref:null,t:0,cloud:false};
-function loadLeague(){ let L=store.get('league',null), fresh=false; if(!L||L.v!==3||!Array.isArray(L.clubs)||L.clubs.length!==CLUBS.length){ if(L&&L.v===2){ store.set('freshNote',1); clearMatchSave(); } L=genLeague(); fresh=true; } LEAGUE=L; const m1=ensureStars(L), m2=ensureLegends(L), m3=ensureKits(L), m4=ensurePotential(L), m5=ensureAway(L), m6=ensureNats(L), m7=ensureOrigins(L), m8=ensureReal(L), m9=ensureQuick(L), m10=ensureRealLegends(L), m11=ensureSR(L), m12=ensurePos2(L), m13=ensureRealKits(L), m14=ensureLooks(L); if(m14||m13||m1||m2||m3||m4||m5||m6||m7||m8||m9||m10||m11||m12||fresh){ L.at=Date.now(); store.set('league',L); } }
+function loadLeague(){ let L=store.get('league',null), fresh=false; if(!L||L.v!==3||!Array.isArray(L.clubs)||L.clubs.length!==CLUBS.length){ if(L&&L.v===2){ store.set('freshNote',1); clearMatchSave(); } L=genLeague(); fresh=true; } LEAGUE=L; const m1=ensureStars(L), m2=ensureLegends(L), m3=ensureKits(L), m4=ensurePotential(L), m5=ensureAway(L), m6=ensureNats(L), m7=ensureOrigins(L), m8=ensureReal(L), m9=ensureQuick(L), m10=ensureRealLegends(L), m11=ensureSR(L), m12=ensurePos2(L), m13=ensureRealKits(L), m15=ensureFiller(L), m14=ensureLooks(L); if(m15||m14||m13||m1||m2||m3||m4||m5||m6||m7||m8||m9||m10||m11||m12||fresh){ L.at=Date.now(); store.set('league',L); } }
 function saveLeague(){
   try{ achSweep(); legendSweep(LEAGUE); }catch(e){ console.warn(e); }
   LEAGUE.at=Date.now(); store.set('league',LEAGUE);
@@ -1826,7 +1841,7 @@ async function initCloud(){
     const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]); if(!db||!user) return;
     const uid=await user.id(); if(!uid) return;
     const ref=db.doc('data/users/'+uid+'/league'); const snap=await ref.get(); SAVE.ref=ref; syncSaveNote();
-    if(snap.exists){ const d=snap.data(); if(d&&d.league&&d.league.v===3&&d.league.clubs&&d.league.clubs.length===CLUBS.length&&(d.at||0)>(LEAGUE.at||0)){ LEAGUE=JSON.parse(JSON.stringify(d.league)); const m1=ensureStars(LEAGUE), m2=ensureLegends(LEAGUE), m3=ensureKits(LEAGUE), m4=ensurePotential(LEAGUE), m5=ensureAway(LEAGUE), m6=ensureNats(LEAGUE), m7=ensureOrigins(LEAGUE), m8=ensureReal(LEAGUE), m9=ensureQuick(LEAGUE), m10=ensureRealLegends(LEAGUE), m11=ensureSR(LEAGUE), m12=ensurePos2(LEAGUE); ensureRealKits(LEAGUE); ensureLooks(LEAGUE); if(m1||m2||m3||m4||m5||m6||m7||m8||m9||m10||m11||m12) saveLeague(); else store.set('league',LEAGUE); onLeagueChanged(); }
+    if(snap.exists){ const d=snap.data(); if(d&&d.league&&d.league.v===3&&d.league.clubs&&d.league.clubs.length===CLUBS.length&&(d.at||0)>(LEAGUE.at||0)){ LEAGUE=JSON.parse(JSON.stringify(d.league)); const m1=ensureStars(LEAGUE), m2=ensureLegends(LEAGUE), m3=ensureKits(LEAGUE), m4=ensurePotential(LEAGUE), m5=ensureAway(LEAGUE), m6=ensureNats(LEAGUE), m7=ensureOrigins(LEAGUE), m8=ensureReal(LEAGUE), m9=ensureQuick(LEAGUE), m10=ensureRealLegends(LEAGUE), m11=ensureSR(LEAGUE), m12=ensurePos2(LEAGUE); ensureRealKits(LEAGUE); ensureFiller(LEAGUE); ensureLooks(LEAGUE); if(m1||m2||m3||m4||m5||m6||m7||m8||m9||m10||m11||m12) saveLeague(); else store.set('league',LEAGUE); onLeagueChanged(); }
       else if((d.at||0)<(LEAGUE.at||0)) saveLeague(); }
     else saveLeague();
     const mref=db.doc('data/users/'+uid+'/match'); MSAVE.ref=mref; const ms=await mref.get();
@@ -3598,7 +3613,7 @@ $('bkRestore').onclick=async()=>{ bkMsg(''); try{ bkPending=await readCode($('bk
 $('bkNo').onclick=()=>{ bkPending=null; $('bkConfirm').hidden=true; };
 $('bkYes').onclick=()=>{ const d=bkPending; if(!d) return; bkPending=null; $('bkConfirm').hidden=true;
   LEAGUE=d.league; const st=d.settings||{}; if(st.diff){ DIFF=st.diff; store.set('diff',DIFF); } if(st.adapt!=null){ ADAPT=Math.max(st.adapt,ADAPT); store.set('adapt',ADAPT); } if(st.len){ len=st.len; store.set('len',len); } if(st.you!=null){ youI=st.you; store.set('you',youI); }
-  ensureStars(LEAGUE); ensureLegends(LEAGUE); ensureKits(LEAGUE); ensurePotential(LEAGUE); ensureAway(LEAGUE); ensureNats(LEAGUE); ensureOrigins(LEAGUE); ensureReal(LEAGUE); ensureQuick(LEAGUE); ensureRealLegends(LEAGUE); ensureSR(LEAGUE); ensurePos2(LEAGUE); ensureRealKits(LEAGUE); ensureLooks(LEAGUE); saveLeague(); clearMatchSave(); syncMenu(); syncDiff(); drawHomeKits();
+  ensureStars(LEAGUE); ensureLegends(LEAGUE); ensureKits(LEAGUE); ensurePotential(LEAGUE); ensureAway(LEAGUE); ensureNats(LEAGUE); ensureOrigins(LEAGUE); ensureReal(LEAGUE); ensureQuick(LEAGUE); ensureRealLegends(LEAGUE); ensureSR(LEAGUE); ensurePos2(LEAGUE); ensureRealKits(LEAGUE); ensureFiller(LEAGUE); ensureLooks(LEAGUE); saveLeague(); clearMatchSave(); syncMenu(); syncDiff(); drawHomeKits();
   const c=LEAGUE.career; bkMsg('Restored. '+(c?'Your career with '+LEAGUE.clubs[c.club].name+' (season '+c.season+') is ready under CAREER.':'Your clubs and players are back.')); openBackupOut(); };
 async function openBackupOut(){ try{ $('bkOut').value=await makeCode(); }catch(e){} }
 function syncTutBtn(){ const done=store.get('tutDone',false); const b=$('hTut'); b.className='pxbtn '+(done?'ghost':'big'); b.innerHTML=done?'TUTORIAL':'TUTORIAL<small>ABOUT 4 MIN</small>'; }
@@ -4378,7 +4393,7 @@ function slotA(){ return Math.min(SLOT_N-1,Math.max(0,store.get('slotA',0)|0)); 
 function cosmeticsFrom(L0,L){ if(!L0) return L; L.clubs.forEach((cl,i)=>{ const o=L0.clubs[i]; if(!o) return; for(const k of ['name','abbr','c1','c2','c3','pat','x','a1','a2','a3','apat','ax']) if(o[k]!==undefined) cl[k]=o[k]; }); return L; }
 function freshLeague(){ const L=cosmeticsFrom(LEAGUE,genLeague()); return L; }
 async function stashActive(){ const sl=slotsGet(), a=slotA(); if(LEAGUE&&LEAGUE.career){ sl[a]={code:await makeCode(),sum:slotSum(LEAGUE)}; } else sl[a]=null; store.set('slots',sl); }
-function settle(L){ LEAGUE=L; ensureStars(LEAGUE); ensureLegends(LEAGUE); ensureKits(LEAGUE); ensurePotential(LEAGUE); ensureAway(LEAGUE); ensureNats(LEAGUE); ensureOrigins(LEAGUE); ensureReal(LEAGUE); ensureQuick(LEAGUE); ensureRealLegends(LEAGUE); ensureSR(LEAGUE); ensurePos2(LEAGUE); ensureRealKits(LEAGUE); ensureLooks(LEAGUE); }
+function settle(L){ LEAGUE=L; ensureStars(LEAGUE); ensureLegends(LEAGUE); ensureKits(LEAGUE); ensurePotential(LEAGUE); ensureAway(LEAGUE); ensureNats(LEAGUE); ensureOrigins(LEAGUE); ensureReal(LEAGUE); ensureQuick(LEAGUE); ensureRealLegends(LEAGUE); ensureSR(LEAGUE); ensurePos2(LEAGUE); ensureRealKits(LEAGUE); ensureFiller(LEAGUE); ensureLooks(LEAGUE); }
 async function loadSlot(i){ const sl=slotsGet(), e=sl[i]; if(!e||!e.code) return; const d=await readCode(e.code); await stashActive();
   const S0=savedMatch(); if(S0&&S0.ctx) clearMatchSave();
   const s2=slotsGet(); s2[i]=null; store.set('slots',s2); store.set('slotA',i);
