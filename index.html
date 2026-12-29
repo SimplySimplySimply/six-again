@@ -1615,6 +1615,9 @@ const SFX={
 // A steady murmur sized to the match: big clubs, top-of-the-ladder sides, finals and rep games pull big crowds.
 // Most fans back the home side; the away fans are fewer, more so when their team is struggling.
 const CROWD={g:null,lg:null,size:.4,away:.2,home:0,att:0,lvl:0,chantT:3,nt:0};
+// real 2025 NRL home crowd averages, and the most each club's home ground holds (Perth is new, so a guess for HBF Park)
+const CLUB_CROWD={AKL:[25400,26000],BAL:[18100,30000],BON:[25800,42500],BRI:[41200,52500],CAN:[19100,25000],CBY:[30700,83500],CRO:[15100,17500],GLD:[18600,27400],MAN:[16400,23000],
+  MEL:[24000,30000],NEW:[20900,33000],PAR:[15900,30000],PEN:[19500,22500],PER:[20000,20500],RED:[21800,52500],RFN:[18000,83500],TSV:[18700,25000],WOL:[12500,23000]};
 function crowdSetup(sA,sB,opts){
   const ctx=opts&&opts.ctx, pull=sd=>{ try{ return clamp((sideOvr(sd)-62)/26,0,1); }catch(e){ return .5; } };
   let home=0, size=.45, away=.2;
@@ -1623,7 +1626,11 @@ function crowdSetup(sA,sB,opts){
     let pos=()=>.5; try{ const L=ladder(), n=L.length-1; pos=i=>{ const k=L.findIndex(r=>r.i===i); return k<0?.5:1-k/n; }; }catch(e){}
     const hs=home?sB:sA, as=home?sA:sB, hp=.55*pull(hs)+.45*pos(ctx.h), ap=.55*pull(as)+.45*pos(ctx.a);
     size=clamp(.1+.55*hp+.25*ap,.06,.88); away=clamp(.05+.3*ap,.04,.38);
-    if(ctx.isFinal){ const gf=c.finals&&c.finals.week>=3; size=gf?1:clamp(size+.25,0,.95); away=Math.max(away,gf?.45:.3); } }
+    if(ctx.isFinal){ const gf=c.finals&&c.finals.week>=3; size=gf?1:clamp(size+.25,0,.95); away=Math.max(away,gf?.45:.3); }
+    // the crowd: the home club's real average, up for a club high on the ladder or a big drawing opponent, down if not; finals get bigger
+    const cc=CLUB_CROWD[hs.abbr]; if(cc){ const wk=c.finals?c.finals.week:0; let a=cc[0]*(.65+.4*hp+.2*ap)*(.95+rnd()*.1);
+      if(ctx.isFinal) a=wk>=3?80000+rnd()*3000:wk===2?44000+rnd()*8000:Math.min(cc[1]*1.4,Math.max(a*1.35,24000));
+      a=Math.min(a,ctx.isFinal&&wk>=2?83500:cc[1]); Object.assign(CROWD,{size:clamp(.08+a/62000,.06,1),away,home,lvl:0,chantT:4,att:Math.round(a/10)*10}); return; } }
   else if(ctx){ size=ctx.type==='origin'?.95:ctx.type==='abs'?.8:.75; away=ctx.type==='origin'?.45:.3; }
   else { size=clamp(.12+.45*pull(sA)+.35*pull(sB),.08,.95); away=clamp(.08+.25*pull(sB),.05,.35); }
   Object.assign(CROWD,{size,away,home,lvl:0,chantT:4,att:Math.round((3000+size*79000)*(.95+rnd()*.1)/10)*10});
