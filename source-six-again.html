@@ -4505,9 +4505,9 @@ function offerPop(){ const c=C(), old=$('offPop'); if(old) old.remove(); if(!c||
   if(!(c.offers||[]).some(o=>o.k!=='club')||c.offerAsked===offerSig(c)) return;
   const ov=el('<div class="overlay" id="offPop" style="z-index:70"><div class="panel ofP"></div></div>'), pn=ov.querySelector('.panel');
   const box=renderOffers(pn); if(!box){ return; } box.style.marginTop='0';
+  box.querySelector('.big2').textContent='YOU\'VE BEEN OFFERED A JOB!'; const ds=box.querySelector('.big2+p'); if(ds) ds.remove();   // the pop-up keeps it short: the full explanation stays in REP FOOTY
   const later=document.createElement('button'); later.type='button'; later.className='pxbtn ghost'; later.textContent='DECIDE LATER';
   later.onclick=()=>{ c.offerAsked=offerSig(c); saveLeague(); ov.remove(); renderHub(); }; box.querySelector('#ofBtns').appendChild(later);
-  const tip=document.createElement('p'); tip.className='lbl'; tip.style.marginTop='8px'; tip.textContent='You can come back to this any time in FRONT OFFICE · REP FOOTY.'; box.appendChild(tip);
   $('stage').appendChild(ov); }
 function resultCard(){ const c=C(), L=c&&c.last; const old=$('resPop'); if(old) old.remove(); if(!L||!L.fresh) return;
   const me=myClub(), op=L.opp!=null?clubs()[L.opp]:null, word=L.word!=null?L.word:L.bye?'BYE':L.res==='W'?'WIN':L.res==='L'?'LOSS':'DRAW';
