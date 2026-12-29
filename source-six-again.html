@@ -4871,9 +4871,9 @@ function drawPortrait(c2d,lk,kit,ox,oy,sc){
   // eyes: normal, narrow, wide-set, close-set with heavy lids
   const eY=7, eX=fc.eyes===2?[1,9]:fc.eyes===3?[3,8]:[2,8], ink='#1d140e', wh='#f4f1ea';
   for(const ex of eX){ if(fc.eyes===1){ H(ex,eY+1,3,1,wh); H(ex+1,eY+1,1,1,ink); } else { H(ex,eY,3,2,wh); H(ex+1,eY,1,2,ink); } if(fc.eyes===3) H(ex,eY,3,1,skD); }
-  // brows: normal, thick, angled, light
+  // brows: normal, focused, stern, light
   const bc=fc.brow===3?mixHex(hD,skin,.45):hD;
-  for(const ex of eX){ const left=ex<7; if(fc.brow===1){ H(ex,eY-3,4,1,bc); H(ex,eY-2,4,1,mixHex(bc,skin,.45)); H(left?ex+3:ex,eY-2,1,1,bc); } else if(fc.brow===2){ H(ex,eY-2,4,1,bc); H(left?ex+3:ex,eY-1,1,1,bc); H(left?ex-1:ex+3,eY-3,1,1,bc); } else H(ex,eY-2,4,1,bc); }
+  for(const ex of eX){ const left=ex<7; H(ex,eY-2,4,1,bc); if(fc.brow===1) H(left?ex+3:ex,eY-1,1,1,bc); else if(fc.brow===2){ H(left?ex+3:ex,eY-2,1,1,mixHex(bc,skin,.5)); H(left?ex+2:ex,eY-1,2,1,bc); }   /* every brow is the plain bar just above the eye; fired up dips the inner end a little, stern slopes it down a touch more */ }
   if(fc.mark===5) H(eX[1]+1,eY-2,1,1,skin);                                                                   // a scar through the brow
   // nose: normal, broad, long, button
   if(fc.nose===1){ H(5,eY+2,4,3,skD); H(4,eY+4,1,1,skDD); H(9,eY+4,1,1,skDD); H(6,eY+1,2,1,skD); }
