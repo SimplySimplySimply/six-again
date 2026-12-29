@@ -4781,8 +4781,16 @@ function lookHash(p,salt){ const k=String(p.id||p.rec||p.name||'')+salt; let h=1
 function beardOf(p){ if(p.beard!=null) return p.beard; const r=lookHash(p,'b'); return p.age<21?'':r<16?'full':r<34?'stubble':''; }
 // every player gets his own face: eyes, brows, nose, mouth, jaw, ears and the odd mark, worked out from the player so it never changes
 // 30 faces to cycle through in the look editor (p.faceN); without one a player keeps his own face
-const FACE_N=30;
-function faceOf(p){ if(p.faceN!=null&&p.faceN>=0) return faceOf({id:'face-preset-'+p.faceN}); return {eyes:lookHash(p,'e')%4,brow:lookHash(p,'w')%4,nose:lookHash(p,'n')%4,mouth:lookHash(p,'m')%3,jaw:lookHash(p,'j')%3,ear:lookHash(p,'r')%3,mark:lookHash(p,'k')%12}; }
+const FACES=[
+  {name:'NEUTRAL',eyes:0,brow:0,nose:0,mouth:1,jaw:0,ear:0,mark:9,mood:'neutral'},
+  {name:'HAPPY',eyes:0,brow:0,nose:3,mouth:1,jaw:2,ear:0,mark:9,mood:'happy'},
+  {name:'STERN',eyes:3,brow:2,nose:1,mouth:1,jaw:1,ear:2,mark:3,mood:'stern'},
+  {name:'FIRED UP',eyes:1,brow:1,nose:2,mouth:2,jaw:1,ear:1,mark:5,mood:'stern'},
+  {name:'CHEEKY',eyes:2,brow:0,nose:0,mouth:1,jaw:0,ear:0,mark:7,mood:'smirk'},
+  {name:'CALM',eyes:1,brow:3,nose:3,mouth:0,jaw:2,ear:0,mark:9,mood:'happy'}], FACE_N=FACES.length;
+function faceIdx(p){ return p.faceN!=null&&p.faceN>=0?p.faceN%FACE_N:lookHash(p,'f')%FACE_N; }
+function faceOf(p){ return FACES[faceIdx(p)]; }
+function faceOfOld(p){ return {eyes:lookHash(p,'e')%4,brow:lookHash(p,'w')%4,nose:lookHash(p,'n')%4,mouth:lookHash(p,'m')%3,jaw:lookHash(p,'j')%3,ear:lookHash(p,'r')%3,mark:lookHash(p,'k')%12}; }
 function lookOf(p){ return {skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],cut:cutOf(p),cap:cutOf(p)==='headgear',beard:beardOf(p),smile:lookHash(p,'s')<35,build:p.build||p.pos,face:faceOf(p)}; }
 // hair that sits behind the head, neck and shoulders (mullet, dreads), drawn before the jersey and face
 function drawHairBack(H,cut,h){ if(cut==='headgear') return; const hD=shadeHex(h,.72), hDD=shadeHex(h,.5), hL=shadeHex(h,1.35);
@@ -4858,7 +4866,7 @@ function drawPortrait(c2d,lk,kit,ox,oy,sc){
   for(const ex of eX){ if(fc.eyes===1){ H(ex,eY+1,3,1,wh); H(ex+1,eY+1,1,1,ink); } else { H(ex,eY,3,2,wh); H(ex+1,eY,1,2,ink); } if(fc.eyes===3) H(ex,eY,3,1,skD); }
   // brows: normal, thick, angled, light
   const bc=fc.brow===3?mixHex(hD,skin,.45):hD;
-  for(const ex of eX){ const left=ex<7; if(fc.brow===1){ H(ex,eY-3,4,1,bc); H(ex,eY-2,4,1,mixHex(bc,skin,.45)); } else if(fc.brow===2){ H(left?ex:ex,eY-2,4,1,bc); H(left?ex-1:ex+4,eY-1,1,1,bc); H(left?ex+3:ex-1,eY-3,1,1,bc); } else H(ex,eY-2,4,1,bc); }
+  for(const ex of eX){ const left=ex<7; if(fc.brow===1){ H(ex,eY-3,4,1,bc); H(ex,eY-2,4,1,mixHex(bc,skin,.45)); H(left?ex+3:ex,eY-2,1,1,bc); } else if(fc.brow===2){ H(ex,eY-2,4,1,bc); H(left?ex+3:ex,eY-1,1,1,bc); H(left?ex-1:ex+3,eY-3,1,1,bc); } else H(ex,eY-2,4,1,bc); }
   if(fc.mark===5) H(eX[1]+1,eY-2,1,1,skin);                                                                   // a scar through the brow
   // nose: normal, broad, long, button
   if(fc.nose===1){ H(5,eY+2,4,3,skD); H(4,eY+4,1,1,skDD); H(9,eY+4,1,1,skDD); H(6,eY+1,2,1,skD); }
@@ -4867,8 +4875,11 @@ function drawPortrait(c2d,lk,kit,ox,oy,sc){
   else { H(6,eY+1,2,4,skD); H(6,eY+4,1,1,skDD); H(8,eY+4,1,1,skDD); }
   // mouth width: narrow, normal, wide
   const mw=[4,6,8][fc.mouth], mx=7-mw/2, lip='#6b2a24';
-  if(lk.smile){ H(mx,eY+7,mw,1,lip); H(mx-1,eY+6,1,1,lip); H(mx+mw,eY+6,1,1,lip); H(mx+1,eY+8,mw-2,1,wh); }
-  else { H(mx,eY+7,mw,1,shadeHex(skin,.5)); if(fc.mouth===2) H(mx+1,eY+8,mw-2,1,shadeHex(skin,.85)); }
+  const mood=fc.mood||'neutral', ml=shadeHex(skin,.5);
+  if(mood==='happy'){ H(mx,eY+7,mw,1,ml); H(mx-1,eY+6,1,1,ml); H(mx+mw,eY+6,1,1,ml); H(mx+1,eY+8,mw-2,1,shadeHex(skin,.86)); }      // closed-mouth smile
+  else if(mood==='smirk'){ H(mx,eY+7,mw,1,ml); H(mx+mw,eY+6,1,1,ml); }                                                              // one corner up
+  else if(mood==='stern'){ H(mx,eY+7,mw,1,shadeHex(skin,.42)); H(6,eY-2,2,1,shadeHex(skin,.8)); }                                 // set jaw, crease between the brows
+  else H(mx,eY+7,mw,1,ml);
   if(fc.mark===7&&lookLight(skin)){ for(const [x,y] of [[2,10],[4,11],[3,12],[10,10],[11,12],[9,11]]) H(x,y,1,1,shadeHex(skin,.8)); }   // freckles
   if(lk.beard){ const bd=lk.beard==='stubble'?mixHex(hair,skDD,.45):hair; H(0,11,2,3,bd); H(12,11,2,3,bd); JAW.forEach(([x,w],i)=>H(x,14+i,w,1,bd)); H(mx-1,eY+6,mw+2,1,bd); if(lk.beard!=='stubble') H(mx+1,eY+8,mw-2,1,bd); }
   drawHairPortrait((x,y,w,h,col)=>R(hx+x,hy+y,w,h,col),lk.cut,hair,skin);
@@ -4934,13 +4945,13 @@ function drawLook(c2d,lk,kit,ox,oy,sc){ const keep=ctx, sv={t:G.t,phase:G.phase,
   finally{ c2d.setTransform(1,0,0,1,0,0); ctx=keep; G.t=sv.t; G.phase=sv.phase; G.celebrate=sv.celebrate; } }
 function pmReset(){ document.querySelectorAll('#pMenu .pmExtra').forEach(x=>x.remove()); $('pmOpts').style.maxHeight=''; }
 function openLook(p,cl,redraw){ const m=$('pMenu'), box=$('pmOpts'), close=()=>{ clearTimeout(st); commit(); m.hidden=true; m.classList.remove('lookFull'); pmReset(); redraw(); }; pmReset(); box.style.maxHeight='none'; m.classList.add('lookFull'); let st=0;
-  const lk={name:p.name,skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],build:p.build||p.pos,cut:cutOf(p),cap:cutOf(p)==='headgear',beard:beardOf(p),smile:lookOf(p).smile,face:faceOf(p),faceN:p.faceN!=null?p.faceN:-1}, kit=kitOf(cl,'home');
+  const lk={name:p.name,skin:p.skin||LOOK_SKIN[2],hair:p.hair||LOOK_HAIR[1],build:p.build||p.pos,cut:cutOf(p),cap:cutOf(p)==='headgear',beard:beardOf(p),smile:lookOf(p).smile,face:faceOf(p),faceN:faceIdx(p)}, kit=kitOf(cl,'home');
   $('pmName').textContent=p.name; $('pmSub').textContent=POSNAME[p.pos]+' · '+ovr(p)+' overall · age '+p.age;
   box.innerHTML=''; const wrap=document.createElement('div'); wrap.className='lookEd'; box.appendChild(wrap);
   const cv=document.createElement('canvas'); cv.width=120; cv.height=120; cv.className='lookCv'; wrap.appendChild(cv);
   const pw=document.createElement('div'); pw.className='lookPort'; const lc=document.createElement('div'); lc.style.cssText='display:flex;flex-direction:column;flex:none'; cv.after(lc); lc.append(cv,pw);
   const side=document.createElement('div'); side.className='lookSide'; wrap.appendChild(side);
-  const commit=()=>{ const v=lk.name.trim().replace(/\s+/g,' ').slice(0,22); if(v) p.name=v; p.skin=lk.skin; p.hair=lk.hair; p.hcut=lk.cut; p.beard=lk.beard; if(lk.faceN>=0) p.faceN=lk.faceN; else delete p.faceN; if(lk.build===p.pos) delete p.build; else p.build=lk.build; saveLeague(); };
+  const commit=()=>{ const v=lk.name.trim().replace(/\s+/g,' ').slice(0,22); if(v) p.name=v; p.skin=lk.skin; p.hair=lk.hair; p.hcut=lk.cut; p.beard=lk.beard; p.faceN=lk.faceN; if(lk.build===p.pos) delete p.build; else p.build=lk.build; saveLeague(); };
   const draw0=()=>{ const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false; c2.clearRect(0,0,120,120); c2.fillStyle='#2f7a3c'; c2.fillRect(0,0,120,120); drawLook(c2,lk,kit,60,108,6); pw.innerHTML=''; pw.appendChild(portraitCanvas(lk,kit,UNIT_BG[p.pos]||'#2c6fb0')); };
   const draw=()=>{ draw0(); commit(); };
   const inp=document.createElement('input'); inp.className='tx nm'; inp.maxLength=22; inp.autocomplete='off'; inp.value=lk.name; inp.setAttribute('aria-label','Player name'); inp.oninput=()=>{ lk.name=inp.value; clearTimeout(st); st=setTimeout(commit,400); };
@@ -4959,9 +4970,10 @@ function openLook(p,cl,redraw){ const m=$('pMenu'), box=$('pmOpts'), close=()=>{
   for(const [v,t] of [['','NO BEARD'],['stubble','STUBBLE'],['full','BEARD']]){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+(lk.beard===v?'':' ghost'); b.textContent=t; b.onclick=()=>{ lk.beard=v; bd.querySelectorAll('button').forEach(x=>x.className='pxbtn sm'+(x===b?'':' ghost')); draw(); }; bd.appendChild(b); }
   const fr=document.createElement('div'); fr.className='swRow faceRow';
   const fl=document.createElement('span'); fl.className='faceLab';
-  const setF=n=>{ lk.faceN=n; lk.face=faceOf(n>=0?{faceN:n}:p); fl.textContent=n>=0?'FACE '+(n+1)+' OF '+FACE_N:'HIS OWN FACE'; draw(); };
-  for(const [t,d] of [['◀',-1],['▶',1]]){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm ghost'; b.textContent=t; b.onclick=()=>{ let n=lk.faceN+d; if(n>=FACE_N) n=-1; if(n<-1) n=FACE_N-1; setF(n); }; fr.appendChild(b); if(d<0) fr.appendChild(fl); }
-  fl.textContent=lk.faceN>=0?'FACE '+(lk.faceN+1)+' OF '+FACE_N:'HIS OWN FACE';
+  const fLab=n=>FACES[n].name+' · '+(n+1)+' OF '+FACE_N;
+  const setF=n=>{ lk.faceN=n; lk.face=FACES[n]; fl.textContent=fLab(n); draw(); };
+  for(const [t,d] of [['◀',-1],['▶',1]]){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm ghost'; b.textContent=t; b.onclick=()=>setF((lk.faceN+d+FACE_N)%FACE_N); fr.appendChild(b); if(d<0) fr.appendChild(fl); }
+  fl.textContent=fLab(lk.faceN);
   side.append(cr,lab('FACE'),fr,lab('FACIAL HAIR'),bd,lab('BUILD'));
   const br=document.createElement('div'); br.className='swRow';
   for(const [k,t] of LOOK_BUILD){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+(lk.build===k?'':' ghost'); b.textContent=t;
