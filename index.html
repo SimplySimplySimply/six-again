@@ -4527,13 +4527,15 @@ function tickerItems(){ const c=C(), mine=myClub(), out=[];
 function offerSig(c){ return c.season+':'+(c.offers||[]).filter(o=>o.k!=='club').map(o=>o.v).join(','); }
 // a rep job offered during the season is asked about once, in a pop-up; after that it waits in REP FOOTY
 function offerPop(){ const c=C(), old=$('offPop'); if(old) old.remove(); if(!c||c.phase!=='season'||$('resPop')) return;
-  if(!(c.offers||[]).some(o=>o.k!=='club')||c.offerAsked===offerSig(c)) return;
+  const repO=(c.offers||[]).filter(o=>o.k!=='club'); if(!repO.length||c.offerAsked===offerSig(c)) return;
+  const o=repO[0], T=REP_TEAMS[o.v], cur=o.k==='nation'?c.roles.nation:o.sw?c.roles.origin:null;
   const ov=el('<div class="overlay" id="offPop" style="z-index:70"><div class="panel ofP"></div></div>'), pn=ov.querySelector('.panel');
-  const box=renderOffers(pn); if(!box){ return; } box.style.marginTop='0';
-  box.querySelector('.big2').textContent='JOB OFFER!'; for(const b of box.querySelectorAll('#ofBtns button')) if(b.textContent==='NO REP JOB THIS YEAR') b.textContent='NOT THIS YEAR'; const ds=box.querySelector('.big2+p'); if(ds) ds.remove();   // the pop-up keeps it short: the full explanation stays in REP FOOTY
-  const later=document.createElement('button'); later.type='button'; later.className='pxbtn ghost'; later.textContent='MAYBE LATER';
-  later.onclick=()=>{ c.offerAsked=offerSig(c); saveLeague(); ov.remove(); renderHub(); }; box.querySelector('#ofBtns').appendChild(later);
-  $('stage').appendChild(ov); }
+  const box=renderOffers(pn,'rep'); if(!box) return; box.style.display='none';   // the real buttons stay hidden; ACCEPT presses the matching one
+  const card=el(`<div class="card2" style="margin-top:0"><p class="big2">JOB OFFER</p><p>Head Coach for ${esc(T.name)}${cur&&REP_TEAMS[cur]?' (you\'d leave '+esc(REP_TEAMS[cur].name)+')':''}</p><div class="row"></div></div>`);
+  const row=card.querySelector('.row'), btn=(t,cls,f)=>{ const b=document.createElement('button'); b.type='button'; b.className=cls; b.textContent=t; b.onclick=f; row.appendChild(b); };
+  btn('ACCEPT','pxbtn',()=>{ const b=box.querySelectorAll('#ofBtns button')[0]; ov.remove(); if(b) b.click(); });
+  btn('DECLINE','pxbtn ghost',()=>{ c.offers=c.offers.filter(x=>x!==o); saveLeague(); ov.remove(); renderHub(); });
+  pn.insertBefore(card,pn.firstChild); $('stage').appendChild(ov); }
 function resultCard(){ const c=C(), L=c&&c.last; const old=$('resPop'); if(old) old.remove(); if(!L||!L.fresh) return;
   const me=myClub(), op=L.opp!=null?clubs()[L.opp]:null, word=L.word!=null?L.word:L.bye?'BYE':L.res==='W'?'WIN':L.res==='L'?'LOSS':'DRAW';
   const tm=(cl,sc)=>`<div class="rcT"><span class="rcK" style="background:${cl.c1};box-shadow:inset 0 -3px 0 ${cl.c2}"></span><b>${esc(cl.abbr)}</b><i>${sc}</i></div>`;
