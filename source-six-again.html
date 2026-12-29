@@ -503,7 +503,7 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
           <button class="pxbtn ghost" id="hBackup" type="button">BACKUP &amp; RESTORE</button>
           <button class="pxbtn ghost" id="hHow" type="button">HOW TO PLAY</button>
           <button class="pxbtn ghost" id="hSound" type="button">SOUND ON</button>
-          <button class="pxbtn ghost" id="hEdge" type="button" title="Leaves a gap at both side edges so your phone's front camera doesn't cover the game">CAMERA GAP: OFF</button>
+          <button class="pxbtn ghost" id="hEdge" hidden type="button" title="Leaves a gap at both side edges so your phone's front camera doesn't cover the game">CAMERA GAP: OFF</button>
         </div>
       </div>
       <div class="msg" id="fsNote" hidden></div>
@@ -633,7 +633,7 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
         <button class="pxbtn ghost" id="pDiff" type="button">DIFFICULTY: PRO</button>
         <button class="pxbtn ghost" id="pHow" type="button">HOW TO PLAY</button>
         <button class="pxbtn ghost" id="pSound" type="button">SOUND ON</button>
-        <button class="pxbtn ghost" id="pEdge" type="button">CAMERA GAP: OFF</button>
+        <button class="pxbtn ghost" id="pEdge" hidden type="button">CAMERA GAP: OFF</button>
         <button class="pxbtn ghost" id="pRestart" type="button">RESTART MATCH</button>
         <button class="pxbtn ghost" id="pQuit" type="button">QUIT TO MENU</button>
       </div>
@@ -1518,7 +1518,7 @@ const stage=$('stage'), cv=$('pitch'); let ctx=cv.getContext('2d');
 let IW=480, IH=216, kx=1, ky=1, cssW=1, cssH=1;
 const RES=3; // the canvas is drawn at 3x so players can use a 1.5x pixel grid (one fine pixel = 2 canvas pixels)
 let TURNED=false, STAGE_TOP=0;
-const EDGE_PX=[0,30,46], EDGE_LAB=['OFF','SMALL','BIG']; let edgeGap=0; try{ edgeGap=+(localStorage.getItem('sixagain.edgeGap')||0)||0; }catch(e){}
+const EDGE_PX=[0,30,46], EDGE_LAB=['OFF','SMALL','BIG']; let edgeGap=0;   // the camera gap setting is gone: the phone's own safe area still keeps the notch clear
 function safeInsets(){ let d=document.getElementById('safeProbe'); if(!d){ d=document.createElement('div'); d.id='safeProbe'; d.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(d); }
   const cs=getComputedStyle(d), n=k=>parseFloat(cs[k])||0; return {t:n('paddingTop'),r:n('paddingRight'),b:n('paddingBottom'),l:n('paddingLeft')}; }
 function fitStage(){
