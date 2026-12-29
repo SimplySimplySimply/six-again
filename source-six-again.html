@@ -322,6 +322,10 @@ input[type=color]{width:38px;height:28px;border:2px solid #000;padding:0;backgro
 .hLad td{padding:2px 4px;text-align:right;white-space:nowrap}.hLad td.l{text-align:left;overflow:hidden;text-overflow:ellipsis;max-width:0;width:60%}
 .hLad tr.me td{color:var(--amber);font-weight:bold}
 .ofP{max-width:560px;max-height:calc(100% - 16px);overflow-y:auto}.ofP .card2{border:0;padding:0;background:none}
+.slotGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.slot{border:2px solid #22302a;background:#15221b;padding:8px 10px}.slot.on{border-color:var(--amber)}.slot.empty{opacity:.85;border-style:dashed}.slot .lbl{margin:0}
+.slN{margin:2px 0;font-size:16px;letter-spacing:.06em;display:flex;align-items:center;gap:8px}.slK{width:12px;height:16px;display:inline-block}.slS{margin:0 0 2px;font-size:12px;color:var(--muted)}.slot .row{margin-top:6px;gap:6px}
+#stage.short .slot{padding:5px 8px}#stage.short .slN{font-size:14px}
 .rcP{max-width:340px;text-align:center;padding:14px 18px}.rcL{letter-spacing:2px;font-size:12px;opacity:.85;margin:0 0 8px}.rcP.W .rcL span{color:#5fd068}.rcP.L .rcL span{color:#ff6b5b}.rcP.D .rcL span{color:var(--amber)}
 .rcS{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 8px}.rcT{display:flex;align-items:center;gap:6px;font-size:18px}.rcT i{font-style:normal;font-size:30px;color:#fff;font-variant-numeric:tabular-nums}.rcK{width:12px;height:16px;display:inline-block}.rcV{opacity:.5;font-size:22px}
 .rcB{font-size:16px;margin:6px 0}.rcC{color:var(--amber);font-size:12px;letter-spacing:1px;margin:2px 0}.rcM{font-size:13px;margin:6px 0 2px}.rcN{list-style:none;padding:0;margin:6px 0 10px;font-size:12px;line-height:1.45;opacity:.9}
@@ -643,7 +647,7 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
         <div style="min-width:0"><h2 id="chClub">CAREER</h2><p class="lbl" id="chSub"></p></div>
         <span class="grow"></span>
         <div class="cc"><b id="chCredits">0</b><span class="lbl">COACHING<br>CREDITS</span></div>
-        <button class="pxbtn ghost sm" id="chNew" type="button">NEW CAREER</button>
+        <button class="pxbtn ghost sm" id="chNew" type="button" hidden>NEW CAREER</button>
         <button class="pxbtn ghost sm" id="chHome" type="button">HOME</button>
       </div>
       <div class="tabs" id="chTabs" role="tablist"></div>
@@ -4358,7 +4362,36 @@ function newSeason(){
 let hubTab='home', hubNote=null;
 function hubMsg(t,bad){ hubNote={t,bad}; renderHub(); }
 function kitCanvas(cl,sc){ const k=document.createElement('canvas'); k.width=11*sc; k.height=17*sc; k.style.imageRendering='pixelated'; k.style.width=(11*sc*1.4)+'px'; k.style.height=(17*sc*1.4)+'px'; const c2=k.getContext('2d'); drawKit(c2,cl,5*sc,16*sc,sc); return k; }
-function openCareer(){ store.set('freshNote',0); POOL_Q=false; $('home').hidden=true; if(!C()) renderNewCareer(); else { hubTab='home'; renderHub(); } $('careerHub').hidden=false; }
+function openCareer(){ store.set('freshNote',0); POOL_Q=false; $('home').hidden=true; renderSlots(); $('careerHub').hidden=false; }
+// ---- up to four careers. The one you're playing lives in 'league'; the others are kept as compressed backup codes in 'slots'
+const SLOT_N=4;
+function slotsGet(){ const a=store.get('slots',null); const out=Array.isArray(a)?a.slice(0,SLOT_N):[]; while(out.length<SLOT_N) out.push(null); return out; }
+function slotSum(L){ const c=L&&L.career; if(!c) return null; const cl=L.clubs[c.club]; return {club:cl.name,abbr:cl.abbr,c1:cl.c1,c2:cl.c2,season:c.season,year:c.year,phase:c.phase,round:c.round,at:L.at||Date.now()}; }
+function slotA(){ return Math.min(SLOT_N-1,Math.max(0,store.get('slotA',0)|0)); }
+function cosmeticsFrom(L0,L){ if(!L0) return L; L.clubs.forEach((cl,i)=>{ const o=L0.clubs[i]; if(!o) return; for(const k of ['name','abbr','c1','c2','c3','pat','x','a1','a2','a3','apat','ax']) if(o[k]!==undefined) cl[k]=o[k]; }); return L; }
+function freshLeague(){ const L=cosmeticsFrom(LEAGUE,genLeague()); return L; }
+async function stashActive(){ const sl=slotsGet(), a=slotA(); if(LEAGUE&&LEAGUE.career){ sl[a]={code:await makeCode(),sum:slotSum(LEAGUE)}; } else sl[a]=null; store.set('slots',sl); }
+function settle(L){ LEAGUE=L; ensureStars(LEAGUE); ensureLegends(LEAGUE); ensureKits(LEAGUE); ensurePotential(LEAGUE); ensureAway(LEAGUE); ensureNats(LEAGUE); ensureOrigins(LEAGUE); ensureReal(LEAGUE); ensureQuick(LEAGUE); ensureRealLegends(LEAGUE); ensureSR(LEAGUE); ensurePos2(LEAGUE); ensureRealKits(LEAGUE); }
+async function loadSlot(i){ const sl=slotsGet(), e=sl[i]; if(!e||!e.code) return; const d=await readCode(e.code); await stashActive();
+  const S0=savedMatch(); if(S0&&S0.ctx) clearMatchSave();
+  const s2=slotsGet(); s2[i]=null; store.set('slots',s2); store.set('slotA',i);
+  settle(d.league); const st=d.settings||{}; if(st.adapt!=null){ ADAPT=st.adapt; store.set('adapt',ADAPT); } if(st.diff){ DIFF=st.diff; store.set('diff',DIFF); }
+  saveLeague(); syncMenu(); }
+function renderSlots(){ const c=C(), sl=slotsGet(), a=slotA();
+  $('chNew').hidden=true; $('chClub').textContent='CAREERS'; $('chSub').textContent='UP TO '+SLOT_N+' CAREERS AT ONCE'; $('chCredits').textContent='–'; $('chTabs').innerHTML='';
+  const k=$('chKit').getContext('2d'); k.clearRect(0,0,33,51);
+  const B=$('chBody'); B.innerHTML=''; const g=el('<div class="slotGrid"></div>'); B.appendChild(g);
+  const busy=t=>{ g.querySelectorAll('button').forEach(b=>b.disabled=true); const m=el('<div class="msg"></div>'); m.textContent=t; B.insertBefore(m,g); };
+  for(let i=0;i<SLOT_N;i++){ const act=i===a, sum=act?slotSum(LEAGUE):(sl[i]&&sl[i].sum), box=el(`<div class="slot${act&&sum?' on':''}${sum?'':' empty'}"></div>`);
+    if(sum){ box.innerHTML=`<p class="lbl">SLOT ${i+1}${act?' · PLAYING NOW':''}</p><p class="slN"><span class="slK" style="background:${sum.c1};box-shadow:inset 0 -4px 0 ${sum.c2}"></span>${esc(sum.club.toUpperCase())}</p><p class="slS">SEASON ${sum.season} · ${sum.year} · ${sum.phase==='season'?'ROUND '+(sum.round+1):esc(String(sum.phase).toUpperCase())}</p><p class="lbl">LAST PLAYED ${new Date(sum.at).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</p><div class="row"></div>`; }
+    else box.innerHTML=`<p class="lbl">SLOT ${i+1}</p><p class="slN">EMPTY</p><p class="slS">Start a new career here.</p><div class="row"></div>`;
+    const row=box.querySelector('.row'), btn=(t,cls,f)=>{ const b=document.createElement('button'); b.type='button'; b.className='pxbtn sm'+cls; b.textContent=t; b.onclick=f; row.appendChild(b); return b; };
+    if(sum&&act) btn('CONTINUE','',()=>{ hubTab='home'; renderHub(); });
+    else if(sum) btn('LOAD','',async()=>{ busy('Loading…'); try{ await loadSlot(i); hubTab='home'; renderHub(); }catch(e){ console.warn(e); renderSlots(); const m=el('<div class="msg bad">That career couldn\'t be loaded.</div>'); $('chBody').prepend(m); } });
+    else btn('NEW CAREER','',async()=>{ busy('Getting the league ready…'); try{ if(!act||(LEAGUE&&LEAGUE.career)){ await stashActive(); const s2=slotsGet(); s2[i]=null; store.set('slots',s2); store.set('slotA',i); const S0=savedMatch(); if(S0&&S0.ctx) clearMatchSave(); settle(freshLeague()); saveLeague(); } renderNewCareer(); }catch(e){ console.warn(e); renderSlots(); } });
+    if(sum){ const d=btn('DELETE',' ghost',()=>{ if(d.dataset.sure!=='1'){ d.dataset.sure='1'; d.textContent='SURE? DELETE IT'; return; }
+        if(act){ const S0=savedMatch(); if(S0&&S0.ctx) clearMatchSave(); settle(freshLeague()); saveLeague(); } else { const s2=slotsGet(); s2[i]=null; store.set('slots',s2); } renderSlots(); }); }
+    g.appendChild(box); } }
 function renderNewCareer(){
   $('chNew').hidden=true; $('chClub').textContent='NEW CAREER'; $('chSub').textContent='PICK THE CLUB YOU WANT TO COACH'; $('chCredits').textContent='–'; $('chTabs').innerHTML='';
   const k=$('chKit').getContext('2d'); k.clearRect(0,0,33,51);
@@ -4502,7 +4535,7 @@ function hubHome(B){ capNotice(); resultCard(); offerPop(); const c=C(), cl=myCl
   for(const [g,t] of [['office','FRONT OFFICE'],['squad','SQUAD'],['fame','HALL OF FAME'],['next',lab+' ▶']]){ const b=document.createElement('button'); b.type='button'; b.className='pxbtn'+(g==='next'?'':' ghost')+' hBtn'; b.textContent=t; b.onclick=()=>{ hubTab=HUB_GROUPS[g][0][0]; hubNote=null; renderHub(); }; nb.appendChild(b); }
   B.appendChild(nb); }
 function renderHub(){ if(TAB_ALIAS[hubTab]){ const [t,sub]=TAB_ALIAS[hubTab]; if(sub) poSub=hubTab==='contracts'&&tradeSel?'trades':sub; hubTab=t; } if(hubTab!=='home'){ for(const id of ['resPop','offPop']){ const o=$(id); if(o) o.remove(); } }
-  const c=C(); if(!c){ renderNewCareer(); return; } $('chNew').hidden=false; ensureCareer(); pruneMatchSave();
+  const c=C(); if(!c){ renderSlots(); return; } $('chNew').hidden=true; ensureCareer(); pruneMatchSave();
   const cl=myClub(); $('chClub').textContent=cl.name.toUpperCase();
   const lad=ladder(), pos=lad.findIndex(r=>r.i===c.club)+1, row=lad.find(r=>r.i===c.club);
   const stage=c.phase==='season'?'ROUND '+(c.round+1)+' OF '+c.fixtures.length:c.phase==='finals'?FIN_NAMES[Math.min(3,c.finals.week)]:c.phase==='tests'?(c.tests&&c.tests.wc?'WORLD CUP · '+WC_ROUNDS[c.tests.round]:'INTERNATIONALS'):'OFF-SEASON';
