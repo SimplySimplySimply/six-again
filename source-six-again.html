@@ -4791,7 +4791,7 @@ function hubSquad(B){
   for(const [k,t] of [['field','FIELD'],['list','LIST']]){ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.className=view===k?'on':''; b.onclick=()=>{ store.set('squadView2',k); swapSel=null; renderHub(); }; seg.appendChild(b); }
   const top=el('<div class="sqTop"></div>'), rb=roleBar(cl,st,bench,renderHub); top.append(seg,rb);
   rb.querySelectorAll('.opt').forEach(o=>{ const b=o.querySelector('b'), sp=o.querySelector('span'); b.textContent=b.textContent.replace('GOAL KICKER','KICKER'); const t=sp.textContent, auto=/\(auto/.test(t), nm=t.replace(/ \(auto.*\)$/,'').trim(); sp.textContent=(nm==='Auto'?'Auto':nm.split(' ').slice(-1)[0])+(auto?' (auto)':''); });
-  const T=$('chTabs'); if(view==='field'&&T){ top.classList.add('inTabs'); T.appendChild(top); } else B.appendChild(top);
+  const T=$('chTabs'); if(T){ top.classList.add('inTabs'); T.appendChild(top); } else B.appendChild(top);   // same spot in the tab bar for FIELD and LIST, so nothing jumps when you switch
   if(view==='field'){ squadField(B,cl,st,bench); return; }
   B.appendChild(el('<p class="lbl">SWAP TWO PLAYERS TO CHANGE WHO STARTS · TAP A NAME TO CHANGE HIS NAME OR LOOK</p>'));
   const keys=[['spd','SPD'],['str','STR'],['han','HAN'],['kick','KCK'],['def','DEF'],['sta','STA']];
