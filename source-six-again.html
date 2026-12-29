@@ -567,7 +567,7 @@ textarea.tx.code{width:100%;font-family:'Courier New',monospace;font-size:11px;l
         <div><b>TAP · BEAT YOUR MAN</b><p>Tap the right side to side step, or to goose step when a defender comes across at you. Hold a direction on the left thumb to choose your step. Tap just as you're hit to break the tackle. Strong players bump defenders off (the stronger he is than the tackler, the better it works); others fend.</p></div>
         <div><b>KICK · SWIPE UP</b><p>Swipe forward to kick. Direction aims, length sets distance. A short swipe grubbers it along the ground. A longer swipe punts it, or bombs it inside their 35. Aim a punt through the posts for a field goal. The yellow marker shows the kick and where it lands. On a bomb, tap when TAP NOW! shows to send your chaser up for the ball. Good kickers land it close to the marker; poor kickers can shank it.</p></div>
         <div><b>DEFENCE</b><p>Pick a line speed the first time they get the ball each half and watch it play out. Change it any time from the bar at the bottom; it kicks in at the next play-the-ball. Use &#9654;&#9654; to speed up. KILL hits hardest, but high tackles give away penalties and can get your players sin-binned or sent off.</p></div>
-        <div><b>DIFFICULTY</b><p>AMATEUR, PRO or ELITE change how fast and sharp the other team is. ADAPTIVE (where you start) gets harder as you win and easier as you lose, and keeps climbing past Elite to LEGEND if you keep winning big. Change it on the home screen or in the pause menu.</p></div>
+        <div><b>DIFFICULTY</b><p>AMATEUR, PRO or ELITE change how fast and sharp the other team is. ADAPTIVE (where you start) gets harder as you win and easier as you lose, judged against what the two teams' ratings say should happen, and keeps climbing past Elite to LEGEND if you keep winning big. Change it on the home screen or in the pause menu.</p></div>
         <div><b>GOAL KICKS</b><p>Tap to lock your aim, then tap to set power. Watch the wind.</p></div>
       </div>
       <div class="row" style="margin:8px 0 0"><button class="pxbtn sm ghost" id="howDef" type="button">HOW DEFENCE WORKS</button></div>
@@ -1902,14 +1902,17 @@ let DIFF=store.get('diff','adaptive'), ADAPT=store.get('adapt',.4); // new playe
 function diffL(){
   if(G.opts&&G.opts.tutorial) return 0;
   if(DIFF==='amateur') return 0; if(DIFF==='elite') return 2; if(DIFF!=='adaptive') return 1;
-  const live=G.t&&G.t[0]?clamp((G.score[0]-G.score[1])/40,-.3,.3):0; return clamp(ADAPT+live,0,ADAPT_MAX);
+  const live=G.t&&G.t[0]?clamp((G.score[0]-G.score[1]-adaptExp()*clamp((G.clock||0)/4800,0,1))/40,-.3,.3):0; return clamp(ADAPT+live,0,ADAPT_MAX);
 }
 const ADAPT_MAX=4;
 function D3(a,p,e){ const L=diffL(); return L<1?lerp(a,p,L):L<=2?lerp(p,e,L-1):L<=3?e+(e-p)*(L-2)*.7:e+(e-p)*(.7+(L-3)*.4); } // past Elite (adaptive only) it keeps going, a bit gentler
 // past Elite the opposition also lifts: every rating of theirs goes up a little (about +3 at LEGEND, +6 at the very top)
 // a flat rating boost for the opposition at each level past Elite (0.01 = one rating point): Elite+ +0.5, Legend +1, Legend+ +2, GOAT +2.5, GOAT+ +3
 function oppLift(){ const L=diffL(); return L<1.85?0:L<2.3?.005:L<2.7?.01:L<3.1?.02:L<3.55?.025:.03; }
-function adaptAfter(){ if(DIFF!=='adaptive'||!G.t[0]) return; const m=G.score[0]-G.score[1], lb=G.stats[0].lb;
+// the margin you'd expect from the two teams' ratings (before any difficulty lift): 2 points for every point of rating, up to 30.
+// Adaptive moves on how you did against that, so thumping a weak side doesn't push it up much and a close loss to a much better side doesn't drop it
+function adaptExp(){ const r=G.rate; return r?clamp((r[0]-r[1])*2,-30,30):0; }
+function adaptAfter(){ if(DIFF!=='adaptive'||!G.t[0]) return; const m=G.score[0]-G.score[1]-adaptExp(), lb=G.stats[0].lb;
   ADAPT=clamp(ADAPT+clamp(m/40,-.3,.3)+(lb>=5?.06:0),0,ADAPT_MAX); store.set('adapt',+ADAPT.toFixed(3)); }
 function adaptLabel(){ const L=clamp(ADAPT,0,ADAPT_MAX); return L<.5?'AMATEUR':L<.85?'AMATEUR+':L<1.15?'PRO':L<1.5?'PRO+':L<1.85?'ELITE':L<2.3?'ELITE+':L<2.7?'LEGEND':L<3.1?'LEGEND+':L<3.55?'GOAT':'GOAT+'; }
 const maxSp=p=>(4.4+3.6*p.r.spd)*(.64+.36*p.stam)*(p.team===1?D3(.93,1,1.06):1);
@@ -2064,6 +2067,7 @@ function setupMatch(sA,sB,len,opts={}){
   crowdSetup(sA,sB,opts); G.crowdShown=false;
   G.sides=[sA,sB]; G.opts=opts; G.len=len; G.golden=false; G.goldenEnd=0; G.lsHalf=0; G.tryRecs=[[],[]]; G.ic=[0,0]; G.A=achFresh(); G.subOut=[];
   G.bench=[(sA.bench||[]).map(r=>({rec:r,stam:1})),(sB.bench||[]).map(r=>({rec:r,stam:1}))];
+  G.rate=[sA,sB].map(sd=>{ const st=sd.starters||[]; return st.length?st.reduce((s,p,k)=>s+ovr(p)*(p.pos&&ORDER[k]&&!fitsAt(p,ORDER[k][0])?OOP_F:1),0)/st.length:0; });
   G.t=[mkTeam(sA),mkTeam(sB)]; G.P=[mkSquad(sA,0),mkSquad(sB,1)]; G.all=[...G.P[0],...G.P[1]];
   G.ps={}; G.celeb=null; G.fw=[]; G.fwQ=[]; G.assist=null; G.votes=null; G.hurt=[]; G.sent=[]; G.bans=[]; G.flash=0; for(const T of G.P) for(const p of T) ps(p);
   G.score=[0,0]; G.half=1; G.clock=0; G.clockK=CLOCK_K[len]||CLOCK_K.std; G.hooter=false; G.hooterDone=false;
